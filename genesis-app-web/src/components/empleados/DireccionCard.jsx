@@ -1,35 +1,214 @@
-import React from "react";
+// src/components/empleados/DireccionCard.jsx
+// src/components/empleados/DireccionCard.jsx
+import React, { useEffect, useState } from "react";
+import {
+  getNombreComuna,
+  getRegionPorCodigoComuna,
+  getListaRegiones,
+  getComunasPorRegion,
+} from "../../utils/apis/regiones_comuna";
 
 const DireccionCard = ({ empleado }) => {
+  const direccion = empleado?.Direccion || {};
+
+  const [editando, setEditando] = useState(false);
+
+  const [formData, setFormData] = useState({
+    calle: "",
+    num: "",
+    dpto: "",
+    id_comuna: "",
+  });
+
+  const [regiones, setRegiones] = useState([]);
+  const [comunas, setComunas] = useState([]);
+
+  const [regionSeleccionada, setRegionSeleccionada] = useState("");
+  const [nombreRegion, setNombreRegion] = useState("");
+  const [nombreComuna, setNombreComuna] = useState("");
+
+  /* ===============================
+     INICIALIZAR TODO DESDE EMPLEADO
+     =============================== */
+  useEffect(() => {
+    const init = async () => {
+      if (!direccion.id_comuna) return;
+
+      setFormData({
+        calle: direccion.calle || "",
+        num: direccion.num || "",
+        dpto: direccion.dpto || "",
+        id_comuna: direccion.id_comuna,
+      });
+
+      // 👇 AMBAS FUNCIONES DEVUELVEN STRING
+      const comuna = await getNombreComuna(direccion.id_comuna);
+      const region = await getRegionPorCodigoComuna(direccion.id_comuna);
+
+      setNombreComuna(comuna || "");
+      setNombreRegion(region || "");
+      setRegionSeleccionada(region || "");
+
+      const regs = await getListaRegiones();
+      setRegiones(regs || []);
+
+      const coms = await getComunasPorRegion(region);
+      setComunas(coms || []);
+    };
+
+    init();
+  }, [empleado]);
+
+
+  /* ===============================
+     HANDLERS
+     =============================== */
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData((p) => ({ ...p, [name]: value }));
+  };
+
+  const handleCancelar = () => {
+    setEditando(false);
+  };
+
+  const handleRegionChange = async (e) => {
+    const regionNombre = e.target.value;
+
+    setRegionSeleccionada(regionNombre);
+    setNombreRegion(regionNombre);
+
+    // reset comuna
+    setFormData((p) => ({ ...p, id_comuna: "" }));
+    setNombreComuna("");
+
+    const coms = await getComunasPorRegion(regionNombre);
+    setComunas(coms || []);
+  };
+
+  const handleComunaChange = async (e) => {
+    const id = e.target.value;
+
+    setFormData((p) => ({ ...p, id_comuna: id }));
+
+    const comuna = await getNombreComuna(id);
+    setNombreComuna(comuna || "");
+
+  };
+
+  /* ===============================
+     DIRECCIÓN FINAL
+     =============================== */
+  const direccionCompleta = () => {
+    if (!formData.calle) return "—";
+
+    let texto = `${formData.calle} ${formData.num || ""}`;
+
+    if (formData.dpto) texto += `, ${formData.dpto}`;
+    if (nombreComuna) texto += `, ${nombreComuna}`;
+    texto += '.';
+    return texto;
+  };
+
+  /* ===============================
+     RENDER (INTERFAZ INTACTA)
+     =============================== */
   return (
     <div className="card mb-4 shadow-sm">
       <div className="card-header d-flex justify-content-between align-items-center">
-        <span className="fw-bold">
+        <strong>
           <i className="bi bi-geo-alt me-2"></i> Datos de Dirección
-        </span>
+        </strong>
+
+        {!editando ? (
+          <button
+            className="btn btn-outline-warning btn-sm"
+            onClick={() => setEditando(true)}
+          >
+            Editar
+          </button>
+        ) : (
+          <button
+            className="btn btn-outline-secondary btn-sm"
+            onClick={handleCancelar}
+          >
+            Cancelar
+          </button>
+        )}
       </div>
 
       <div className="card-body text-start">
-        <div className="row">
-          {/* Dirección */}
-          <div className="col-md-6 mb-2">
-            <p className="mb-1">
-              <strong>Dirección:</strong>{" "}
-              {empleado.CALLE
-                ? `${empleado.CALLE} ${empleado.NUMERO || ""}${
-                    empleado.DPTO ? ", Dpto " + empleado.DPTO : ""
-                  }`
-                : "—"}
-            </p>
-          </div>
+        {!editando ? (
+          <p className="mb-0">
+            <strong>Dirección:</strong> {direccionCompleta()}
+          </p>
+        ) : (
+          <>
+            {/* FILA 1 */}
+            <div className="row mb-2">
+              <div className="col-md-6">
+                <input
+                  className="form-control form-control-sm"
+                  name="calle"
+                  value={formData.calle}
+                  onChange={handleChange}
+                />
+              </div>
 
-          {/* Comuna */}
-          <div className="col-md-6 mb-2">
-            <p className="mb-1">
-              <strong>Comuna:</strong> {empleado.COMUNA || "—"}
-            </p>
-          </div>
-        </div>
+              <div className="col-md-3">
+                <input
+                  className="form-control form-control-sm"
+                  name="num"
+                  value={formData.num}
+                  onChange={handleChange}
+                />
+              </div>
+
+              <div className="col-md-3">
+                <input
+                  className="form-control form-control-sm"
+                  name="dpto"
+                  value={formData.dpto}
+                  onChange={handleChange}
+                />
+              </div>
+            </div>
+
+            {/* FILA 2 */}
+            <div className="row">
+              <div className="col-md-6">
+                <select
+                  className="form-select form-select-sm"
+                  value={regionSeleccionada}
+                  onChange={handleRegionChange}
+                >
+                  <option value="">Seleccione región</option>
+                  {regiones.map((r) => (
+                    <option key={r.region_number} value={r.region}>
+                      {r.region_number} - {r.region}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="col-md-6">
+                <select
+                  className="form-select form-select-sm"
+                  value={formData.id_comuna}
+                  onChange={handleComunaChange}
+                  disabled={!regionSeleccionada}
+                >
+                  <option value="">Seleccione comuna</option>
+                  {comunas.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );

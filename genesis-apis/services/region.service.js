@@ -29,6 +29,28 @@ class RegionService {
 
     return region.provincias.flatMap(p => p.comunas);
   }
+
+  // obtener región por código de comuna
+  static async obtenerRegionPorCodigoComuna(codigoComuna) {
+    const data = await cargarDatos();
+    if (!data) return null;
+
+    for (const region of data) {
+      for (const provincia of region.provincias) {
+        const comuna = provincia.comunas.find(
+          c => c.code === codigoComuna
+        );
+
+        if (comuna) {
+          return {
+            region: region.region
+          };
+        }
+      }
+    }
+
+    return null;
+  }
 }
 
 export default RegionService;

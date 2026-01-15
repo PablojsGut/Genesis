@@ -1,10 +1,10 @@
-// src/components/empleados/EmpleadoDatosGenerales.jsx
+// src/components/empleados/DatosEmpleado.jsx
 import React from "react";
 import DatosCard from "./DatosCard";
 import DireccionCard from "./DireccionCard";
 import LocalCard from "./LocalCard";
 
-const EmpleadoDatosGenerales = ({ empleado, onGuardar }) => {
+const DatosEmpleado = ({ empleado, onGuardar }) => {
   if (!empleado) {
     return <p className="text-muted">No se encontraron datos del empleado.</p>;
   }
@@ -41,4 +41,4 @@ const EmpleadoDatosGenerales = ({ empleado, onGuardar }) => {
   );
 };
 
-export default EmpleadoDatosGenerales;
+export default DatosEmpleado;

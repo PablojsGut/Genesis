@@ -1,3 +1,4 @@
+// src/components/empleados/AcordionEmpleado.jsx
 import React from "react";
 import DatosEmpleado from "./DatosEmpleado";
 
