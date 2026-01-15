@@ -1,0 +1,36 @@
+[
+    {
+        "label": "Gestión Horarios",
+        "dropdown": true,
+        "items": [
+            { "label": "Crear Horarios", "href": "/crear+horarios" },
+            { "label": "Ver Horarios", "href": "/ver+horarios" },
+            { "label": "Registrar Horas Libro", "href": "/horas+libro" }
+        ],
+        "active": true
+    },
+    {
+        "label": "Registros Huellero",
+        "dropdown": true,
+        "items": [
+            { "label": "Importar Registros", "href": "/importar+registros" },
+            { "label": "Ver Registros", "href": "/ayuda" }
+        ]
+    },
+    {
+        "label": "Empleados",
+        "dropdown": true,
+        "items": [
+            { "label": "Ver Empleados", "href": "/empleados" },
+            { "label": "Ingresar Empleado", "href": "/ingresar+empleado" }
+        ]
+    },
+    {
+        "label": "Administración",
+        "dropdown": true,
+        "items": [
+            { "label": "Gestionar Cuentas", "href": "/cuentas" },
+            { "label": "Gestionar Sucursales", "href": "/sucursales" }
+        ]
+    }
+]
