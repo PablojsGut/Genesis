@@ -1,0 +1,14 @@
+[
+    {
+        "imagen": "/img/home/home_1.jpeg",
+        "texto": "Bienvenido a nuestra plataforma. Aquí puedes gestionar tus horarios fácilmente."
+    },
+    {
+        "imagen": "/img/home/home_2.jpeg",
+        "texto": "Consulta los registros de asistencia con un solo clic y mantén el control."
+    },
+    {
+        "imagen": "/img/home/home_3.jpeg",
+        "texto": "Administra a tus empleados y contabiliza horas de manera efectiva."
+    }
+]

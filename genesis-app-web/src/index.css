@@ -1,0 +1,66 @@
+/* Importa Google Fonts - Inter para una tipografía limpia */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+:root {
+    /* Define tus colores principales */
+    --orange-custom: #FFA500; /* Naranja brillante */
+    --black-custom: #000000;  /* Negro */
+    --orange-custom-subtle: #FFDAB9; /* Un naranja más suave para fondos claros o acentos */
+    --orange-custom-dark: #CC8400; /* Un naranja más oscuro para hover o bordes */
+    --text-on-black: #FFFFFF; /* Texto blanco para fondos oscuros */
+    --text-on-orange: #000000; /* Texto negro para fondos naranjas */
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Clases de utilidad de Bootstrap override o extendidas */
+.bg-dark {
+    background-color: var(--black-custom) !important;
+}
+
+.bg-black-custom {
+    background-color: var(--black-custom) !important;
+}
+
+.text-orange-custom {
+    color: var(--orange-custom) !important;
+}
+
+.bg-orange-custom {
+    background-color: var(--orange-custom) !important;
+    color: var(--text-on-orange) !important; /* Asegura que el texto sea legible */
+}
+
+.bg-orange-custom-subtle {
+    background-color: var(--orange-custom-dark) !important; /* Ajuste para un color más oscuro compatible con barra de progreso */
+}
+
+.border-orange-custom {
+    border-color: var(--orange-custom) !important;
+}
+
+.border-orange-custom-subtle {
+    border-color: var(--orange-custom-dark) !important;
+}
+
+/* Botones con estilo personalizado */
+.btn-outline-orange-custom {
+    color: var(--orange-custom);
+    border-color: var(--orange-custom);
+}
+
+.btn-outline-orange-custom:hover {
+    color: var(--black-custom);
+    background-color: var(--orange-custom);
+    border-color: var(--orange-custom);
+}
+
+/* Asegura que el contenedor principal ocupe al menos la altura de la ventana */
+.min-vh-100 {
+    min-height: 100vh;
+}

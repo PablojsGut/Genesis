@@ -1,0 +1,29 @@
+import { DataTypes, Model } from "sequelize";
+import { sequelize } from "../config/database.js";
+import Empleado from "./Empleado.js";
+import Sucursal from "./Sucursal.js";
+
+class Horario extends Model {}
+
+Horario.init(
+  {
+    id_empleado: { type: DataTypes.INTEGER, primaryKey: true, references: { model: "Empleado", key: "id_empleado" } },
+    id_sucursal: { type: DataTypes.INTEGER, primaryKey: true, references: { model: "Sucursal", key: "id_sucursal" } },
+    fecha: { type: DataTypes.DATEONLY, primaryKey: true },
+    n_personal: { type: DataTypes.TINYINT.UNSIGNED, allowNull: false },
+    hora_entrada: { type: DataTypes.TIME, allowNull: false },
+    hora_salida: { type: DataTypes.TIME, allowNull: false },
+    tipo_turno: { type: DataTypes.ENUM("DÍA", "NOCHE"), allowNull: false },
+    total_hora: { type: DataTypes.TIME, allowNull: false },
+  },
+  { sequelize, modelName: "Horario", tableName: "Horario", timestamps: false }
+);
+
+// Relaciones
+Horario.belongsTo(Empleado, { foreignKey: "id_empleado" });
+Empleado.hasMany(Horario, { foreignKey: "id_empleado" });
+
+Horario.belongsTo(Sucursal, { foreignKey: "id_sucursal" });
+Sucursal.hasMany(Horario, { foreignKey: "id_sucursal" });
+
+export default Horario;
