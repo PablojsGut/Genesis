@@ -2,27 +2,43 @@
 export const validarDireccion = (formData) => {
   const errores = {};
 
+  const { calle, num, dpto, id_comuna } = formData;
+
+  // 🔹 Detectar si el usuario empezó a ingresar dirección
+  const hayAlgoIngresado =
+    (calle && calle.trim() !== "") ||
+    (num && num.trim() !== "") ||
+    (dpto && dpto.trim() !== "") ||
+    (id_comuna && id_comuna !== "");
+
+  // ✅ Caso 1: todo vacío → válido
+  if (!hayAlgoIngresado) {
+    return errores; // sin errores
+  }
+
+  // ❌ Caso 2: empezó a escribir → validar completo
+
   // Calle
-  if (!formData.calle || formData.calle.trim() === "") {
+  if (!calle || calle.trim() === "") {
     errores.calle = "La calle es obligatoria";
-  } else if (formData.calle.length > 100) {
+  } else if (calle.length > 100) {
     errores.calle = "La calle no puede superar los 100 caracteres";
   }
 
   // Número
-  if (!formData.num || formData.num.trim() === "") {
+  if (!num || num.trim() === "") {
     errores.num = "El número es obligatorio";
-  } else if (formData.num.length > 10) {
+  } else if (num.length > 10) {
     errores.num = "El número no puede superar los 10 caracteres";
   }
 
   // Departamento (opcional)
-  if (formData.dpto && formData.dpto.length > 10) {
+  if (dpto && dpto.length > 10) {
     errores.dpto = "El departamento no puede superar los 10 caracteres";
   }
 
-  // Comuna (obligatoria)
-  if (!formData.id_comuna) {
+  // Comuna (obligatoria si empezó)
+  if (!id_comuna) {
     errores.id_comuna = "Debe seleccionar una comuna";
   }
 

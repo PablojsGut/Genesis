@@ -60,6 +60,38 @@ const DireccionCard = ({ empleado }) => {
     init();
   }, [empleado]);
 
+  const resetFormDesdeEmpleado = async () => {
+    if (!direccion.id_comuna) {
+      setFormData({
+        calle: "",
+        num: "",
+        dpto: "",
+        id_comuna: "",
+      });
+      setRegionSeleccionada("");
+      setNombreRegion("");
+      setNombreComuna("");
+      setComunas([]);
+      return;
+    }
+
+    setFormData({
+      calle: direccion.calle || "",
+      num: direccion.num || "",
+      dpto: direccion.dpto || "",
+      id_comuna: direccion.id_comuna,
+    });
+
+    const comuna = await getNombreComuna(direccion.id_comuna);
+    const region = await getRegionPorCodigoComuna(direccion.id_comuna);
+
+    setNombreComuna(comuna || "");
+    setNombreRegion(region || "");
+    setRegionSeleccionada(region || "");
+
+    const coms = await getComunasPorRegion(region);
+    setComunas(coms || []);
+  };
 
   /* ===============================
      HANDLERS
@@ -69,7 +101,8 @@ const DireccionCard = ({ empleado }) => {
     setFormData((p) => ({ ...p, [name]: value }));
   };
 
-  const handleCancelar = () => {
+  const handleCancelar = async () => {
+    await resetFormDesdeEmpleado();
     setEditando(false);
     setAlerta(null);
   };
@@ -153,9 +186,12 @@ const DireccionCard = ({ empleado }) => {
         {!editando ? (
           <button
             className="btn btn-outline-warning btn-sm"
-            onClick={() => setEditando(true)}
+            onClick={async () => {
+              await resetFormDesdeEmpleado();
+              setEditando(true);
+            }}
           >
-            Editar
+            <i className="bi bi-pencil me-1"></i> Editar
           </button>
         ) : (
           <div>
@@ -163,13 +199,13 @@ const DireccionCard = ({ empleado }) => {
               className="btn btn-outline-secondary btn-sm me-2"
               onClick={handleCancelar}
             >
-              Cancelar
+              <i className="bi bi-x-circle me-1"></i> Cancelar
             </button>
             <button
               className="btn btn-outline-success btn-sm"
               onClick={handleGuardar}
             >
-              Guardar
+              <i className="bi bi-save me-1"></i> Guardar
             </button>
           </div>
         )}
