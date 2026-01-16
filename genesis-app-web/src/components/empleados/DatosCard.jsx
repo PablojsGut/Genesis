@@ -1,3 +1,4 @@
+// src/components/empleados/DatosCard.jsx
 import React, { useState, useEffect } from "react";
 import Alerts from "../Alerts.jsx"; // Ajusta la ruta según tu proyecto
 import { date_fromDisplayToInput, date_fromInputToDisplay } from "../../utils/normalizers/fecha.js";

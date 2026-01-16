@@ -1,6 +1,7 @@
 // src/components/empleados/DireccionCard.jsx
-// src/components/empleados/DireccionCard.jsx
 import React, { useEffect, useState } from "react";
+import Alerts from "../Alerts.jsx";
+import { validarDireccion } from "../../utils/validators/direccion.js";
 import {
   getNombreComuna,
   getRegionPorCodigoComuna,
@@ -10,9 +11,7 @@ import {
 
 const DireccionCard = ({ empleado }) => {
   const direccion = empleado?.Direccion || {};
-
   const [editando, setEditando] = useState(false);
-
   const [formData, setFormData] = useState({
     calle: "",
     num: "",
@@ -26,6 +25,8 @@ const DireccionCard = ({ empleado }) => {
   const [regionSeleccionada, setRegionSeleccionada] = useState("");
   const [nombreRegion, setNombreRegion] = useState("");
   const [nombreComuna, setNombreComuna] = useState("");
+
+  const [alerta, setAlerta] = useState(null);
 
   /* ===============================
      INICIALIZAR TODO DESDE EMPLEADO
@@ -70,6 +71,7 @@ const DireccionCard = ({ empleado }) => {
 
   const handleCancelar = () => {
     setEditando(false);
+    setAlerta(null);
   };
 
   const handleRegionChange = async (e) => {
@@ -110,11 +112,39 @@ const DireccionCard = ({ empleado }) => {
     return texto;
   };
 
+  const handleGuardar = async () => {
+    const errores = validarDireccion(formData);
+
+    if (Object.keys(errores).length > 0) {
+      setAlerta({
+        tipo: "danger",
+        mensaje: Object.values(errores).join("\n"),
+      });
+      return;
+    }
+
+    // 🚫 no backend aún
+    setAlerta({
+      tipo: "success",
+      mensaje: "Dirección validada correctamente",
+    });
+
+    setEditando(false);
+  };
+
+
   /* ===============================
      RENDER (INTERFAZ INTACTA)
      =============================== */
   return (
     <div className="card mb-4 shadow-sm">
+      {alerta && (
+        <Alerts
+          tipo={alerta.tipo}
+          mensaje={alerta.mensaje}
+          onClose={() => setAlerta(null)}
+        />
+      )}
       <div className="card-header d-flex justify-content-between align-items-center">
         <strong>
           <i className="bi bi-geo-alt me-2"></i> Datos de Dirección
@@ -128,12 +158,20 @@ const DireccionCard = ({ empleado }) => {
             Editar
           </button>
         ) : (
-          <button
-            className="btn btn-outline-secondary btn-sm"
-            onClick={handleCancelar}
-          >
-            Cancelar
-          </button>
+          <div>
+            <button
+              className="btn btn-outline-secondary btn-sm me-2"
+              onClick={handleCancelar}
+            >
+              Cancelar
+            </button>
+            <button
+              className="btn btn-outline-success btn-sm"
+              onClick={handleGuardar}
+            >
+              Guardar
+            </button>
+          </div>
         )}
       </div>
 
