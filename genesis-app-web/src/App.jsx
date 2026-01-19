@@ -9,7 +9,10 @@ import "leaflet/dist/leaflet.css";
 function App() {
   return (
     <Router>
-      <Navbar brand="Genesis" />
+      <Navbar
+        brand="Genesis"
+        brandImage="/img/Genesis.png"
+      />
       <div className="container mt-5">
         <Routes>
           <Route path="/" element={<Home />} />

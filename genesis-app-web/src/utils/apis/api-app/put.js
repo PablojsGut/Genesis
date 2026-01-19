@@ -31,3 +31,28 @@ export const putDatosCard = async (id_empleado, data) => {
     throw error;
   }
 };
+
+export const putDireccionCard = async (id_empleado, dataDireccion) => {
+  try {
+    const response = await fetch(
+      `${URL}/empleado/direccion_card/${id_empleado}`,
+      {
+        method: "PUT", // 👈 IMPORTANTE
+        headers: {
+          "Content-Type": "application/json",
+          "x-api-key": KEY,
+        },
+        body: JSON.stringify(dataDireccion), // 👈 IMPORTANTE
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Error al actualizar dirección del empleado");
+    }
+
+    return await response.json();
+  } catch (error) {
+    console.error("Error en putDireccionCard:", error);
+    throw error;
+  }
+};

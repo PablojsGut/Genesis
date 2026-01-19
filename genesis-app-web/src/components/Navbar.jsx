@@ -1,18 +1,30 @@
 import React from 'react';
-import navbarData from '../assets/navbar.json'; 
+import navbarData from '../assets/navbar.json';
 
 const Navbar = ({
   brand = 'Navbar',
-  menu = navbarData, 
+  brandImage = null, // 👈 nueva prop
+  menu = navbarData,
 }) => {
   return (
     <nav className="navbar navbar-expand-lg fixed-top bg-light">
       <div className="container-fluid">
-        {brand && (
-          <a className="navbar-brand" href="/">
-            {brand}
+        {(brand || brandImage) && (
+          <a className="navbar-brand d-flex align-items-center" href="/">
+            {brandImage ? (
+              <img
+                src={brandImage}
+                alt={brand}
+                height="36"
+                style={{ objectFit: 'contain' }}
+                className="me-2"
+              />
+            ) : (
+              brand
+            )}
           </a>
         )}
+
         <button
           className="navbar-toggler"
           type="button"
@@ -24,6 +36,7 @@ const Navbar = ({
         >
           <span className="navbar-toggler-icon" />
         </button>
+
         <div className="collapse navbar-collapse" id="navbarNavDropdown">
           <ul className="navbar-nav">
             {menu.map((item, idx) =>

@@ -10,6 +10,7 @@ import {
   getListaRegiones,
   getComunasPorRegion,
 } from "../../utils/apis/regiones_comuna";
+import { putDireccionCard } from "../../utils/apis/api-app/put.js";
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -155,12 +156,36 @@ const DireccionCard = ({ empleado }) => {
   const handleGuardar = async () => {
     const errores = validarDireccion(formData);
     if (Object.keys(errores).length > 0) {
-      setAlerta({ tipo: "danger", mensaje: Object.values(errores).join("\n") });
+      setAlerta({
+        tipo: "danger",
+        mensaje: Object.values(errores).join("\n"),
+      });
       return;
     }
 
-    setAlerta({ tipo: "success", mensaje: "Dirección validada correctamente" });
-    setEditando(false);
+    // Normalizar payload (vacíos a null)
+    const dataParaEnviar = {
+      calle: formData.calle || null,
+      num: formData.num || null,
+      dpto: formData.dpto || null,
+      id_comuna: formData.id_comuna || null,
+    };
+
+    try {
+      await putDireccionCard(empleado.id_empleado, dataParaEnviar);
+
+      setAlerta({
+        tipo: "success",
+        mensaje: "Dirección guardada correctamente",
+      });
+
+      setEditando(false);
+    } catch (err) {
+      setAlerta({
+        tipo: "danger",
+        mensaje: "Error al guardar la dirección: " + err.message,
+      });
+    }
   };
 
   /* ===============================
