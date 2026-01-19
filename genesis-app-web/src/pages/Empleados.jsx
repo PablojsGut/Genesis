@@ -77,10 +77,10 @@ function Empleados() {
       </ul>
 
       {/* Accordion */}
-      <div className="accordion" id={`accordion-${activeTab}`}>
+      <div className="accordion" id={`accordion-${activeTab}`} key={activeTab}>
         {(empleadosPorSuc[activeTab] || []).map((emp, idx) => (
           <AccordionEmpleado
-            key={emp.id || idx}
+            key={`${activeTab}-${emp.id_empleado}`}
             detalle={emp}
             sucursalId={activeTab}
             idx={idx}

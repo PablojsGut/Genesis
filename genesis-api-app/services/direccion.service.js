@@ -13,6 +13,17 @@ export default class DireccionService {
     return direccion;
   }
 
+  async findByData(data) {
+    return await Direccion.findOne({
+      where: {
+        calle: data.calle,
+        num: data.num,
+        dpto: data.dpto ?? null,
+        id_comuna: data.id_comuna
+      }
+    });
+  }
+
   async create(data) {
     return await Direccion.create(data);
   }

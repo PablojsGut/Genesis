@@ -4,6 +4,7 @@ import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import SeleccionarSucursal from './pages/SeleccionarSucursal';
 import Empleados from './pages/Empleados';
+import "leaflet/dist/leaflet.css";
 
 function App() {
   return (

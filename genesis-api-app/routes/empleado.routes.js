@@ -6,7 +6,8 @@ import {
   updateEmpleado,
   deleteEmpleado,
   getDetalleEmpleadosSucursal,
-  updateDatosCard
+  updateDatosCard,
+  updateDireccionCard
 } from "../controllers/empleado.controller.js";
 
 const router = express.Router();
@@ -18,5 +19,6 @@ router.put("/:id", updateEmpleado);
 router.delete("/:id", deleteEmpleado);
 router.get("/detalle/:id", getDetalleEmpleadosSucursal);
 router.put("/datos_card/:id", updateDatosCard);
+router.put("/direccion_card/:id", updateDireccionCard);
 
 export default router;

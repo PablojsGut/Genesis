@@ -66,3 +66,19 @@ export const updateDatosCard = async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 };
+
+export const updateDireccionCard = async (req, res) => {
+  try {
+    const id_empleado = parseInt(req.params.id, 10);
+    const dataDireccion = req.body;
+
+    const direccionActualizada = await service.updateDireccion(
+      id_empleado,
+      dataDireccion
+    );
+
+    res.json(direccionActualizada);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};

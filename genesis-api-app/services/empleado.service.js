@@ -8,6 +8,10 @@ import Funcion from "../models/Funcion.js";
 import Color from "../models/Color.js";
 import TipoDisponibilidad from "../models/TipoDisponibilidad.js";
 
+import DireccionService from "./direccion.service.js";
+
+const direccionService = new DireccionService();
+
 export default class EmpleadoService {
   constructor() {}
 
@@ -41,7 +45,7 @@ export default class EmpleadoService {
       include: [
         {
           model: Direccion,
-          attributes: ["calle", "num", "dpto", "id_comuna"],
+          attributes: ["id_direccion", "calle", "num", "dpto", "id_comuna"],
         },
         {
           model: Sucursal,
@@ -98,5 +102,37 @@ export default class EmpleadoService {
     });
 
     return await empleado.update(dataFiltrada);
+  }
+
+  async updateDireccion(idEmpleado, dataDireccion) {
+    const empleado = await this.getById(idEmpleado);
+
+    if (!empleado) {
+      throw new Error("Empleado no encontrado");
+    }
+
+    // 1️⃣ No se envía dirección → FK NULL
+    if (
+      !dataDireccion ||
+      Object.values(dataDireccion).every(
+        v => v === null || v === undefined || v === ""
+      )
+    ) {
+      await empleado.update({ id_direccion: null });
+      return null;
+    }
+
+    // 2️⃣ Buscar si la dirección ya existe
+    let direccion = await direccionService.findByData(dataDireccion);
+
+    // 3️⃣ Si NO existe → crearla
+    if (!direccion) {
+      direccion = await direccionService.create(dataDireccion);
+    }
+
+    // 4️⃣ Asignar la dirección (existente o nueva) al empleado
+    await empleado.update({ id_direccion: direccion.id_direccion });
+
+    return direccion;
   }
 }
