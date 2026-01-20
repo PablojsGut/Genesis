@@ -4,7 +4,7 @@ import DatosCard from "./DatosCard";
 import DireccionCard from "./DireccionCard";
 import LocalCard from "./LocalCard";
 
-const DatosEmpleado = ({ empleado, onGuardar }) => {
+const DatosEmpleado = ({ empleado, sucursal }) => {
   if (!empleado) {
     return <p className="text-muted">No se encontraron datos del empleado.</p>;
   }
@@ -12,7 +12,10 @@ const DatosEmpleado = ({ empleado, onGuardar }) => {
   return (
     <div className="container">
       <DatosCard empleado={empleado} />
-      <DireccionCard empleado={empleado} />
+      <DireccionCard 
+        empleado={empleado}
+        sucursal={sucursal}
+      />
       <LocalCard empleado={empleado} />
 
       {/* === CARD: DATOS HUELLERO === */}

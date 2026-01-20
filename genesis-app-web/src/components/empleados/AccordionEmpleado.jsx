@@ -2,7 +2,7 @@
 import React, { useState } from "react";
 import DatosEmpleado from "./DatosEmpleado";
 
-const EmpleadoAccordion = ({ detalle, sucursalId, idx }) => {
+const EmpleadoAccordion = ({ detalle, sucursal, sucursalId, idx }) => {
   const [openKey, setOpenKey] = useState(0);
   const empleado = detalle;
 
@@ -42,6 +42,7 @@ const EmpleadoAccordion = ({ detalle, sucursalId, idx }) => {
           <DatosEmpleado
             key={`${empleado.id_empleado}-${openKey}`}
             empleado={empleado}
+            sucursal={sucursal}
           />
         </div>
       </div>

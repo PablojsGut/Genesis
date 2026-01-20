@@ -8,6 +8,10 @@ function Empleados() {
   const [empleadosPorSuc, setEmpleadosPorSuc] = useState({});
   const [activeTab, setActiveTab] = useState(null);
 
+  const sucursalActiva = sucursales.find(
+    (s) => s.id_sucursal === activeTab
+  );
+
   // 🔹 Cargar sucursales al iniciar
   useEffect(() => {
     const cargarSucursales = async () => {
@@ -82,6 +86,7 @@ function Empleados() {
           <AccordionEmpleado
             key={`${activeTab}-${emp.id_empleado}`}
             detalle={emp}
+            sucursal={sucursalActiva}
             sucursalId={activeTab}
             idx={idx}
           />

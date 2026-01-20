@@ -19,9 +19,63 @@ L.Icon.Default.mergeOptions({
   shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
 });
 
-const DireccionCard = ({ empleado }) => {
+const redIcon = new L.Icon({
+  iconUrl:
+    "https://raw.githubusercontent.com/pointhi/leaflet-color-markers/master/img/marker-icon-red.png",
+  shadowUrl:
+    "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+  iconSize: [25, 41],
+  iconAnchor: [12, 41],
+  popupAnchor: [1, -34],
+});
+
+
+/* ===============================
+   CACHE SIMPLE DE GEOCODING
+   =============================== */
+const geocodeCache = new Map();
+
+const geocodificar = async (texto) => {
+  if (!texto) return null;
+
+  if (geocodeCache.has(texto)) {
+    return geocodeCache.get(texto);
+  }
+
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(texto)}`,
+      {
+        headers: {
+          "User-Agent": "GenesisApp/1.0 (contacto@genesis.cl)",
+        },
+      }
+    );
+
+    if (!res.ok) return null;
+
+    const data = await res.json();
+    if (!data.length) return null;
+
+    const coords = {
+      lat: parseFloat(data[0].lat),
+      lng: parseFloat(data[0].lon),
+    };
+
+    geocodeCache.set(texto, coords);
+    return coords;
+  } catch (err) {
+    console.error("Error en geocodificar:", err);
+    return null;
+  }
+};
+
+const DireccionCard = ({ empleado, sucursal }) => {
   const direccion = empleado?.Direccion || {};
   const [editando, setEditando] = useState(false);
+
+  const [coordsEmpleado, setCoordsEmpleado] = useState(null);
+  const [coordsSucursal, setCoordsSucursal] = useState(null);
 
   const [formData, setFormData] = useState({
     calle: "",
@@ -37,7 +91,6 @@ const DireccionCard = ({ empleado }) => {
   const [nombreRegion, setNombreRegion] = useState("");
   const [nombreComuna, setNombreComuna] = useState("");
 
-  const [coords, setCoords] = useState(null);
   const [alerta, setAlerta] = useState(null);
 
   const mapRef = useRef(null);
@@ -74,13 +127,11 @@ const DireccionCard = ({ empleado }) => {
   }, [empleado]);
 
   useEffect(() => {
-    setCoords(null);
     setEditando(false);
     setAlerta(null);
   }, [empleado?.id_empleado]);
 
   const resetFormDesdeEmpleado = async () => {
-    setCoords(null);
 
     if (!direccion.id_comuna) {
       setFormData({ calle: "", num: "", dpto: "", id_comuna: "" });
@@ -149,8 +200,7 @@ const DireccionCard = ({ empleado }) => {
     let texto = `${formData.calle} ${formData.num || ""}`;
     if (formData.dpto) texto += `, ${formData.dpto}`;
     if (nombreComuna) texto += `, ${nombreComuna}`;
-    texto += ".";
-    return texto;
+    return texto + ".";
   };
 
   const handleGuardar = async () => {
@@ -163,16 +213,13 @@ const DireccionCard = ({ empleado }) => {
       return;
     }
 
-    // Normalizar payload (vacíos a null)
-    const dataParaEnviar = {
-      calle: formData.calle || null,
-      num: formData.num || null,
-      dpto: formData.dpto || null,
-      id_comuna: formData.id_comuna || null,
-    };
-
     try {
-      await putDireccionCard(empleado.id_empleado, dataParaEnviar);
+      await putDireccionCard(empleado.id_empleado, {
+        calle: formData.calle || null,
+        num: formData.num || null,
+        dpto: formData.dpto || null,
+        id_comuna: formData.id_comuna || null,
+      });
 
       setAlerta({
         tipo: "success",
@@ -183,48 +230,71 @@ const DireccionCard = ({ empleado }) => {
     } catch (err) {
       setAlerta({
         tipo: "danger",
-        mensaje: "Error al guardar la dirección: " + err.message,
+        mensaje: "Error al guardar la dirección",
       });
     }
   };
 
   /* ===============================
-     GEOLOCALIZAR (SOLO VISTA)
+     GEOLOCALIZAR (OPTIMIZADO)
      =============================== */
+
   useEffect(() => {
-    const buscarCoordenadas = async () => {
-      if (editando) return;
-      if (!formData.calle || !nombreComuna || !nombreRegion) return;
+    let cancelado = false;
 
-      const direccionTexto = `${formData.calle} ${formData.num || ""}, ${nombreComuna}, ${nombreRegion}, Chile`;
+    const buscar = async () => {
+      // EMPLEADO
+      if (
+        !coordsEmpleado &&
+        direccion.calle &&
+        nombreComuna &&
+        nombreRegion
+      ) {
+        const textoEmp = `${direccion.calle} ${direccion.num || ""}, ${nombreComuna}, ${nombreRegion}, Chile`;
+        const c = await geocodificar(textoEmp);
+        if (!cancelado && c) setCoordsEmpleado(c);
+      }
 
-      try {
-        const res = await fetch(
-          `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(direccionTexto)}`
+      // SUCURSAL
+      if (
+        !coordsSucursal &&
+        sucursal?.Direccion?.calle &&
+        sucursal?.Direccion?.id_comuna
+      ) {
+        const comunaSuc = await getNombreComuna(
+          sucursal.Direccion.id_comuna
         );
-        const data = await res.json();
+        const regionSuc = await getRegionPorCodigoComuna(
+          sucursal.Direccion.id_comuna
+        );
 
-        if (data.length > 0) {
-          setCoords({
-            lat: parseFloat(data[0].lat),
-            lng: parseFloat(data[0].lon),
-          });
-        }
-      } catch (err) {
-        console.error("Error buscando coordenadas", err);
+        const textoSuc = `${sucursal.Direccion.calle} ${sucursal.Direccion.num || ""}, ${comunaSuc}, ${regionSuc}, Chile`;
+        const c = await geocodificar(textoSuc);
+        if (!cancelado && c) setCoordsSucursal(c);
       }
     };
 
-    buscarCoordenadas();
-  }, [editando, formData.calle, formData.num, nombreComuna, nombreRegion]);
+    buscar();
+    return () => (cancelado = true);
+  }, [
+    direccion.id_direccion,
+    sucursal?.Direccion?.id_direccion,
+    nombreComuna,
+    nombreRegion,
+  ]);
 
   useEffect(() => {
-    if (!mapRef.current || !coords || editando) return;
+    if (!mapRef.current) return;
 
-    requestAnimationFrame(() => {
-      mapRef.current.invalidateSize();
-    });
-  }, [coords]);
+    const puntos = [coordsEmpleado, coordsSucursal].filter(Boolean);
+    if (!puntos.length) return;
+
+    const bounds = L.latLngBounds(
+      puntos.map((p) => [p.lat, p.lng])
+    );
+
+    mapRef.current.fitBounds(bounds, { padding: [40, 40] });
+  }, [coordsEmpleado, coordsSucursal]);
 
 
   /* ===============================
@@ -232,16 +302,19 @@ const DireccionCard = ({ empleado }) => {
      =============================== */
   return (
     <div className="card mb-4 shadow-sm">
-      {alerta && <Alerts tipo={alerta.tipo} mensaje={alerta.mensaje} onClose={() => setAlerta(null)} />}
+      {alerta && <Alerts {...alerta} onClose={() => setAlerta(null)} />}
 
       <div className="card-header d-flex justify-content-between align-items-center">
         <strong><i className="bi bi-geo-alt me-2"></i> Datos de Dirección</strong>
 
         {!editando ? (
-          <button className="btn btn-outline-warning btn-sm" onClick={async () => {
-            await resetFormDesdeEmpleado();
-            setEditando(true);
-          }}>
+          <button
+            className="btn btn-outline-warning btn-sm"
+            onClick={async () => {
+              await resetFormDesdeEmpleado();
+              setEditando(true);
+            }}
+          >
             <i className="bi bi-pencil me-1"></i> Editar
           </button>
         ) : (
@@ -261,21 +334,33 @@ const DireccionCard = ({ empleado }) => {
           <>
             <p className="mb-0"><strong>Dirección:</strong> {direccionCompleta()}</p>
 
-            {coords && (
+            {(coordsEmpleado || coordsSucursal) && (
               <div className="mt-3" style={{ height: "300px" }}>
                 <MapContainer
-                  key={`${empleado.id_empleado}-${coords.lat}-${coords.lng}`}
-                  center={[coords.lat, coords.lng]}
+                  center={[
+                    (coordsEmpleado || coordsSucursal).lat,
+                    (coordsEmpleado || coordsSucursal).lng,
+                  ]}
                   zoom={16}
                   style={{ height: "100%", width: "100%" }}
-                  whenCreated={(map) => {
-                    mapRef.current = map;
-                  }}
+                  whenCreated={(map) => (mapRef.current = map)}
                 >
                   <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                  <Marker position={[coords.lat, coords.lng]}>
-                    <Popup>{direccionCompleta()}</Popup>
-                  </Marker>
+
+                  {coordsEmpleado && (
+                    <Marker position={[coordsEmpleado.lat, coordsEmpleado.lng]}>
+                      <Popup>📍 Dirección del Empleado</Popup>
+                    </Marker>
+                  )}
+
+                  {coordsSucursal && (
+                    <Marker
+                      position={[coordsSucursal.lat, coordsSucursal.lng]}
+                      icon={redIcon}
+                    >
+                      <Popup>🏢 Dirección de la Sucursal</Popup>
+                    </Marker>
+                  )}
                 </MapContainer>
               </div>
             )}
@@ -358,3 +443,4 @@ const DireccionCard = ({ empleado }) => {
 };
 
 export default DireccionCard;
+

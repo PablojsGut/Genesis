@@ -1,5 +1,6 @@
 import Sucursal from "../models/Sucursal.js";
 import Color from "../models/Color.js";
+import Direccion from "../models/Direccion.js";
 
 export default class SucursalService {
   constructor() {}
@@ -10,6 +11,10 @@ export default class SucursalService {
         {
           model: Color,
           attributes: ["nombre", "codigo_css"],
+        },
+        {
+          model: Direccion,
+          attributes: ["calle", "num", "dpto", "id_comuna"],
         },
       ],
     });
