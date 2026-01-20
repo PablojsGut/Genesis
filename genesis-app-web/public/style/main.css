@@ -2,6 +2,8 @@
 @import url('../../src/index.css');
 @import url('cubo-btn.css');
 @import url('FormularioEmpleado.css');
+@import url('add-select.css');
+@import url('ToggleSwitch.css');
 
 html,
 body {

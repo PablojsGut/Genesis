@@ -1,7 +1,9 @@
 // src/components/empleados/EmpleadoLocal.jsx
 import React, { useState, useEffect } from "react";
 import BadgeDisponibilidad from "../BadgeDisponibilidad";
+import AddSelectCircle from "../AddSelectCircle";
 import BadgeFuncion from "../BadgeFuncion";
+import ToggleSwitch from "../ToggleSwitch";
 import {
   getFunciones,
   getDisponibilidades,
@@ -141,17 +143,12 @@ const LocalCard = ({ empleado }) => {
         <div className="mb-3">
           <strong>Cotización:</strong>{" "}
           {editando ? (
-            <button
-              type="button"
-              className={`btn btn-sm ms-2 ${
-                formData.cotizacion ? "btn-success" : "btn-danger"
-              }`}
-              onClick={() =>
-                setFormData((p) => ({ ...p, cotizacion: !p.cotizacion }))
+            <ToggleSwitch
+              checked={formData.cotizacion}
+              onChange={(value) =>
+                setFormData((p) => ({ ...p, cotizacion: value }))
               }
-            >
-              {formData.cotizacion ? "Sí" : "No"}
-            </button>
+            />
           ) : (
             <span className="ms-1">
               {formData.cotizacion ? "Sí" : "No"}
@@ -263,22 +260,13 @@ const LocalCard = ({ empleado }) => {
                 ))}
 
                 {funcionesDisponibles.length > 0 && (
-                  <select
-                    className="form-select form-select-sm w-auto"
-                    onChange={(e) => {
-                      if (e.target.value) {
-                        agregarFuncion(e.target.value);
-                        e.target.value = "";
-                      }
-                    }}
-                  >
-                    <option value="">+</option>
-                    {funcionesDisponibles.map((f) => (
-                      <option key={f.id_funcion} value={f.id_funcion}>
-                        {f.nombre}
-                      </option>
-                    ))}
-                  </select>
+                  <AddSelectCircle
+                    options={funcionesDisponibles.map((f) => ({
+                      value: f.id_funcion,
+                      label: f.nombre,
+                    }))}
+                    onSelect={agregarFuncion}
+                  />
                 )}
               </div>
             )}

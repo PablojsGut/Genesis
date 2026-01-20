@@ -1,0 +1,37 @@
+/* src/components/common/AddSelectCircle.css */
+
+.add-select-circle {
+  position: relative;
+  width: 34px;
+  height: 34px;
+}
+
+.add-select-circle__button {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 2px dashed #6c757d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  font-weight: bold;
+  color: #6c757d;
+  cursor: pointer;
+  transition: all 0.2s ease-in-out;
+  background-color: #fff;
+}
+
+.add-select-circle__button:hover {
+  background-color: #f8f9fa;
+  border-color: #0d6efd;
+  color: #0d6efd;
+  transform: scale(1.05);
+}
+
+.add-select-circle__select {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
