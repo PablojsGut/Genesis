@@ -4,7 +4,8 @@ import {
   getDetalleFuncionById,
   createDetalleFuncion,
   updateDetalleFuncion,
-  deleteDetalleFuncion
+  deleteDetalleFuncion,
+  syncFuncionesEmpleado
 } from "../controllers/detalle_funcion.controller.js";
 
 const router = express.Router();
@@ -14,5 +15,6 @@ router.get("/:id", getDetalleFuncionById);
 router.post("/", createDetalleFuncion);
 router.put("/:id", updateDetalleFuncion);
 router.delete("/:id", deleteDetalleFuncion);
+router.post("/sync", syncFuncionesEmpleado);
 
 export default router;

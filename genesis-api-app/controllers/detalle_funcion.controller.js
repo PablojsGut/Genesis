@@ -45,3 +45,30 @@ export const deleteDetalleFuncion = async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 };
+
+export const syncFuncionesEmpleado = async (req, res) => {
+  try {
+    const { id_empleado, funciones } = req.body;
+
+    if (!id_empleado) {
+      return res.status(400).json({
+        error: "id_empleado es requerido"
+      });
+    }
+
+    if (!Array.isArray(funciones)) {
+      return res.status(400).json({
+        error: "funciones debe ser un arreglo de id_funcion"
+      });
+    }
+
+    const result = await service.syncFuncionesEmpleado(
+      id_empleado,
+      funciones
+    );
+
+    res.status(200).json(result);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};

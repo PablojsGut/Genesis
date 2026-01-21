@@ -8,6 +8,7 @@ import {
   getFunciones,
   getDisponibilidades,
 } from "../../utils/apis/api-app/get.js";
+import { postFuncionesEmpleado } from "../../utils/apis/api-app/post.js";
 
 const LocalCard = ({ empleado }) => {
   const [editando, setEditando] = useState(false);
