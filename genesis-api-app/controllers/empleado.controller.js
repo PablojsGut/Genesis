@@ -82,3 +82,19 @@ export const updateDireccionCard = async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 };
+
+export const updateCotizacion = async (req, res) => {
+  try {
+    const { cotizacion } = req.body;
+    const { id } = req.params;
+
+    const data = await service.updateCotizacion(
+      Number(id),
+      cotizacion
+    );
+
+    res.json(data);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};

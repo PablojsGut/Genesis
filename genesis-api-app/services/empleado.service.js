@@ -135,4 +135,14 @@ export default class EmpleadoService {
 
     return direccion;
   }
+
+  async updateCotizacion(id_empleado, cotizacion) {
+    const empleado = await this.getById(id_empleado);
+
+    if (typeof cotizacion !== "boolean") {
+      throw new Error("El campo cotizacion debe ser booleano");
+    }
+
+    return await empleado.update({ cotizacion });
+  }
 }

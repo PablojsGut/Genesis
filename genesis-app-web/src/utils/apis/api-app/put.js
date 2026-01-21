@@ -56,3 +56,23 @@ export const putDireccionCard = async (id_empleado, dataDireccion) => {
     throw error;
   }
 };
+
+export const putCotizacion = async (id_empleado, data) => {
+  try {
+    const response = await fetch(`${URL}/empleado/cotizacion/${id_empleado}`, {
+      method: "PUT",                 // <-- IMPORTANTE
+      headers: { 
+        "Content-Type": "application/json",
+        "x-api-key": KEY
+      },
+      body: JSON.stringify(data),    // <-- IMPORTANTE
+    });
+
+    if (!response.ok) throw new Error("Error al actualizar cotización de empleado");
+
+    return await response.json();
+  } catch (error) {
+    console.error("Error en putCotizacion:", error);
+    throw error;
+  }
+};

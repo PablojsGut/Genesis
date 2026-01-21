@@ -1,3 +1,4 @@
+// src/components/ToggleSwitch.jsx
 import React from "react";
 
 const ToggleSwitch = ({ checked, onChange, labelOn = "Sí", labelOff = "No" }) => {

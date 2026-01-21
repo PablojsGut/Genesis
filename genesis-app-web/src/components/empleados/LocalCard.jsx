@@ -1,4 +1,4 @@
-// src/components/empleados/EmpleadoLocal.jsx
+// src/components/empleados/LocalCard.jsx
 import React, { useState, useEffect } from "react";
 import BadgeDisponibilidad from "../BadgeDisponibilidad";
 import AddSelectCircle from "../AddSelectCircle";
@@ -9,6 +9,7 @@ import {
   getDisponibilidades,
 } from "../../utils/apis/api-app/get.js";
 import { postFuncionesEmpleado } from "../../utils/apis/api-app/post.js";
+import { putCotizacion } from "../../utils/apis/api-app/put.js";
 
 const LocalCard = ({ empleado }) => {
   const [editando, setEditando] = useState(false);
@@ -29,6 +30,7 @@ const LocalCard = ({ empleado }) => {
   });
 
   const [formData, setFormData] = useState(buildFormData());
+
 
   /* =========================
      CARGA DE COMBOS
@@ -68,18 +70,43 @@ const LocalCard = ({ empleado }) => {
     (f) => !formData.funciones_ids.includes(f.id_funcion)
   );
 
-  const agregarFuncion = (id) => {
-    setFormData((prev) => ({
-      ...prev,
-      funciones_ids: [...prev.funciones_ids, Number(id)],
-    }));
+  
+  /* =========================
+    SYNC FUNCIONES API
+  ========================= */
+  const syncFunciones = async (nuevasFunciones) => {
+    try {
+      await postFuncionesEmpleado(empleado.id_empleado, nuevasFunciones);
+    } catch (error) {
+      console.error("Error sincronizando funciones:", error);
+    }
   };
 
-  const eliminarFuncion = (id) => {
+  const agregarFuncion = async (id) => {
+    const nuevasFunciones = [
+      ...formData.funciones_ids,
+      Number(id),
+    ];
+
     setFormData((prev) => ({
       ...prev,
-      funciones_ids: prev.funciones_ids.filter((f) => f !== id),
+      funciones_ids: nuevasFunciones,
     }));
+
+    await syncFunciones(nuevasFunciones);
+  };
+
+  const eliminarFuncion = async (id) => {
+    const nuevasFunciones = formData.funciones_ids.filter(
+      (f) => f !== id
+    );
+
+    setFormData((prev) => ({
+      ...prev,
+      funciones_ids: nuevasFunciones,
+    }));
+
+    await syncFunciones(nuevasFunciones);
   };
 
   /* =========================
@@ -146,9 +173,25 @@ const LocalCard = ({ empleado }) => {
           {editando ? (
             <ToggleSwitch
               checked={formData.cotizacion}
-              onChange={(value) =>
-                setFormData((p) => ({ ...p, cotizacion: value }))
-              }
+              onChange={async (value) => {
+                // 1️⃣ Update optimista en UI
+                setFormData((prev) => ({ ...prev, cotizacion: value }));
+
+                // 2️⃣ Sync con backend
+                try {
+                  await putCotizacion(empleado.id_empleado, {
+                    cotizacion: value,
+                  });
+                } catch (error) {
+                  console.error("Error actualizando cotización:", error);
+
+                  // 3️⃣ Rollback visual si falla
+                  setFormData((prev) => ({ 
+                    ...prev, 
+                    cotizacion: !value 
+                  }));
+                }
+              }}
             />
           ) : (
             <span className="ms-1">
