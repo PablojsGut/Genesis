@@ -4,17 +4,21 @@ import BadgeDisponibilidad from "../BadgeDisponibilidad";
 import AddSelectCircle from "../AddSelectCircle";
 import BadgeFuncion from "../BadgeFuncion";
 import ToggleSwitch from "../ToggleSwitch";
+import Alerts from "../Alerts.jsx";
+import HistorialDisponibilidadTable from "./HistorialDisponibilidadTable";
 import {
   getFunciones,
   getDisponibilidades,
 } from "../../utils/apis/api-app/get.js";
 import { postFuncionesEmpleado } from "../../utils/apis/api-app/post.js";
 import { putCotizacion } from "../../utils/apis/api-app/put.js";
+import { validarDisponibilidad } from "../../utils/validators/disponibilidad.js";
 
 const LocalCard = ({ empleado }) => {
   const [editando, setEditando] = useState(false);
   const [listaFunciones, setListaFunciones] = useState([]);
   const [listaDisponibilidades, setListaDisponibilidades] = useState([]);
+  const [alerta, setAlerta] = useState(null);
 
   const buildFormData = () => ({
     cotizacion: empleado.cotizacion || false,
@@ -29,8 +33,33 @@ const LocalCard = ({ empleado }) => {
       empleado.DetalleFuncions?.map((f) => f.Funcion.id_funcion) || [],
   });
 
-  const [formData, setFormData] = useState(buildFormData());
+  const initialFormData = React.useMemo(() => buildFormData(), [empleado]);
+  const [formData, setFormData] = useState(initialFormData);
+  const normalizarHistorial = (historial = []) =>
+    historial.map((h, i) => ({
+      __id: i + 1,
+      registro: h.registro,
+      disponibilidad: h.TipoDisponibilidad?.tipo_disponibilidad || "—",
+      fecha_inicio: h.fecha_inicio,
+      fecha_termino: h.fecha_termino,
+    }));
 
+  const [historialOriginal, setHistorialOriginal] = useState(
+    normalizarHistorial(empleado.HistorialDisponibilidads)
+  );
+
+  const [historialEditado, setHistorialEditado] = useState(
+    normalizarHistorial(empleado.HistorialDisponibilidads)
+  );
+
+  useEffect(() => {
+    setFormData(initialFormData);
+    setEditando(false);
+  }, [initialFormData]);
+
+  const fechasDeshabilitadas =
+    formData.disponibilidad === "DISPONIBLE" ||
+    formData.disponibilidad === "NO DISPONIBLE";
 
   /* =========================
      CARGA DE COMBOS
@@ -52,14 +81,6 @@ const LocalCard = ({ empleado }) => {
   }, []);
 
   /* =========================
-     RESET AL CAMBIAR EMPLEADO
-  ========================= */
-  useEffect(() => {
-    setFormData(buildFormData());
-    setEditando(false);
-  }, [empleado]);
-
-  /* =========================
      HELPERS FUNCIONES
   ========================= */
   const funcionesEmpleado = listaFunciones.filter((f) =>
@@ -70,7 +91,6 @@ const LocalCard = ({ empleado }) => {
     (f) => !formData.funciones_ids.includes(f.id_funcion)
   );
 
-  
   /* =========================
     SYNC FUNCIONES API
   ========================= */
@@ -119,23 +139,84 @@ const LocalCard = ({ empleado }) => {
 
   const handleCancelar = () => {
     setFormData(buildFormData());
+    setHistorialEditado(historialOriginal);
     setEditando(false);
+    setAlerta(null);
+  };
+  
+  const marcarEliminarHistorial = (registro) => {
+    setHistorialEditado((prev) =>
+      prev.filter((h) => h.__id !== registro.__id)
+    );
   };
 
-  const handleGuardar = () => {
-    console.log("DATA LOCAL A GUARDAR:", formData);
-    setEditando(false);
+  const handleGuardar = async () => {
+    const errores = validarDisponibilidad({
+      disponibilidad: formData.disponibilidad,
+      fecha_inicio: formData.fecha_inicio,
+      fecha_termino: formData.fecha_termino,
+    });
+
+    if (Object.keys(errores).length > 0) {
+      setAlerta({
+        tipo: "danger",
+        mensaje: Object.values(errores).join("\n"),
+      });
+      return;
+    }
+
+    try {
+      await putCotizacion(empleado.id_empleado, {
+        cotizacion: formData.cotizacion,
+      });
+
+      // 👇 CONFIRMAMOS CAMBIOS
+      setHistorialOriginal(historialEditado);
+
+      setAlerta({
+        tipo: "success",
+        mensaje: "Datos de local guardados correctamente",
+      });
+
+      setEditando(false);
+    } catch (error) {
+      setAlerta({
+        tipo: "danger",
+        mensaje: "Error al guardar datos de local",
+      });
+    }
   };
 
-  const disponibilidadSeleccionada = listaDisponibilidades.find(
-    (d) => d.tipo_disponibilidad === formData.disponibilidad
+  const disponibilidadSeleccionada = React.useMemo(
+    () =>
+      listaDisponibilidades.find(
+        (d) => d.tipo_disponibilidad === formData.disponibilidad
+      ),
+    [listaDisponibilidades, formData.disponibilidad]
   );
+
+  useEffect(() => {
+    if (fechasDeshabilitadas) {
+      setFormData((prev) => ({
+        ...prev,
+        fecha_inicio: "",
+        fecha_termino: "",
+      }));
+    }
+  }, [formData.disponibilidad]);
 
   /* =========================
      RENDER
   ========================= */
   return (
     <div className="card shadow-sm mb-4">
+      {alerta && (
+        <Alerts
+          tipo={alerta.tipo}
+          mensaje={alerta.mensaje}
+          onClose={() => setAlerta(null)}
+        />
+      )}
       <div className="card-header d-flex justify-content-between align-items-center">
         <span className="fw-bold">
           <i className="bi bi-building me-2"></i> Datos de Local
@@ -173,25 +254,9 @@ const LocalCard = ({ empleado }) => {
           {editando ? (
             <ToggleSwitch
               checked={formData.cotizacion}
-              onChange={async (value) => {
-                // 1️⃣ Update optimista en UI
-                setFormData((prev) => ({ ...prev, cotizacion: value }));
-
-                // 2️⃣ Sync con backend
-                try {
-                  await putCotizacion(empleado.id_empleado, {
-                    cotizacion: value,
-                  });
-                } catch (error) {
-                  console.error("Error actualizando cotización:", error);
-
-                  // 3️⃣ Rollback visual si falla
-                  setFormData((prev) => ({ 
-                    ...prev, 
-                    cotizacion: !value 
-                  }));
-                }
-              }}
+              onChange={(value) =>
+                setFormData((prev) => ({ ...prev, cotizacion: value }))
+              }
             />
           ) : (
             <span className="ms-1">
@@ -233,6 +298,8 @@ const LocalCard = ({ empleado }) => {
                       name="fecha_inicio"
                       value={formData.fecha_inicio}
                       onChange={handleChange}
+                      disabled={fechasDeshabilitadas}
+                      min={new Date().toISOString().split("T")[0]}
                     />
                   </div>
                   <div className="col-6">
@@ -243,6 +310,8 @@ const LocalCard = ({ empleado }) => {
                       name="fecha_termino"
                       value={formData.fecha_termino}
                       onChange={handleChange}
+                      disabled={fechasDeshabilitadas}
+                      min={formData.fecha_inicio || new Date().toISOString().split("T")[0]}
                     />
                   </div>
                 </div>
@@ -315,6 +384,12 @@ const LocalCard = ({ empleado }) => {
               </div>
             )}
           </div>
+          {/* HISTORIAL DISPONIBILIDAD */}
+          <HistorialDisponibilidadTable
+            editando={editando}
+            data={historialEditado}
+            onDelete={marcarEliminarHistorial}
+          />
         </div>
       </div>
     </div>

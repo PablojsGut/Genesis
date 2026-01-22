@@ -14,7 +14,10 @@ export default class HistorialDisponibilidadService {
   }
 
   async create(data) {
-    return await HistorialDisponibilidad.create(data);
+    return await HistorialDisponibilidad.create({
+      ...data,
+      registro: new Date(), // DateTime.Now()
+    });
   }
 
   async update(id, data) {

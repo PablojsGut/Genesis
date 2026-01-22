@@ -63,7 +63,7 @@ export default class EmpleadoService {
         },
         {
           model: HistorialDisponibilidad,
-          attributes: ["fecha_inicio", "fecha_termino"],
+          attributes: ["registro", "fecha_inicio", "fecha_termino"],
           include: [
             {
               model: TipoDisponibilidad,
