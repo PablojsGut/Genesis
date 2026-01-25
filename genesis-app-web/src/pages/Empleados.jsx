@@ -89,6 +89,7 @@ function Empleados() {
             sucursal={sucursalActiva}
             sucursalId={activeTab}
             idx={idx}
+            sucursales={sucursales}
           />
         ))}
 

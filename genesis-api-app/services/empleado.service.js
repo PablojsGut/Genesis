@@ -145,4 +145,25 @@ export default class EmpleadoService {
 
     return await empleado.update({ cotizacion });
   }
+
+  async updateSucursal(id_empleado, id_sucursal) {
+    // 1️⃣ Validaciones básicas
+    if (!id_sucursal) {
+      throw new Error("El id_sucursal es obligatorio");
+    }
+
+    const empleado = await this.getById(id_empleado);
+
+    // 2️⃣ Validar que la sucursal exista
+    const sucursal = await Sucursal.findByPk(id_sucursal);
+    if (!sucursal) {
+      throw new Error("Sucursal no encontrada");
+    }
+
+    // 3️⃣ Actualizar FK
+    await empleado.update({ id_sucursal });
+
+    // 4️⃣ Retornar empleado actualizado
+    return empleado;
+  }
 }

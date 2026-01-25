@@ -3,8 +3,9 @@ import React from "react";
 import DatosCard from "./DatosCard";
 import DireccionCard from "./DireccionCard";
 import LocalCard from "./LocalCard";
+import DisponibilidadCard from "./DisponibilidadCard";
 
-const DatosEmpleado = ({ empleado, sucursal }) => {
+const DatosEmpleado = ({ empleado, sucursal, sucursales }) => {
   if (!empleado) {
     return <p className="text-muted">No se encontraron datos del empleado.</p>;
   }
@@ -16,7 +17,8 @@ const DatosEmpleado = ({ empleado, sucursal }) => {
         empleado={empleado}
         sucursal={sucursal}
       />
-      <LocalCard empleado={empleado} />
+      <LocalCard empleado={empleado} sucursales={sucursales} />
+      <DisponibilidadCard empleado={empleado} />
 
       {/* === CARD: DATOS HUELLERO === */}
       <div className="card mb-4 shadow-sm">

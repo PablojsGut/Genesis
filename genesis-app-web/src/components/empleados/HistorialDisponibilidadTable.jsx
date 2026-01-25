@@ -5,17 +5,14 @@ import { date_fromInputToDisplay } from "../../utils/normalizers/fecha.js";
 const ITEMS_PER_PAGE = 10;
 
 const HistorialDisponibilidadTable = ({ editando, data = [], onDelete }) => {
-  // 🔹 Datos mock (luego vienen de la API)
-  
-
   /* =========================
      ORDENAR POR FECHA (viejo → nuevo)
   ========================= */
   const orderedData = useMemo(() => {
     return [...data].sort(
       (a, b) =>
-        new Date(a.fecha_inicio || "1900-01-01") -
-        new Date(b.fecha_inicio || "1900-01-01")
+        new Date(b.registro || "1900-01-01") -
+        new Date(a.registro || "1900-01-01")
     );
   }, [data]);
 
@@ -53,6 +50,11 @@ const HistorialDisponibilidadTable = ({ editando, data = [], onDelete }) => {
     (_, i) => startPage + i
   );
 
+  const oldestRegistro =
+    orderedData.length > 0
+      ? orderedData[orderedData.length - 1]
+      : null;
+
   return (
     <div className="mt-4">
       <h6 className="fw-bold mb-2">
@@ -76,7 +78,7 @@ const HistorialDisponibilidadTable = ({ editando, data = [], onDelete }) => {
             const globalIndex =
               (page - 1) * ITEMS_PER_PAGE + index;
 
-            const isFirst = globalIndex === 0;
+            const isOldest = oldestRegistro && row === oldestRegistro;
 
             return (
               <tr key={globalIndex}>
@@ -87,7 +89,7 @@ const HistorialDisponibilidadTable = ({ editando, data = [], onDelete }) => {
 
                 {editando && (
                   <td className="text-center">
-                    {!isFirst && (
+                    {!isOldest && (
                       <button
                         className="btn btn-sm btn-outline-danger"
                         onClick={() => onDelete(row)}

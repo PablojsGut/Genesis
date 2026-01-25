@@ -8,7 +8,8 @@ import {
   getDetalleEmpleadosSucursal,
   updateDatosCard,
   updateDireccionCard,
-  updateCotizacion
+  updateCotizacion,
+  updateSucursal
 } from "../controllers/empleado.controller.js";
 
 const router = express.Router();
@@ -22,5 +23,6 @@ router.get("/detalle/:id", getDetalleEmpleadosSucursal);
 router.put("/datos_card/:id", updateDatosCard);
 router.put("/direccion_card/:id", updateDireccionCard);
 router.put("/cotizacion/:id", updateCotizacion);
+router.put("/sucursal/:id", updateSucursal);
 
 export default router;

@@ -98,3 +98,19 @@ export const updateCotizacion = async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 };
+
+export const updateSucursal = async (req, res) => {
+  try {
+    const id_empleado = Number(req.params.id);
+    const { id_sucursal } = req.body;
+
+    const empleadoActualizado = await service.updateSucursal(
+      id_empleado,
+      id_sucursal
+    );
+
+    res.json(empleadoActualizado);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
