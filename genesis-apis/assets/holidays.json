@@ -1,0 +1,82 @@
+[
+  {
+    "date": "01-01",
+    "localName": "Año Nuevo",
+    "type": "constante"
+  },
+  {
+    "date": null,
+    "localName": "Viernes Santo",
+    "type": "variable"
+  },
+  {
+    "date": null,
+    "localName": "Sábado Santo",
+    "type": "variable"
+  },
+  {
+    "date": "01-05",
+    "localName": "Día del Trabajador",
+    "type": "constante"
+  },
+  {
+    "date": "21-05",
+    "localName": "Día de las Glorias Navales",
+    "type": "constante"
+  },
+  {
+    "date": null,
+    "localName": "Corpus Christi",
+    "type": "variable"
+  },
+  {
+    "date": null,
+    "localName": "San Pedro y San Pablo",
+    "type": "variable"
+  },
+  {
+    "date": "16-07",
+    "localName": "Virgen del Carmen",
+    "type": "constante"
+  },
+  {
+    "date": null,
+    "localName": "Asunción de la Virgen",
+    "type": "variable"
+  },
+  {
+    "date": "18-09",
+    "localName": "Independencia de Chile",
+    "type": "constante"
+  },
+  {
+    "date": "19-09",
+    "localName": "Día de las Glorias del Ejército",
+    "type": "constante"
+  },
+  {
+    "date": null,
+    "localName": "Encuentro de Dos Mundos",
+    "type": "variable"
+  },
+  {
+    "date": "31-10",
+    "localName": "Día de las Iglesias Evangélicas y Protestantes",
+    "type": "constante"
+  },
+  {
+    "date": null,
+    "localName": "Todos los Santos",
+    "type": "variable"
+  },
+  {
+    "date": "08-12",
+    "localName": "Inmaculada Concepción",
+    "type": "constante"
+  },
+  {
+    "date": "25-12",
+    "localName": "Navidad",
+    "type": "constante"
+  }
+]

@@ -10,9 +10,9 @@ import {
 const router = express.Router();
 
 router.get("/", getAllFunciones);
-router.get("/:id", getFuncionById);
-router.post("/", createFuncion);
-router.put("/:id", updateFuncion);
-router.delete("/:id", deleteFuncion);
+//router.get("/:id", getFuncionById);
+//router.post("/", createFuncion);
+//router.put("/:id", updateFuncion);
+//router.delete("/:id", deleteFuncion);
 
 export default router;

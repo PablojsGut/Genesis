@@ -76,3 +76,23 @@ export const putCotizacion = async (id_empleado, data) => {
     throw error;
   }
 };
+
+export const putActualizarSucursalEmpleado = async (id_empleado, data) => {
+  try {
+    const response = await fetch(`${URL}/empleado/sucursal/${id_empleado}`, {
+      method: "PUT",                 // <-- IMPORTANTE
+      headers: { 
+        "Content-Type": "application/json",
+        "x-api-key": KEY
+      },
+      body: JSON.stringify(data),    // <-- IMPORTANTE
+    });
+
+    if (!response.ok) throw new Error("Error al actualizar sucursal de empleado");
+
+    return await response.json();
+  } catch (error) {
+    console.error("Error en putActualizarSucursalEmpleado:", error);
+    throw error;
+  }
+};

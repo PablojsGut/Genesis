@@ -45,3 +45,25 @@ export const deleteHistorialDisponibilidad = async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 };
+
+export const getDisponibilidadEmpleadoPorFecha = async (req, res) => {
+  try {
+    const { id, fecha } = req.params;
+
+    if (!fecha) {
+      return res.status(400).json({ message: "Debe enviar una fecha" });
+    }
+
+    const data = await service.getDisponibilidadEnFecha(id, fecha);
+
+    if (!data) {
+      return res.status(404).json({
+        message: "No existe disponibilidad para esa fecha",
+      });
+    }
+
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};

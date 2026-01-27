@@ -41,21 +41,21 @@ sequelize.authenticate()
   .catch(err => console.error("❌ Error DB:", err));
 
 // Montar rutas
-app.use("/color", checkApiKey, colorRoutes);
+//app.use("/color", checkApiKey, colorRoutes);
 app.use("/detalle-funcion", checkApiKey, detalleFuncionRoutes);
-app.use("/direccion", checkApiKey, direccionRoutes);
+//app.use("/direccion", checkApiKey, direccionRoutes);
 app.use("/empleado", checkApiKey, empleadoRoutes);
-app.use("/entrega-uniforme", checkApiKey, entregaUniformeRoutes);
+//app.use("/entrega-uniforme", checkApiKey, entregaUniformeRoutes);
 app.use("/funcion", checkApiKey, funcionRoutes);
 app.use("/historial-disponibilidad", checkApiKey, historialDisponibilidadRoutes);
-app.use("/horario", checkApiKey, horarioRoutes);
-app.use("/horas-libro", checkApiKey, horasLibroRoutes);
-app.use("/nombre-huellero", checkApiKey, nombreHuelleroRoutes);
-app.use("/registro-huellero", checkApiKey, registroHuelleroRoutes);
+//app.use("/horario", checkApiKey, horarioRoutes);
+//app.use("/horas-libro", checkApiKey, horasLibroRoutes);
+//app.use("/nombre-huellero", checkApiKey, nombreHuelleroRoutes);
+//app.use("/registro-huellero", checkApiKey, registroHuelleroRoutes);
 app.use("/sucursal", checkApiKey, sucursalRoutes);
 app.use("/tipo-disponibilidad", checkApiKey, tipoDisponibilidadRoutes);
-app.use("/tipo-uniforme", checkApiKey, tipoUniformeRoutes);
-app.use("/uniforme", checkApiKey, uniformeRoutes);
+//app.use("/tipo-uniforme", checkApiKey, tipoUniformeRoutes);
+//app.use("/uniforme", checkApiKey, uniformeRoutes);
 
 const PORT = process.env.PORT || 3002;
 app.listen(PORT, () => console.log(`Servidor corriendo en puerto ${PORT}`));

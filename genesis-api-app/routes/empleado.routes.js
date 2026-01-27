@@ -14,11 +14,11 @@ import {
 
 const router = express.Router();
 
-router.get("/", getAllEmpleados);
-router.get("/:id", getEmpleadoById);
-router.post("/", createEmpleado);
-router.put("/:id", updateEmpleado);
-router.delete("/:id", deleteEmpleado);
+//router.get("/", getAllEmpleados);
+//router.get("/:id", getEmpleadoById);
+//router.post("/", createEmpleado);
+//router.put("/:id", updateEmpleado);
+//router.delete("/:id", deleteEmpleado);
 router.get("/detalle/:id", getDetalleEmpleadosSucursal);
 router.put("/datos_card/:id", updateDatosCard);
 router.put("/direccion_card/:id", updateDireccionCard);

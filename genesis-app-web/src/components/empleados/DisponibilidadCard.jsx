@@ -3,25 +3,34 @@ import React, { useEffect, useMemo, useState } from "react";
 import BadgeDisponibilidad from "../BadgeDisponibilidad";
 import Alerts from "../Alerts.jsx";
 import HistorialDisponibilidadTable from "./HistorialDisponibilidadTable";
-import { getDisponibilidades } from "../../utils/apis/api-app/get.js";
+import { getDisponibilidades, getDisponibilidadEmpleadoPorFecha } from "../../utils/apis/api-app/get.js";
 import { validarDisponibilidad } from "../../utils/validators/disponibilidad.js";
+import { date_fromInputToDisplay } from "../../utils/normalizers/fecha.js";
 
 const DisponibilidadCard = ({ empleado }) => {
   const [editando, setEditando] = useState(false);
   const [listaDisponibilidades, setListaDisponibilidades] = useState([]);
   const [alerta, setAlerta] = useState(null);
 
-  const buildFormData = () => ({
-    disponibilidad:
-      empleado.HistorialDisponibilidads?.[0]?.TipoDisponibilidad
-        ?.tipo_disponibilidad || "",
-    fecha_inicio:
-      empleado.HistorialDisponibilidads?.[0]?.fecha_inicio?.split("T")[0] || "",
-    fecha_termino:
-      empleado.HistorialDisponibilidads?.[0]?.fecha_termino?.split("T")[0] || "",
+  const [disponibilidadActual, setDisponibilidadActual] = useState(null);
+
+  const [formData, setFormData] = useState({
+    disponibilidad: "",
+    fecha_inicio: "",
+    fecha_termino: "",
   });
 
-  const [formData, setFormData] = useState(buildFormData());
+  const hoy = new Date().toISOString().split("T")[0];
+
+  useEffect(() => {
+    if (disponibilidadActual) {
+      setFormData({
+        disponibilidad: disponibilidadActual.tipo_disponibilidad || "",
+        fecha_inicio: disponibilidadActual.fecha_inicio || "",
+        fecha_termino: disponibilidadActual.fecha_termino || "",
+      });
+    }
+  }, [disponibilidadActual]);
 
   const normalizarHistorial = (historial = []) =>
     historial.map((h, i) => ({
@@ -45,6 +54,24 @@ const DisponibilidadCard = ({ empleado }) => {
     formData.disponibilidad === "NO DISPONIBLE";
 
   useEffect(() => {
+    const cargarDisponibilidadActual = async () => {
+      try {
+        const data = await getDisponibilidadEmpleadoPorFecha(
+          empleado.id_empleado,
+          hoy
+        );
+        setDisponibilidadActual(data);
+      } catch (err) {
+        console.error("Error obteniendo disponibilidad", err);
+      }
+    };
+
+    if (empleado?.id_empleado) {
+      cargarDisponibilidadActual();
+    }
+  }, [empleado.id_empleado]);
+
+  useEffect(() => {
     const cargarDisponibilidades = async () => {
       const data = await getDisponibilidades();
       setListaDisponibilidades(data || []);
@@ -65,9 +92,9 @@ const DisponibilidadCard = ({ empleado }) => {
   const disponibilidadSeleccionada = useMemo(
     () =>
       listaDisponibilidades.find(
-        (d) => d.tipo_disponibilidad === formData.disponibilidad
+        (d) => d.tipo_disponibilidad === disponibilidadActual?.tipo_disponibilidad
       ),
-    [listaDisponibilidades, formData.disponibilidad]
+    [listaDisponibilidades, disponibilidadActual]
   );
 
   const handleGuardar = () => {
@@ -90,7 +117,13 @@ const DisponibilidadCard = ({ empleado }) => {
   };
 
   const handleCancelar = () => {
-    setFormData(buildFormData());
+    if (disponibilidadActual) {
+      setFormData({
+        disponibilidad: disponibilidadActual.tipo_disponibilidad || "",
+        fecha_inicio: disponibilidadActual.fecha_inicio || "",
+        fecha_termino: disponibilidadActual.fecha_termino || "",
+      });
+    }
     setHistorialEditado(historialOriginal);
     setEditando(false);
     setAlerta(null);
@@ -211,8 +244,12 @@ const DisponibilidadCard = ({ empleado }) => {
               />
             </div>
             <div className="text-muted small mt-1">
-              <div>Inicio: {formData.fecha_inicio || "—"}</div>
-              <div>Término: {formData.fecha_termino || "—"}</div>
+              <div>
+                Inicio: {formData.fecha_inicio ? date_fromInputToDisplay(formData.fecha_inicio) : "—"}
+              </div>
+              <div>
+                Término: {formData.fecha_termino ? date_fromInputToDisplay(formData.fecha_termino) : "—"}
+              </div>
             </div>
           </>
         )}

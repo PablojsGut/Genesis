@@ -79,3 +79,24 @@ export const getDisponibilidades = async () => {
     return [];
   }
 };
+
+export const getDisponibilidadEmpleadoPorFecha = async (id_empleado, fecha) => {
+  try {
+    // fecha debe venir como "YYYY-MM-DD"
+    const response = await fetch(
+      `${URL}/historial-disponibilidad/disponibilidad/${id_empleado}/${fecha}`,
+      {
+        headers: { "x-api-key": KEY },
+      }
+    );
+
+    if (!response.ok)
+      throw new Error("Error al obtener disponibilidad del empleado para la fecha indicada");
+
+    return await response.json();
+
+  } catch (error) {
+    console.error("Error en getDisponibilidadEmpleadoPorFecha:", error);
+    return null; // mejor que [] porque aquí esperas un objeto, no una lista
+  }
+};

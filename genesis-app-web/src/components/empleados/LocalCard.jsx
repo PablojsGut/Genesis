@@ -6,7 +6,7 @@ import ToggleSwitch from "../ToggleSwitch";
 import Alerts from "../Alerts.jsx";
 import { getFunciones } from "../../utils/apis/api-app/get.js";
 import { postFuncionesEmpleado } from "../../utils/apis/api-app/post.js";
-import { putCotizacion } from "../../utils/apis/api-app/put.js";
+import { putCotizacion, putActualizarSucursalEmpleado } from "../../utils/apis/api-app/put.js";
 
 const LocalCard = ({ empleado, sucursales = [] }) => {
   const [editando, setEditando] = useState(false);
@@ -68,6 +68,12 @@ const LocalCard = ({ empleado, sucursales = [] }) => {
 
   const handleGuardar = async () => {
     try {
+      // 🔹 1. Actualizar sucursal
+      await putActualizarSucursalEmpleado(empleado.id_empleado, {
+        id_sucursal: formData.id_sucursal,
+      });
+
+      // 🔹 2. Actualizar cotización
       await putCotizacion(empleado.id_empleado, {
         cotizacion: formData.cotizacion,
       });
@@ -76,8 +82,9 @@ const LocalCard = ({ empleado, sucursales = [] }) => {
         tipo: "success",
         mensaje: "Datos de local guardados correctamente",
       });
+
       setEditando(false);
-    } catch {
+    } catch (error) {
       setAlerta({
         tipo: "danger",
         mensaje: "Error al guardar datos de local",

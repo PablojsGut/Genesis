@@ -10,9 +10,9 @@ import {
 const router = express.Router();
 
 router.get("/", getAllSucursales);
-router.get("/:id", getSucursalById);
-router.post("/", createSucursal);
-router.put("/:id", updateSucursal);
-router.delete("/:id", deleteSucursal);
+//router.get("/:id", getSucursalById);
+//router.post("/", createSucursal);
+//router.put("/:id", updateSucursal);
+//router.delete("/:id", deleteSucursal);
 
 export default router;
