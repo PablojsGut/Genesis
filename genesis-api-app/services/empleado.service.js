@@ -74,7 +74,13 @@ export default class EmpleadoService {
         {
           model: NombreHuellero,
           attributes: ["id_nombre_huellero", "nombre_empleado", "num"],
-        },
+          include: [
+            {
+              model: Sucursal,
+              attributes: ["nombre"],
+            },
+          ],
+        }
       ],
     });
 
