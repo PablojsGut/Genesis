@@ -318,10 +318,12 @@ const DisponibilidadCard = ({ empleado }) => {
                   type="date"
                   className="form-control form-control-sm"
                   value={formData.fecha_inicio}
+                  min={hoy}   // 🔥 no permite antes de hoy
                   onChange={(e) =>
                     setFormData((prev) => ({
                       ...prev,
                       fecha_inicio: e.target.value,
+                      fecha_termino: "", // resetea término si cambia inicio
                     }))
                   }
                   disabled={fechasDeshabilitadas}
@@ -333,13 +335,14 @@ const DisponibilidadCard = ({ empleado }) => {
                   type="date"
                   className="form-control form-control-sm"
                   value={formData.fecha_termino}
+                  min={formData.fecha_inicio || hoy}  // 🔥 no antes de inicio, ni antes de hoy
                   onChange={(e) =>
                     setFormData((prev) => ({
                       ...prev,
                       fecha_termino: e.target.value,
                     }))
                   }
-                  disabled={fechasDeshabilitadas}
+                  disabled={fechasDeshabilitadas || !formData.fecha_inicio} // 🔥 se activa después del inicio
                 />
               </div>
             </div>
