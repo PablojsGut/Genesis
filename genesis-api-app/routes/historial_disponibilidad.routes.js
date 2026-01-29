@@ -12,9 +12,9 @@ const router = express.Router();
 
 //router.get("/", getAllHistorialDisponibilidades);
 //router.get("/:id", getHistorialDisponibilidadById);
-//router.post("/", createHistorialDisponibilidad);
+router.post("/", createHistorialDisponibilidad);
 //router.put("/:id", updateHistorialDisponibilidad);
-//router.delete("/:id", deleteHistorialDisponibilidad);
+router.delete("/", deleteHistorialDisponibilidad);
 router.get("/disponibilidad/:id/:fecha", getDisponibilidadEmpleadoPorFecha);
 
 export default router;

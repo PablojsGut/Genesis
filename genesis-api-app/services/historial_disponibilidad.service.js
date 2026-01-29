@@ -155,4 +155,22 @@ export default class HistorialDisponibilidadService {
       fecha_termino: fecha_termino || null,
     });
   }
+
+  async eliminarRegistro({ id_empleado, id_tipo_disponibilidad, registro }) {
+    const fila = await HistorialDisponibilidad.findOne({
+      where: {
+        id_empleado,
+        id_tipo_disponibilidad,
+        registro, // YYYY-MM-DD
+      },
+    });
+
+    if (!fila) {
+      throw new Error("No existe el registro de disponibilidad a eliminar");
+    }
+
+    await fila.destroy();
+
+    return { message: "Registro eliminado correctamente" };
+  }
 }

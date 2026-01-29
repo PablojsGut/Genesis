@@ -21,7 +21,7 @@ export const getHistorialDisponibilidadById = async (req, res) => {
 
 export const createHistorialDisponibilidad = async (req, res) => {
   try {
-    const data = await service.create(req.body);
+    const data = await service.registrarDisponibilidad(req.body);
     res.status(201).json(data);
   } catch (err) {
     res.status(400).json({ error: err.message });
@@ -39,8 +39,15 @@ export const updateHistorialDisponibilidad = async (req, res) => {
 
 export const deleteHistorialDisponibilidad = async (req, res) => {
   try {
-    await service.delete(req.params.id);
-    res.status(204).send();
+    const { id_empleado, id_tipo_disponibilidad, registro } = req.body;
+
+    const result = await service.eliminarRegistro({
+      id_empleado,
+      id_tipo_disponibilidad,
+      registro,
+    });
+
+    res.json(result);
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

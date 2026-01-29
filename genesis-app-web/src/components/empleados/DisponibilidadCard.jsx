@@ -4,6 +4,8 @@ import BadgeDisponibilidad from "../BadgeDisponibilidad";
 import Alerts from "../Alerts.jsx";
 import HistorialDisponibilidadTable from "./HistorialDisponibilidadTable";
 import { getDisponibilidades, getDisponibilidadEmpleadoPorFecha } from "../../utils/apis/api-app/get.js";
+import { postHistorialDisponibilidad } from "../../utils/apis/api-app/post.js";
+import { deleteHistorialDisponibilidad } from "../../utils/apis/api-app/delete.js";
 import { validarDisponibilidad } from "../../utils/validators/disponibilidad.js";
 import { date_fromInputToDisplay } from "../../utils/normalizers/fecha.js";
 
@@ -15,7 +17,7 @@ const DisponibilidadCard = ({ empleado }) => {
   const [disponibilidadActual, setDisponibilidadActual] = useState(null);
 
   const [formData, setFormData] = useState({
-    disponibilidad: "",
+    id_tipo_disponibilidad: "",
     fecha_inicio: "",
     fecha_termino: "",
   });
@@ -25,7 +27,7 @@ const DisponibilidadCard = ({ empleado }) => {
   useEffect(() => {
     if (disponibilidadActual) {
       setFormData({
-        disponibilidad: disponibilidadActual.tipo_disponibilidad || "",
+        id_tipo_disponibilidad: disponibilidadActual.id_tipo_disponibilidad || "",
         fecha_inicio: disponibilidadActual.fecha_inicio || "",
         fecha_termino: disponibilidadActual.fecha_termino || "",
       });
@@ -33,25 +35,41 @@ const DisponibilidadCard = ({ empleado }) => {
   }, [disponibilidadActual]);
 
   const normalizarHistorial = (historial = []) =>
-    historial.map((h, i) => ({
-      __id: i + 1,
-      registro: h.registro,
-      disponibilidad: h.TipoDisponibilidad?.tipo_disponibilidad || "—",
-      fecha_inicio: h.fecha_inicio,
-      fecha_termino: h.fecha_termino,
-    }));
+    historial.map((h, i) => {
+      const tipoTexto = h.TipoDisponibilidad?.tipo_disponibilidad || "—";
 
-  const [historialOriginal, setHistorialOriginal] = useState(
-    normalizarHistorial(empleado.HistorialDisponibilidads)
-  );
+      const tipoObj = listaDisponibilidades.find(
+        (d) => d.tipo_disponibilidad === tipoTexto
+      );
 
-  const [historialEditado, setHistorialEditado] = useState(
-    normalizarHistorial(empleado.HistorialDisponibilidads)
+      return {
+        __id: i + 1,
+        registro: h.registro,
+        id_tipo_disponibilidad: tipoObj?.id_tipo_disponibilidad, // 🔥 AQUÍ ESTÁ LA MAGIA
+        disponibilidad: tipoTexto,
+        fecha_inicio: h.fecha_inicio,
+        fecha_termino: h.fecha_termino,
+      };
+    });
+
+  const [historialOriginal, setHistorialOriginal] = useState([]);
+  const [historialEditado, setHistorialEditado] = useState([]);
+
+  useEffect(() => {
+    if (listaDisponibilidades.length && empleado.HistorialDisponibilidads) {
+      const normalizado = normalizarHistorial(empleado.HistorialDisponibilidads);
+      setHistorialOriginal(normalizado);
+      setHistorialEditado(normalizado);
+    }
+  }, [listaDisponibilidades, empleado.HistorialDisponibilidads]);
+
+  const disponibilidadSeleccionadaObj = listaDisponibilidades.find(
+    d => d.id_tipo_disponibilidad === formData.id_tipo_disponibilidad
   );
 
   const fechasDeshabilitadas =
-    formData.disponibilidad === "DISPONIBLE" ||
-    formData.disponibilidad === "NO DISPONIBLE";
+    disponibilidadSeleccionadaObj?.tipo_disponibilidad === "DISPONIBLE" ||
+    disponibilidadSeleccionadaObj?.tipo_disponibilidad === "NO DISPONIBLE";
 
   useEffect(() => {
     const cargarDisponibilidadActual = async () => {
@@ -87,7 +105,7 @@ const DisponibilidadCard = ({ empleado }) => {
         fecha_termino: "",
       }));
     }
-  }, [formData.disponibilidad]);
+  }, [formData.id_tipo_disponibilidad]); 
 
   const disponibilidadSeleccionada = useMemo(
     () =>
@@ -97,8 +115,16 @@ const DisponibilidadCard = ({ empleado }) => {
     [listaDisponibilidades, disponibilidadActual]
   );
 
-  const handleGuardar = () => {
-    const errores = validarDisponibilidad(formData);
+  const handleGuardar = async () => {
+    const tipoSeleccionado = listaDisponibilidades.find(
+      d => d.id_tipo_disponibilidad === formData.id_tipo_disponibilidad
+    )?.tipo_disponibilidad;
+
+    const errores = validarDisponibilidad({
+      disponibilidad: tipoSeleccionado,   // 🔥 lo que el validator espera
+      fecha_inicio: formData.fecha_inicio,
+      fecha_termino: formData.fecha_termino,
+    });
 
     if (Object.keys(errores).length > 0) {
       setAlerta({
@@ -108,13 +134,55 @@ const DisponibilidadCard = ({ empleado }) => {
       return;
     }
 
-    setHistorialOriginal(historialEditado);
-    setEditando(false);
-    setAlerta({
-      tipo: "success",
-      mensaje: "Disponibilidad actualizada correctamente",
-    });
+    try {
+      const id_tipo_disponibilidad = formData.id_tipo_disponibilidad;
+      if (!id_tipo_disponibilidad) throw new Error("Tipo de disponibilidad inválido");
+
+      await postHistorialDisponibilidad(
+        empleado.id_empleado,
+        id_tipo_disponibilidad,
+        formData.fecha_inicio || null,
+        formData.fecha_termino || null
+      );
+
+      const dataActualizada = await getDisponibilidadEmpleadoPorFecha(
+        empleado.id_empleado,
+        hoy
+      );
+
+      setDisponibilidadActual(dataActualizada);
+
+      const tipoTexto = listaDisponibilidades.find(
+        d => d.id_tipo_disponibilidad === id_tipo_disponibilidad
+      )?.tipo_disponibilidad || "—";
+
+      setHistorialEditado((prev) => [
+        ...prev,
+        {
+          __id: prev.length + 1,
+          registro: hoy,
+          id_tipo_disponibilidad, // ✅ SIEMPRE válido
+          disponibilidad: tipoTexto,
+          fecha_inicio: formData.fecha_inicio,
+          fecha_termino: formData.fecha_termino,
+        },
+      ]);
+
+      setAlerta({
+        tipo: "success",
+        mensaje: "Disponibilidad registrada correctamente",
+      });
+
+      setEditando(false);
+
+    } catch (error) {
+      setAlerta({
+        tipo: "danger",
+        mensaje: error.message,
+      });
+    }
   };
+
 
   const handleCancelar = () => {
     if (disponibilidadActual) {
@@ -129,11 +197,53 @@ const DisponibilidadCard = ({ empleado }) => {
     setAlerta(null);
   };
 
-  const marcarEliminarHistorial = (registro) => {
-    setHistorialEditado((prev) =>
-      prev.filter((h) => h.__id !== registro.__id)
-    );
+  const marcarEliminarHistorial = async (registro) => {
+    try {
+      await deleteHistorialDisponibilidad(
+        empleado.id_empleado,
+        registro.id_tipo_disponibilidad,
+        registro.registro
+      );
+
+      // 🔥 eliminamos SOLO ese registro del estado
+      setHistorialOriginal(prev =>
+        prev.filter(h =>
+          !(h.id_tipo_disponibilidad === registro.id_tipo_disponibilidad &&
+            h.registro === registro.registro)
+        )
+      );
+
+      setHistorialEditado(prev =>
+        prev.filter(h =>
+          !(h.id_tipo_disponibilidad === registro.id_tipo_disponibilidad &&
+            h.registro === registro.registro)
+        )
+      );
+
+      // actualizar disponibilidad actual
+      const dataActualizada = await getDisponibilidadEmpleadoPorFecha(
+        empleado.id_empleado,
+        hoy
+      );
+      setDisponibilidadActual(dataActualizada);
+
+      // salir de edición
+      setEditando(false);
+
+      setAlerta({
+        tipo: "success",
+        mensaje: "Registro eliminado y cambios guardados",
+      });
+
+    } catch (error) {
+      setAlerta({
+        tipo: "danger",
+        mensaje: error.message,
+      });
+    }
   };
+
+
 
   return (
     <div className="card shadow-sm mb-4">
@@ -147,7 +257,7 @@ const DisponibilidadCard = ({ empleado }) => {
 
       <div className="card-header d-flex justify-content-between align-items-center">
         <span className="fw-bold">
-          <i className="bi bi-calendar-check me-2"></i> Disponibilidad
+          <i className="bi bi-calendar-check me-2"></i> Datos de Disponibilidad
         </span>
 
         {!editando ? (
@@ -182,11 +292,11 @@ const DisponibilidadCard = ({ empleado }) => {
           <>
             <select
               className="form-select form-select-sm mt-2"
-              value={formData.disponibilidad}
+              value={formData.id_tipo_disponibilidad || ""}
               onChange={(e) =>
                 setFormData((prev) => ({
                   ...prev,
-                  disponibilidad: e.target.value,
+                  id_tipo_disponibilidad: Number(e.target.value),
                 }))
               }
             >
@@ -194,7 +304,7 @@ const DisponibilidadCard = ({ empleado }) => {
               {listaDisponibilidades.map((d) => (
                 <option
                   key={d.id_tipo_disponibilidad}
-                  value={d.tipo_disponibilidad}
+                  value={d.id_tipo_disponibilidad}   // ✅ ahora usamos ID real
                 >
                   {d.tipo_disponibilidad}
                 </option>
@@ -257,7 +367,8 @@ const DisponibilidadCard = ({ empleado }) => {
         <HistorialDisponibilidadTable
           editando={editando}
           data={historialEditado}
-          onDelete={marcarEliminarHistorial}
+          idEmpleado={empleado.id_empleado}
+          onDeleted={marcarEliminarHistorial}   // 🔥 usamos la función real
         />
       </div>
     </div>
