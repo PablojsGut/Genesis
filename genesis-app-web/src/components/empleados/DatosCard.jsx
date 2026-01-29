@@ -7,8 +7,8 @@ import { unformatRut } from "../../utils/normalizers/rut.js";
 import { validarDatosEmpleado } from "../../utils/validators/empleado.js";
 import { putDatosCard } from "../../utils/apis/api-app/put.js";
 
-const DatosCard = ({ empleado }) => {
-  const [editando, setEditando] = useState(false);
+const DatosCard = ({ empleado, modoFormulario = false }) => {
+  const [editando, setEditando] = useState(modoFormulario);
   const [alerta, setAlerta] = useState(null);
 
   const [formData, setFormData] = useState({
@@ -61,6 +61,7 @@ const DatosCard = ({ empleado }) => {
   };
 
   const handleGuardar = async () => {
+    if (modoFormulario) return;
     let dataParaEnviar = { ...formData };
 
     Object.keys(dataParaEnviar).forEach((key) => {
@@ -116,19 +117,30 @@ const DatosCard = ({ empleado }) => {
           <i className="bi bi-person-vcard me-2"></i> Datos del Empleado
         </span>
 
-        {!editando ? (
-          <button className="btn btn-outline-warning btn-sm" onClick={() => setEditando(true)}>
-            <i className="bi bi-pencil me-1"></i> Editar
-          </button>
-        ) : (
-          <div>
-            <button className="btn btn-outline-secondary btn-sm me-2" onClick={handleCancelar}>
-              <i className="bi bi-x-circle me-1"></i> Cancelar
+        {!modoFormulario && (
+          !editando ? (
+            <button
+              className="btn btn-outline-warning btn-sm"
+              onClick={() => setEditando(true)}
+            >
+              <i className="bi bi-pencil me-1"></i> Editar
             </button>
-            <button className="btn btn-outline-success btn-sm" onClick={handleGuardar}>
-              <i className="bi bi-save me-1"></i> Guardar
-            </button>
-          </div>
+          ) : (
+            <div>
+              <button
+                className="btn btn-outline-secondary btn-sm me-2"
+                onClick={handleCancelar}
+              >
+                <i className="bi bi-x-circle me-1"></i> Cancelar
+              </button>
+              <button
+                className="btn btn-outline-success btn-sm"
+                onClick={handleGuardar}
+              >
+                <i className="bi bi-save me-1"></i> Guardar
+              </button>
+            </div>
+          )
         )}
       </div>
 

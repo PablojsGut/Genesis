@@ -70,9 +70,9 @@ const geocodificar = async (texto) => {
   }
 };
 
-const DireccionCard = ({ empleado, sucursal }) => {
+const DireccionCard = ({ empleado, sucursal, modoFormulario = false }) => {
   const direccion = empleado?.Direccion || {};
-  const [editando, setEditando] = useState(false);
+  const [editando, setEditando] = useState(modoFormulario);
 
   const [coordsEmpleado, setCoordsEmpleado] = useState(null);
   const [coordsSucursal, setCoordsSucursal] = useState(null);
@@ -127,9 +127,9 @@ const DireccionCard = ({ empleado, sucursal }) => {
   }, [empleado]);
 
   useEffect(() => {
-    setEditando(false);
+    if (!modoFormulario) setEditando(false);
     setAlerta(null);
-  }, [empleado?.id_empleado]);
+  }, [empleado?.id_empleado, modoFormulario]);
 
   const resetFormDesdeEmpleado = async () => {
 
@@ -204,6 +204,7 @@ const DireccionCard = ({ empleado, sucursal }) => {
   };
 
   const handleGuardar = async () => {
+    if (modoFormulario) return;
     const errores = validarDireccion(formData);
     if (Object.keys(errores).length > 0) {
       setAlerta({
@@ -305,27 +306,37 @@ const DireccionCard = ({ empleado, sucursal }) => {
       {alerta && <Alerts {...alerta} onClose={() => setAlerta(null)} />}
 
       <div className="card-header d-flex justify-content-between align-items-center">
-        <strong><i className="bi bi-geo-alt me-2"></i> Datos de Dirección</strong>
+        <strong>
+          <i className="bi bi-geo-alt me-2"></i> Datos de Dirección
+        </strong>
 
-        {!editando ? (
-          <button
-            className="btn btn-outline-warning btn-sm"
-            onClick={async () => {
-              await resetFormDesdeEmpleado();
-              setEditando(true);
-            }}
-          >
-            <i className="bi bi-pencil me-1"></i> Editar
-          </button>
-        ) : (
-          <div>
-            <button className="btn btn-outline-secondary btn-sm me-2" onClick={handleCancelar}>
-              <i className="bi bi-x-circle me-1"></i> Cancelar
+        {!modoFormulario && (
+          !editando ? (
+            <button
+              className="btn btn-outline-warning btn-sm"
+              onClick={async () => {
+                await resetFormDesdeEmpleado();
+                setEditando(true);
+              }}
+            >
+              <i className="bi bi-pencil me-1"></i> Editar
             </button>
-            <button className="btn btn-outline-success btn-sm" onClick={handleGuardar}>
-              <i className="bi bi-save me-1"></i> Guardar
-            </button>
-          </div>
+          ) : (
+            <div>
+              <button
+                className="btn btn-outline-secondary btn-sm me-2"
+                onClick={handleCancelar}
+              >
+                <i className="bi bi-x-circle me-1"></i> Cancelar
+              </button>
+              <button
+                className="btn btn-outline-success btn-sm"
+                onClick={handleGuardar}
+              >
+                <i className="bi bi-save me-1"></i> Guardar
+              </button>
+            </div>
+          )
         )}
       </div>
 

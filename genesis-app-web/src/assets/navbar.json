@@ -22,7 +22,7 @@
         "dropdown": true,
         "items": [
             { "label": "Ver Empleados", "href": "/empleados" },
-            { "label": "Ingresar Empleado", "href": "/ingresar+empleado" }
+            { "label": "Ingresar Empleado", "href": "/formulario_empleado" }
         ]
     },
     {

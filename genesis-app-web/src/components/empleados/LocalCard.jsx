@@ -8,8 +8,8 @@ import { getFunciones } from "../../utils/apis/api-app/get.js";
 import { postFuncionesEmpleado } from "../../utils/apis/api-app/post.js";
 import { putCotizacion, putActualizarSucursalEmpleado } from "../../utils/apis/api-app/put.js";
 
-const LocalCard = ({ empleado, sucursales = [] }) => {
-  const [editando, setEditando] = useState(false);
+const LocalCard = ({ empleado, sucursales = [], modoFormulario = false }) => {
+  const [editando, setEditando] = useState(modoFormulario);
   const [listaFunciones, setListaFunciones] = useState([]);
   const [alerta, setAlerta] = useState(null);
 
@@ -47,6 +47,7 @@ const LocalCard = ({ empleado, sucursales = [] }) => {
   );
 
   const syncFunciones = async (nuevasFunciones) => {
+    if (modoFormulario) return;
     try {
       await postFuncionesEmpleado(empleado.id_empleado, nuevasFunciones);
     } catch (error) {
@@ -67,6 +68,7 @@ const LocalCard = ({ empleado, sucursales = [] }) => {
   };
 
   const handleGuardar = async () => {
+    if (modoFormulario) return;
     try {
       // 🔹 1. Actualizar sucursal
       await putActualizarSucursalEmpleado(empleado.id_empleado, {
@@ -103,6 +105,10 @@ const LocalCard = ({ empleado, sucursales = [] }) => {
     setAlerta(null);
   };
 
+  useEffect(() => {
+    if (!modoFormulario) setEditando(false);
+  }, [empleado?.id_empleado, modoFormulario]);
+
   /* =========================
      RENDER
   ========================= */
@@ -121,28 +127,30 @@ const LocalCard = ({ empleado, sucursales = [] }) => {
           <i className="bi bi-building me-2"></i> Datos de Local
         </span>
 
-        {!editando ? (
-          <button
-            className="btn btn-outline-warning btn-sm"
-            onClick={() => setEditando(true)}
-          >
-            <i className="bi bi-pencil me-1"></i> Editar
-          </button>
-        ) : (
-          <div>
+        {!modoFormulario && (
+          !editando ? (
             <button
-              className="btn btn-outline-secondary btn-sm me-2"
-              onClick={handleCancelar}
+              className="btn btn-outline-warning btn-sm"
+              onClick={() => setEditando(true)}
             >
-              <i className="bi bi-x-circle me-1"></i> Cancelar
+              <i className="bi bi-pencil me-1"></i> Editar
             </button>
-            <button
-              className="btn btn-outline-success btn-sm"
-              onClick={handleGuardar}
-            >
-              <i className="bi bi-save me-1"></i> Guardar
-            </button>
-          </div>
+          ) : (
+            <div>
+              <button
+                className="btn btn-outline-secondary btn-sm me-2"
+                onClick={handleCancelar}
+              >
+                <i className="bi bi-x-circle me-1"></i> Cancelar
+              </button>
+              <button
+                className="btn btn-outline-success btn-sm"
+                onClick={handleGuardar}
+              >
+                <i className="bi bi-save me-1"></i> Guardar
+              </button>
+            </div>
+          )
         )}
       </div>
 
@@ -152,24 +160,27 @@ const LocalCard = ({ empleado, sucursales = [] }) => {
           {/* SUCURSAL */}
           <div className="col-md-6">
             <strong>Sucursal:</strong>
-
+            
             {editando ? (
-              <select
-                className="form-select form-select-sm mt-1"
-                value={formData.id_sucursal}
-                onChange={(e) =>
-                  setFormData((prev) => ({
-                    ...prev,
-                    id_sucursal: Number(e.target.value),
-                  }))
-                }
-              >
-                {sucursales.map((s) => (
-                  <option key={s.id_sucursal} value={s.id_sucursal}>
-                    {s.nombre}
-                  </option>
-                ))}
-              </select>
+              <>
+                <span className="text-danger">*</span>
+                <select
+                  className="form-select form-select-sm mt-1"
+                  value={formData.id_sucursal}
+                  onChange={(e) =>
+                    setFormData((prev) => ({
+                      ...prev,
+                      id_sucursal: Number(e.target.value),
+                    }))
+                  }
+                >
+                  {sucursales.map((s) => (
+                    <option key={s.id_sucursal} value={s.id_sucursal}>
+                      {s.nombre}
+                    </option>
+                  ))}
+                </select>
+              </>
             ) : (
               <div className="mt-1">
                 {
@@ -185,6 +196,7 @@ const LocalCard = ({ empleado, sucursales = [] }) => {
             <strong>Cotización:</strong>
             <div className="mt-1">
               {editando ? (
+                
                 <ToggleSwitch
                   checked={formData.cotizacion}
                   onChange={(value) =>

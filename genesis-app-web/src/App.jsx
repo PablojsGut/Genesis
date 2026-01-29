@@ -4,6 +4,7 @@ import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import SeleccionarSucursal from './pages/SeleccionarSucursal';
 import Empleados from './pages/Empleados';
+import FormularioEmpleado from './pages/FormularioEmpleado';
 import "leaflet/dist/leaflet.css";
 
 function App() {
@@ -27,6 +28,7 @@ function App() {
           
           {/* Empleados */}
           <Route path="/empleados" element={<Empleados />} />
+          <Route path="/formulario_empleado" element={<FormularioEmpleado />} />
         </Routes>
       </div>
     </Router>
