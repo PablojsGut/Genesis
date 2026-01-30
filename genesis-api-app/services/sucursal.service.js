@@ -1,12 +1,20 @@
+import { fn, col } from "sequelize";
+
 import Sucursal from "../models/Sucursal.js";
 import Color from "../models/Color.js";
 import Direccion from "../models/Direccion.js";
+import Empleado from "../models/Empleado.js";
 
 export default class SucursalService {
   constructor() {}
 
   async getAll() {
     return await Sucursal.findAll({
+      attributes: {
+        include: [
+          [fn("COUNT", col("Empleados.id_empleado")), "empleados_count"]
+        ]
+      },
       include: [
         {
           model: Color,
@@ -16,7 +24,16 @@ export default class SucursalService {
           model: Direccion,
           attributes: ["calle", "num", "dpto", "id_comuna"],
         },
+        {
+          model: Empleado,
+          attributes: [], // 🔹 no traer empleados, solo contar
+        }
       ],
+      group: [
+        "Sucursal.id_sucursal",
+        "Color.id_color",
+        "Direccion.id_direccion"
+      ]
     });
   }
 

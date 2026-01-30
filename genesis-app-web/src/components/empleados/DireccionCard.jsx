@@ -100,27 +100,28 @@ const DireccionCard = ({ empleado, sucursal, modoFormulario = false }) => {
      =============================== */
   useEffect(() => {
     const init = async () => {
-      if (!direccion.id_comuna) return;
-
-      setFormData({
-        calle: direccion.calle || "",
-        num: direccion.num || "",
-        dpto: direccion.dpto || "",
-        id_comuna: direccion.id_comuna,
-      });
-
-      const comuna = await getNombreComuna(direccion.id_comuna);
-      const region = await getRegionPorCodigoComuna(direccion.id_comuna);
-
-      setNombreComuna(comuna || "");
-      setNombreRegion(region || "");
-      setRegionSeleccionada(region || "");
-
       const regs = await getListaRegiones();
       setRegiones(regs || []);
 
-      const coms = await getComunasPorRegion(region);
-      setComunas(coms || []);
+      // 👉 Si existe dirección previa (modo edición)
+      if (direccion?.id_comuna) {
+        setFormData({
+          calle: direccion.calle || "",
+          num: direccion.num || "",
+          dpto: direccion.dpto || "",
+          id_comuna: direccion.id_comuna,
+        });
+
+        const comuna = await getNombreComuna(direccion.id_comuna);
+        const region = await getRegionPorCodigoComuna(direccion.id_comuna);
+
+        setNombreComuna(comuna || "");
+        setNombreRegion(region || "");
+        setRegionSeleccionada(region || "");
+
+        const coms = await getComunasPorRegion(region);
+        setComunas(coms || []);
+      }
     };
 
     init();

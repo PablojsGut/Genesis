@@ -63,7 +63,7 @@ function FormularioEmpleado() {
 
   return (
     <div className="container mt-4">
-      <h3>Nuevo Empleado</h3>
+      <h3>Formulario Empleado</h3>
 
       <form onSubmit={handleSubmit}>
 

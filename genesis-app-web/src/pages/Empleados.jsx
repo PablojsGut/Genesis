@@ -74,7 +74,7 @@ function Empleados() {
                 borderBottom: `3px solid ${suc.Color?.codigo_css || "#ccc"}`,
               }}
             >
-              {suc.nombre}
+              {suc.nombre} ({suc.empleados_count ?? 0})
             </button>
           </li>
         ))}

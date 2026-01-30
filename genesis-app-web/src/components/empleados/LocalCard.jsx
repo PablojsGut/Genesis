@@ -17,8 +17,20 @@ const LocalCard = ({ empleado, sucursales = [], modoFormulario = false, onChange
     cotizacion: empleado.cotizacion || false,
     funciones_ids:
       empleado.DetalleFuncions?.map((f) => f.Funcion.id_funcion) || [],
-    id_sucursal: empleado.id_sucursal || "",
+      id_sucursal: modoFormulario ? null : empleado.id_sucursal ?? null,
   });
+
+  useEffect(() => {
+    if (!modoFormulario) {
+      setFormData({
+        cotizacion: empleado.cotizacion || false,
+        funciones_ids:
+          empleado.DetalleFuncions?.map((f) => f.Funcion.id_funcion) || [],
+        id_sucursal: empleado.id_sucursal ?? null,
+      });
+    }
+  }, [empleado, modoFormulario]);
+
 
   /* =========================
      CARGA FUNCIONES
@@ -86,7 +98,7 @@ const LocalCard = ({ empleado, sucursales = [], modoFormulario = false, onChange
     try {
       // 🔹 1. Actualizar sucursal
       await putActualizarSucursalEmpleado(empleado.id_empleado, {
-        id_sucursal: formData.id_sucursal,
+        id_sucursal: Number(formData.id_sucursal),
       });
 
       // 🔹 2. Actualizar cotización
@@ -113,7 +125,7 @@ const LocalCard = ({ empleado, sucursales = [], modoFormulario = false, onChange
       cotizacion: empleado.cotizacion || false,
       funciones_ids:
         empleado.DetalleFuncions?.map((f) => f.Funcion.id_funcion) || [],
-      id_sucursal: empleado.id_sucursal || "",
+      id_sucursal: modoFormulario ? null : empleado.id_sucursal ?? null,
     });
     setEditando(false);
     setAlerta(null);
@@ -180,16 +192,21 @@ const LocalCard = ({ empleado, sucursales = [], modoFormulario = false, onChange
                 <span className="text-danger">*</span>
                 <select
                   className="form-select form-select-sm mt-1"
-                  value={formData.id_sucursal}
+                  value={formData.id_sucursal ?? ""}   // ← React necesita "" si es null
                   onChange={(e) => {
-                    const id = Number(e.target.value);
+                    const id = e.target.value === "" ? null : Number(e.target.value);
+
                     setFormData((prev) => ({ ...prev, id_sucursal: id }));
 
-                    if (modoFormulario && onSucursalChange) {
+                    if (modoFormulario && onSucursalChange && id !== null) {
                       onSucursalChange(id);
                     }
                   }}
                 >
+                  {modoFormulario && (
+                    <option value="">Seleccione sucursal</option>
+                  )}
+
                   {sucursales.map((s) => (
                     <option key={s.id_sucursal} value={s.id_sucursal}>
                       {s.nombre}
