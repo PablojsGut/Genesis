@@ -1,3 +1,4 @@
+// models/Empleado.js
 import dayjs from 'dayjs';
 import { formatearTelefonoChile, formatRut } from "../config/normalizer.js";
 import { DataTypes, Model } from "sequelize";

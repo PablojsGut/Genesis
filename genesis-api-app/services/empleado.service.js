@@ -1,3 +1,6 @@
+// services/empleado.service.js
+import { sequelize } from "../config/database.js";
+
 import Empleado from "../models/Empleado.js";
 import Direccion from "../models/Direccion.js";
 import Sucursal from "../models/Sucursal.js";
@@ -171,5 +174,67 @@ export default class EmpleadoService {
 
     // 4️⃣ Retornar empleado actualizado
     return empleado;
+  }
+
+  async createEmpleadoCompleto(data) {
+    const t = await sequelize.transaction();
+
+    try {
+      const { direccion, funciones, ...datosEmpleado } = data;
+
+      // ✅ Validar sucursal
+      const sucursal = await Sucursal.findByPk(datosEmpleado.id_sucursal, { transaction: t });
+      if (!sucursal) throw new Error("Sucursal no existe");
+
+      // 🔹 Crear empleado
+      const empleado = await Empleado.create(datosEmpleado, { transaction: t });
+
+      // 🏠 Dirección opcional
+      if (direccion && Object.values(direccion).some(v => v !== null && v !== "")) {
+        let direccionExistente = await direccionService.findByData(direccion, t);
+
+        if (!direccionExistente) {
+          direccionExistente = await Direccion.create(direccion, { transaction: t });
+        }
+
+        await empleado.update(
+          { id_direccion: direccionExistente.id_direccion },
+          { transaction: t }
+        );
+      }
+
+      // 🧩 Funciones opcionales
+      if (Array.isArray(funciones) && funciones.length > 0) {
+        const funcionesUnicas = [...new Set(funciones)];
+
+        const funcionesDB = await Funcion.findAll({
+          where: { id_funcion: funcionesUnicas },
+          attributes: ["id_funcion"],
+          transaction: t
+        });
+
+        const idsValidos = funcionesDB.map(f => f.id_funcion);
+        const idsInvalidos = funcionesUnicas.filter(id => !idsValidos.includes(id));
+
+        if (idsInvalidos.length > 0) {
+          throw new Error(`Funciones no existen: ${idsInvalidos.join(", ")}`);
+        }
+
+        const detalles = idsValidos.map(id_funcion => ({
+          id_empleado: empleado.id_empleado,
+          id_funcion,
+          registro: new Date(),
+        }));
+
+        await DetalleFuncion.bulkCreate(detalles, { transaction: t });
+      }
+
+      await t.commit();
+      return await this.getById(empleado.id_empleado);
+
+    } catch (error) {
+      await t.rollback();
+      throw error;
+    }
   }
 }

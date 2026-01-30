@@ -7,7 +7,7 @@ import { unformatRut } from "../../utils/normalizers/rut.js";
 import { validarDatosEmpleado } from "../../utils/validators/empleado.js";
 import { putDatosCard } from "../../utils/apis/api-app/put.js";
 
-const DatosCard = ({ empleado, modoFormulario = false }) => {
+const DatosCard = ({ empleado, modoFormulario = false, onChange }) => {
   const [editando, setEditando] = useState(modoFormulario);
   const [alerta, setAlerta] = useState(null);
 
@@ -36,13 +36,17 @@ const DatosCard = ({ empleado, modoFormulario = false }) => {
   const handleChange = (e) => {
     const { name, value } = e.target;
 
+    let val = value;
+
     if (name === "nacimiento") {
-      setFormData((prev) => ({
-        ...prev,
-        nacimiento: date_fromInputToDisplay(value),
-      }));
-    } else {
-      setFormData((prev) => ({ ...prev, [name]: value }));
+      val = date_fromInputToDisplay(value);
+    }
+
+    setFormData((prev) => ({ ...prev, [name]: val }));
+
+    // 🔥 AVISA AL PADRE
+    if (modoFormulario && onChange) {
+      onChange(name, val);
     }
   };
 

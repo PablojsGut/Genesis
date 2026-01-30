@@ -8,7 +8,7 @@ import { getFunciones } from "../../utils/apis/api-app/get.js";
 import { postFuncionesEmpleado } from "../../utils/apis/api-app/post.js";
 import { putCotizacion, putActualizarSucursalEmpleado } from "../../utils/apis/api-app/put.js";
 
-const LocalCard = ({ empleado, sucursales = [], modoFormulario = false }) => {
+const LocalCard = ({ empleado, sucursales = [], modoFormulario = false, onChange, onSucursalChange }) => {
   const [editando, setEditando] = useState(modoFormulario);
   const [listaFunciones, setListaFunciones] = useState([]);
   const [alerta, setAlerta] = useState(null);
@@ -57,13 +57,27 @@ const LocalCard = ({ empleado, sucursales = [], modoFormulario = false }) => {
 
   const agregarFuncion = async (id) => {
     const nuevasFunciones = [...formData.funciones_ids, Number(id)];
+
     setFormData((prev) => ({ ...prev, funciones_ids: nuevasFunciones }));
+
+    // 🔥 AVISAR AL PADRE
+    if (modoFormulario && onChange) {
+      onChange("funciones_ids", nuevasFunciones);
+    }
+
     await syncFunciones(nuevasFunciones);
   };
 
   const eliminarFuncion = async (id) => {
     const nuevasFunciones = formData.funciones_ids.filter((f) => f !== id);
+
     setFormData((prev) => ({ ...prev, funciones_ids: nuevasFunciones }));
+
+    // 🔥 AVISAR AL PADRE
+    if (modoFormulario && onChange) {
+      onChange("funciones_ids", nuevasFunciones);
+    }
+
     await syncFunciones(nuevasFunciones);
   };
 
@@ -167,12 +181,14 @@ const LocalCard = ({ empleado, sucursales = [], modoFormulario = false }) => {
                 <select
                   className="form-select form-select-sm mt-1"
                   value={formData.id_sucursal}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      id_sucursal: Number(e.target.value),
-                    }))
-                  }
+                  onChange={(e) => {
+                    const id = Number(e.target.value);
+                    setFormData((prev) => ({ ...prev, id_sucursal: id }));
+
+                    if (modoFormulario && onSucursalChange) {
+                      onSucursalChange(id);
+                    }
+                  }}
                 >
                   {sucursales.map((s) => (
                     <option key={s.id_sucursal} value={s.id_sucursal}>
@@ -199,9 +215,12 @@ const LocalCard = ({ empleado, sucursales = [], modoFormulario = false }) => {
                 
                 <ToggleSwitch
                   checked={formData.cotizacion}
-                  onChange={(value) =>
-                    setFormData((prev) => ({ ...prev, cotizacion: value }))
-                  }
+                  onChange={(value) => {
+                    setFormData((prev) => ({ ...prev, cotizacion: value }));
+                    if (modoFormulario && onChange) {
+                      onChange("cotizacion", value);
+                    }
+                  }}
                 />
               ) : (
                 <span>

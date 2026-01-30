@@ -13,10 +13,15 @@ function FormularioEmpleado() {
     ap_paterno: "",
     ap_materno: "",
     direccion: "",
-    telefono: "",
+    fono: "",      // ✅ UNIFICADO
     id_sucursal: "",
-    // agrega aquí los campos que usen tus cards
+    cotizacion: false,
+    funciones_ids: [],
+    nacimiento: "",
+    rut: "",
+    mail: ""
   });
+
 
   // 🔹 Cargar sucursales
   useEffect(() => {
@@ -49,8 +54,11 @@ function FormularioEmpleado() {
   // 🔹 Guardar (ejemplo)
   const handleSubmit = (e) => {
     e.preventDefault();
-    console.log("Empleado a guardar:", empleado);
-    // aquí iría tu POST
+
+    alert(
+      "Empleado a guardar:\n\n" +
+      JSON.stringify(empleado, null, 2)
+    );
   };
 
   return (
@@ -65,6 +73,8 @@ function FormularioEmpleado() {
           sucursal={sucursal}
           sucursales={sucursales}
           mostrarExtras={false}
+          onChange={handleChange}   // 👈 NUEVO
+          onSucursalChange={handleSucursalChange}
         />
 
         <button type="submit" className="btn btn-primary mt-3">

@@ -1,3 +1,4 @@
+// controllers/empleado.controller.js
 import EmpleadoService from "../services/empleado.service.js";
 const service = new EmpleadoService();
 
@@ -112,5 +113,38 @@ export const updateSucursal = async (req, res) => {
     res.json(empleadoActualizado);
   } catch (err) {
     res.status(400).json({ error: err.message });
+  }
+};
+
+export const createEmpleadoCompleto = async (req, res) => {
+  try {
+    const data = req.body;
+
+    // 🔎 Validaciones mínimas obligatorias
+    const obligatorios = ["nombre", "ap_paterno", "id_sucursal"];
+    for (const campo of obligatorios) {
+      if (!data[campo]) {
+        return res.status(400).json({
+          ok: false,
+          msg: `El campo ${campo} es obligatorio`,
+        });
+      }
+    }
+
+    const nuevoEmpleado = await service.createEmpleadoCompleto(data);
+
+    return res.status(201).json({
+      ok: true,
+      msg: "Empleado creado correctamente",
+      empleado: nuevoEmpleado,
+    });
+
+  } catch (error) {
+    console.error("❌ Error al crear empleado:", error);
+
+    return res.status(500).json({
+      ok: false,
+      msg: error.message || "Error interno del servidor",
+    });
   }
 };
