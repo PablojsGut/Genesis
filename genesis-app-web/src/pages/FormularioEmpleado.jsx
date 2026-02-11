@@ -2,10 +2,15 @@
 import React, { useEffect, useState } from "react";
 import { getListaSucursales } from "../utils/apis/api-app/get";
 import DatosEmpleado from "../components/empleados/DatosEmpleado";
+import { validarDatosEmpleado } from "../utils/validators/empleado";
+import Alerts from "../components/Alerts";
+import { unformatTelefonoChile } from "../utils/normalizers/fono";
+import { date_fromDisplayToInput } from "../utils/normalizers/fecha";
 
 function FormularioEmpleado() {
   const [sucursales, setSucursales] = useState([]);
   const [sucursal, setSucursal] = useState(null);
+  const [alerta, setAlerta] = useState(null);
 
   // 🟢 Estado BASE del empleado (form)
   const [empleado, setEmpleado] = useState({
@@ -19,9 +24,14 @@ function FormularioEmpleado() {
     funciones_ids: [],
     nacimiento: "",
     rut: "",
-    mail: ""
+    mail: "",
+    Direccion: {
+      calle: "",
+      num: "",
+      dpto: "",
+      id_comuna: "",
+    }
   });
-
 
   // 🔹 Cargar sucursales
   useEffect(() => {
@@ -34,10 +44,18 @@ function FormularioEmpleado() {
 
   // 🔹 Manejo general de inputs
   const handleChange = (campo, valor) => {
-    setEmpleado((prev) => ({
-      ...prev,
-      [campo]: valor,
-    }));
+    if (alerta) setAlerta(null);
+    if (campo === "direccion") {
+      setEmpleado((prev) => ({
+        ...prev,
+        Direccion: valor,
+      }));
+    } else {
+      setEmpleado((prev) => ({
+        ...prev,
+        [campo]: valor,
+      }));
+    }
   };
 
   // 🔹 Cuando cambia la sucursal
@@ -51,20 +69,76 @@ function FormularioEmpleado() {
     }));
   };
 
-  // 🔹 Guardar (ejemplo)
   const handleSubmit = (e) => {
     e.preventDefault();
+    setAlerta(null);
+    
+    // 1️⃣ Preparar datos
+    let dataParaValidar = {
+      nombre: empleado.nombre,
+      ap_paterno: empleado.ap_paterno,
+      ap_materno: empleado.ap_materno,
+      nacimiento: empleado.nacimiento,
+      fono: empleado.fono,
+      mail: empleado.mail,
+      rut: empleado.rut,
+    };
 
+    if (dataParaValidar.fono && dataParaValidar.fono.trim() !== "") {
+      dataParaValidar.fono = unformatTelefonoChile(dataParaValidar.fono);
+    }
+
+    if (dataParaValidar.nacimiento) {
+      dataParaValidar.nacimiento = date_fromDisplayToInput(dataParaValidar.nacimiento);
+    }
+
+    // 🟢 VALIDAR DATOS (el validador maneja campos vacíos con .trim())
+    const errores = validarDatosEmpleado(dataParaValidar);
+    
+    if (Object.keys(errores).length > 0) {
+      setAlerta({
+        tipo: "danger",
+        mensaje: Object.values(errores).join("\n"),
+      });
+      
+      // Scroll hacia arriba para ver la alerta
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+
+    // 🔴 Convertir strings vacíos a null DESPUÉS de validar (para enviar a la API)
+    let dataParaEnviar = { ...dataParaValidar };
+    Object.keys(dataParaEnviar).forEach((key) => {
+      if (dataParaEnviar[key] === "" || (typeof dataParaEnviar[key] === 'string' && dataParaEnviar[key].trim() === "")) {
+        dataParaEnviar[key] = null;
+      }
+    });
+
+    // 🟢 SI PASA LA VALIDACIÓN, MOSTRAR DATOS
     alert(
-      "Empleado a guardar:\n\n" +
-      JSON.stringify(empleado, null, 2)
+      "✅ Validación exitosa!\n\nEmpleado a guardar:\n\n" +
+      JSON.stringify({
+        ...empleado,
+        fono: dataParaEnviar.fono,
+        nacimiento: dataParaEnviar.nacimiento,
+        ap_materno: dataParaEnviar.ap_materno,
+        mail: dataParaEnviar.mail,
+        rut: dataParaEnviar.rut,
+      }, null, 2)
     );
   };
 
-  return (
+  return (  
+    
     <div className="container mt-4">
       <h3>Formulario Empleado</h3>
-
+      {alerta && (
+        <Alerts
+          tipo={alerta.tipo}
+          mensaje={alerta.mensaje}
+          onClose={() => setAlerta(null)}
+        />
+      )}
       <form onSubmit={handleSubmit}>
 
         {/* 👇 REUTILIZAS TODO TU LAYOUT */}

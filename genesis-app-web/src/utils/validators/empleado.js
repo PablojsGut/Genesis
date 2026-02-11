@@ -8,7 +8,8 @@ const regexRut = /^(\d{1,2}\d{3}\d{3})-?([\dkK])$/; // Formato RUT
 
 // Función para validar RUT real con cálculo del DV
 export const validarRut = (rut) => {
-  if (!rut) return true; // Puede ser null
+  if (!rut || (typeof rut === 'string' && rut.trim() === "")) return true; // Puede ser null o vacío
+  
   const match = rut.match(regexRut);
   if (!match) return false;
 
@@ -31,37 +32,54 @@ export const validarRut = (rut) => {
 
 export const validarDatosEmpleado = (formData) => {
   const errores = {};
-  const fono = unformatTelefonoChile(formData.fono);
 
+  // 🟢 CAMPOS OBLIGATORIOS (siempre se validan)
+  
   // Nombre
-  if (!formData.nombre || !regexNombreApellido.test(formData.nombre)) {
-    errores.nombre = "Nombre obligatorio, max 15 caracteres, sin números y con inicial mayúscula";
+  if (!formData.nombre || (typeof formData.nombre === 'string' && formData.nombre.trim() === "")) {
+    errores.nombre = "Nombre es obligatorio";
+  } else if (!regexNombreApellido.test(formData.nombre)) {
+    errores.nombre = "Nombre: max 15 caracteres, sin números y con inicial mayúscula";
   }
 
   // Apellido Paterno
-  if (!formData.ap_paterno || !regexNombreApellido.test(formData.ap_paterno)) {
-    errores.ap_paterno = "Apellido paterno obligatorio, max 15 caracteres, sin números y con inicial mayúscula";
+  if (!formData.ap_paterno || (typeof formData.ap_paterno === 'string' && formData.ap_paterno.trim() === "")) {
+    errores.ap_paterno = "Apellido paterno es obligatorio";
+  } else if (!regexNombreApellido.test(formData.ap_paterno)) {
+    errores.ap_paterno = "Apellido paterno: max 15 caracteres, sin números y con inicial mayúscula";
   }
 
-  // Apellido Materno (opcional)
-  if (formData.ap_materno && !regexNombreApellido.test(formData.ap_materno)) {
-    errores.ap_materno = "Apellido materno max 15 caracteres, sin números y con inicial mayúscula";
+  // 🟢 CAMPOS OPCIONALES (solo se validan si tienen contenido real)
+
+  // Apellido Materno (opcional, pero si se ingresa debe cumplir formato)
+  if (formData.ap_materno && typeof formData.ap_materno === 'string' && formData.ap_materno.trim() !== "") {
+    if (!regexNombreApellido.test(formData.ap_materno)) {
+      errores.ap_materno = "Apellido materno: max 15 caracteres, sin números y con inicial mayúscula";
+    }
   }
 
-  // Nacimiento: puede ser null, no se valida
-  // Fono (opcional)
-  if (fono && !regexFono.test(fono)) {
-    errores.fono = "Teléfono debe ser numérico, comenzar con 9 y tener 9 dígitos";
+  // Nacimiento: puede ser null o vacío, no se valida formato
+
+  // Fono (opcional, pero si se ingresa debe cumplir formato)
+  if (formData.fono && typeof formData.fono === 'string' && formData.fono.trim() !== "") {
+    const fono = unformatTelefonoChile(formData.fono);
+    if (!regexFono.test(fono)) {
+      errores.fono = "Teléfono debe ser numérico, comenzar con 9 y tener 9 dígitos";
+    }
   }
 
-  // Mail (opcional)
-  if (formData.mail && !regexMail.test(formData.mail)) {
-    errores.mail = "Email inválido";
+  // Mail (opcional, pero si se ingresa debe cumplir formato)
+  if (formData.mail && typeof formData.mail === 'string' && formData.mail.trim() !== "") {
+    if (!regexMail.test(formData.mail)) {
+      errores.mail = "Email inválido";
+    }
   }
 
-  // RUT (opcional)
-  if (formData.rut && !validarRut(formData.rut)) {
-    errores.rut = "RUT inválido";
+  // RUT (opcional, pero si se ingresa debe cumplir formato y DV)
+  if (formData.rut && typeof formData.rut === 'string' && formData.rut.trim() !== "") {
+    if (!validarRut(formData.rut)) {
+      errores.rut = "RUT inválido";
+    }
   }
 
   return errores;

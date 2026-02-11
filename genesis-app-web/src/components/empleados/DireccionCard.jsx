@@ -70,7 +70,7 @@ const geocodificar = async (texto) => {
   }
 };
 
-const DireccionCard = ({ empleado, sucursal, modoFormulario = false }) => {
+const DireccionCard = ({ empleado, sucursal, modoFormulario = false, onChange }) => {
   const direccion = empleado?.Direccion || {};
   const [editando, setEditando] = useState(modoFormulario);
 
@@ -166,7 +166,12 @@ const DireccionCard = ({ empleado, sucursal, modoFormulario = false }) => {
      =============================== */
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((p) => ({ ...p, [name]: value }));
+    const nuevoFormData = { ...formData, [name]: value };
+    setFormData(nuevoFormData);
+    
+    if (modoFormulario && onChange) {
+      onChange("direccion", nuevoFormData);
+    }
   };
 
   const handleCancelar = async () => {
@@ -179,18 +184,35 @@ const DireccionCard = ({ empleado, sucursal, modoFormulario = false }) => {
     const regionNombre = e.target.value;
     setRegionSeleccionada(regionNombre);
     setNombreRegion(regionNombre);
-    setFormData((p) => ({ ...p, id_comuna: "" }));
+    
+    // ✅ Crear nuevo objeto ANTES de setear
+    const nuevoFormData = { ...formData, id_comuna: "" };
+    setFormData(nuevoFormData);
     setNombreComuna("");
 
     const coms = await getComunasPorRegion(regionNombre);
     setComunas(coms || []);
+    
+    // ✅ Sincronizar con el padre usando el nuevo objeto
+    if (modoFormulario && onChange) {
+      onChange("direccion", nuevoFormData);
+    }
   };
 
   const handleComunaChange = async (e) => {
     const id = e.target.value;
-    setFormData((p) => ({ ...p, id_comuna: id }));
+    
+    // ✅ Crear nuevo objeto ANTES de setear
+    const nuevoFormData = { ...formData, id_comuna: id };
+    setFormData(nuevoFormData);
+    
     const comuna = await getNombreComuna(id);
     setNombreComuna(comuna || "");
+    
+    // ✅ Sincronizar con el padre usando el nuevo objeto
+    if (modoFormulario && onChange) {
+      onChange("direccion", nuevoFormData);
+    }
   };
 
   /* ===============================
@@ -304,7 +326,9 @@ const DireccionCard = ({ empleado, sucursal, modoFormulario = false }) => {
      =============================== */
   return (
     <div className="card mb-4 shadow-sm">
-      {alerta && <Alerts {...alerta} onClose={() => setAlerta(null)} />}
+      {!modoFormulario && alerta && (
+        <Alerts {...alerta} onClose={() => setAlerta(null)} />
+      )}
 
       <div className="card-header d-flex justify-content-between align-items-center">
         <strong>

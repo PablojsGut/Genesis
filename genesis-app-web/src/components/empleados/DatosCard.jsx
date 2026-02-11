@@ -66,31 +66,33 @@ const DatosCard = ({ empleado, modoFormulario = false, onChange }) => {
 
   const handleGuardar = async () => {
     if (modoFormulario) return;
-    let dataParaEnviar = { ...formData };
+  
+    // 🟢 Variable para validación
+    let dataParaValidar = { ...formData };
 
-    Object.keys(dataParaEnviar).forEach((key) => {
-      if (dataParaEnviar[key] === "") {
-        dataParaEnviar[key] = null;
-      }
-    });
-
-    if (dataParaEnviar.fono) {
-      dataParaEnviar.fono = unformatTelefonoChile(dataParaEnviar.fono);
+    // 🟢 PRIMERO: Normalizar (mantiene strings vacíos)
+    if (dataParaValidar.fono) {
+      dataParaValidar.fono = unformatTelefonoChile(dataParaValidar.fono);
     }
-    if (dataParaEnviar.nacimiento) {
-      dataParaEnviar.nacimiento = date_fromDisplayToInput(dataParaEnviar.nacimiento);
+    if (dataParaValidar.nacimiento) {
+      dataParaValidar.nacimiento = date_fromDisplayToInput(dataParaValidar.nacimiento);
     }
 
-    const errores = validarDatosEmpleado(dataParaEnviar);
+    // 🟢 SEGUNDO: Validar (strings vacíos aún presentes)
+    const errores = validarDatosEmpleado(dataParaValidar);
     if (Object.keys(errores).length > 0) {
-      setAlerta({
-        tipo: "danger",
-        mensaje: Object.values(errores).join("\n"),
-      });
+      setAlerta({ tipo: "danger", mensaje: Object.values(errores).join("\n") });
       return;
     }
 
     try {
+      // 🟢 TERCERO: Convertir a null para API
+      let dataParaEnviar = { ...dataParaValidar };
+      Object.keys(dataParaEnviar).forEach((key) => {
+        if (dataParaEnviar[key] === "") {
+          dataParaEnviar[key] = null;
+        }
+      });
       await putDatosCard(empleado.id_empleado, dataParaEnviar);
 
       setAlerta({
