@@ -75,3 +75,27 @@ export const postHistorialDisponibilidad = async (
     throw error;
   }
 };
+
+export const postEmpleadoCompleto = async (empleadoData) => {
+  try {
+    const response = await fetch(`${URL}/empleado/`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-api-key": KEY
+      },
+      body: JSON.stringify(empleadoData)
+    });
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.msg || "Error al crear empleado");
+    }
+
+    return await response.json();
+
+  } catch (error) {
+    console.error("Error en postEmpleadoCompleto:", error.message);
+    throw error;
+  }
+};

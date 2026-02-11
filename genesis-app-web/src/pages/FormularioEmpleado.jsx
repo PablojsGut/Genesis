@@ -7,6 +7,7 @@ import { validarDireccion } from "../utils/validators/direccion";
 import Alerts from "../components/Alerts";
 import { unformatTelefonoChile } from "../utils/normalizers/fono";
 import { date_fromDisplayToInput } from "../utils/normalizers/fecha";
+import { postEmpleadoCompleto } from "../utils/apis/api-app/post";
 
 function FormularioEmpleado() {
   const [sucursales, setSucursales] = useState([]);
@@ -69,7 +70,7 @@ function FormularioEmpleado() {
     }));
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setAlerta(null);
     
@@ -151,12 +152,57 @@ function FormularioEmpleado() {
       Direccion: direccionParaEnviar,
     };
 
-    // 9️⃣ SI PASA LA VALIDACIÓN
-    alert(
-      "✅ Validación exitosa!\n\nEmpleado a guardar:\n\n" +
-      JSON.stringify(empleadoFinal, null, 2)
-    );
+    // 9️⃣ SI PASA LA VALIDACIÓN → ENVIAR A API
+    try {
+      const payload = {
+        rut: empleadoFinal.rut,
+        nombre: empleadoFinal.nombre,
+        ap_paterno: empleadoFinal.ap_paterno,
+        ap_materno: empleadoFinal.ap_materno,
+        nacimiento: empleadoFinal.nacimiento,
+        fono: empleadoFinal.fono,
+        mail: empleadoFinal.mail,
+        id_sucursal: empleadoFinal.id_sucursal,
+        cotizacion: empleadoFinal.cotizacion,
+        direccion: empleadoFinal.Direccion,
+        funciones: empleadoFinal.funciones_ids
+      };
 
+      const response = await postEmpleadoCompleto(payload);
+
+      setAlerta({
+        tipo: "success",
+        mensaje: response.msg || "Empleado creado correctamente"
+      });
+
+      // 🔹 Resetear formulario si quieres
+      setEmpleado({
+        nombre: "",
+        ap_paterno: "",
+        ap_materno: "",
+        fono: "",
+        id_sucursal: "",
+        cotizacion: false,
+        funciones_ids: [],
+        nacimiento: "",
+        rut: "",
+        mail: "",
+        Direccion: {
+          calle: "",
+          num: "",
+          dpto: "",
+          id_comuna: "",
+        }
+      });
+
+    } catch (error) {
+      setAlerta({
+        tipo: "danger",
+        mensaje: error.message
+      });
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
   };
 
   return (  
