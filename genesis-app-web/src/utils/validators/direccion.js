@@ -28,8 +28,15 @@ export const validarDireccion = (formData) => {
   // Número
   if (!num || num.trim() === "") {
     errores.num = "El número es obligatorio";
-  } else if (num.length > 10) {
-    errores.num = "El número no puede superar los 10 caracteres";
+  } else {
+    const numLimpio = num.trim();
+    
+    // 🟢 VALIDAR QUE SEA NUMÉRICO
+    if (!/^\d+$/.test(numLimpio)) {
+      errores.num = "El número debe contener solo dígitos";
+    } else if (numLimpio.length > 10) {
+      errores.num = "El número no puede superar los 10 caracteres";
+    }
   }
 
   // Departamento (opcional)

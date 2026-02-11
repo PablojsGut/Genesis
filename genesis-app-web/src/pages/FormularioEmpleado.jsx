@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { getListaSucursales } from "../utils/apis/api-app/get";
 import DatosEmpleado from "../components/empleados/DatosEmpleado";
 import { validarDatosEmpleado } from "../utils/validators/empleado";
+import { validarDireccion } from "../utils/validators/direccion";
 import Alerts from "../components/Alerts";
 import { unformatTelefonoChile } from "../utils/normalizers/fono";
 import { date_fromDisplayToInput } from "../utils/normalizers/fecha";
@@ -17,7 +18,6 @@ function FormularioEmpleado() {
     nombre: "",
     ap_paterno: "",
     ap_materno: "",
-    direccion: "",
     fono: "",      // ✅ UNIFICADO
     id_sucursal: "",
     cotizacion: false,
@@ -82,23 +82,39 @@ function FormularioEmpleado() {
       fono: empleado.fono,
       mail: empleado.mail,
       rut: empleado.rut,
+      id_sucursal: empleado.id_sucursal,
     };
 
     if (dataParaValidar.fono && dataParaValidar.fono.trim() !== "") {
       dataParaValidar.fono = unformatTelefonoChile(dataParaValidar.fono);
     }
 
-    if (dataParaValidar.nacimiento) {
+    if (dataParaValidar.nacimiento && dataParaValidar.nacimiento.trim() !== "") {
       dataParaValidar.nacimiento = date_fromDisplayToInput(dataParaValidar.nacimiento);
     }
 
-    // 🟢 VALIDAR DATOS (el validador maneja campos vacíos con .trim())
-    const errores = validarDatosEmpleado(dataParaValidar);
+    // 3️⃣ VALIDAR DATOS PERSONALES
+    const erroresDatos = validarDatosEmpleado(dataParaValidar);
     
-    if (Object.keys(errores).length > 0) {
+    // 4️⃣ VALIDAR DIRECCIÓN
+    const erroresDireccion = validarDireccion(empleado.Direccion);
+    
+    let erroresSucursal = {};
+    if (!empleado.id_sucursal) {
+      erroresSucursal.id_sucursal = "Debe seleccionar una sucursal.";
+    }
+
+    // 5️⃣ COMBINAR ERRORES
+    const todosLosErrores = { 
+      ...erroresDatos, 
+      ...erroresDireccion,
+      ...erroresSucursal
+    };
+    
+    if (Object.keys(todosLosErrores).length > 0) {
       setAlerta({
         tipo: "danger",
-        mensaje: Object.values(errores).join("\n"),
+        mensaje: Object.values(todosLosErrores).join("\n"),
       });
       
       // Scroll hacia arriba para ver la alerta
@@ -106,7 +122,7 @@ function FormularioEmpleado() {
       return;
     }
 
-    // 🔴 Convertir strings vacíos a null DESPUÉS de validar (para enviar a la API)
+    // 6️⃣ Convertir strings vacíos a null DESPUÉS de validar
     let dataParaEnviar = { ...dataParaValidar };
     Object.keys(dataParaEnviar).forEach((key) => {
       if (dataParaEnviar[key] === "" || (typeof dataParaEnviar[key] === 'string' && dataParaEnviar[key].trim() === "")) {
@@ -114,18 +130,33 @@ function FormularioEmpleado() {
       }
     });
 
-    // 🟢 SI PASA LA VALIDACIÓN, MOSTRAR DATOS
+    // 7️⃣ Convertir dirección vacía a null
+    let direccionParaEnviar = { ...empleado.Direccion };
+    Object.keys(direccionParaEnviar).forEach((key) => {
+      if (direccionParaEnviar[key] === "" || (typeof direccionParaEnviar[key] === 'string' && direccionParaEnviar[key].trim() === "")) {
+        direccionParaEnviar[key] = null;
+      }
+    });
+
+    // 8️⃣ Preparar objeto final
+    const empleadoFinal = {
+      ...empleado,
+      nombre: dataParaEnviar.nombre,
+      ap_paterno: dataParaEnviar.ap_paterno,
+      ap_materno: dataParaEnviar.ap_materno,
+      fono: dataParaEnviar.fono,
+      nacimiento: dataParaEnviar.nacimiento,
+      mail: dataParaEnviar.mail,
+      rut: dataParaEnviar.rut,
+      Direccion: direccionParaEnviar,
+    };
+
+    // 9️⃣ SI PASA LA VALIDACIÓN
     alert(
       "✅ Validación exitosa!\n\nEmpleado a guardar:\n\n" +
-      JSON.stringify({
-        ...empleado,
-        fono: dataParaEnviar.fono,
-        nacimiento: dataParaEnviar.nacimiento,
-        ap_materno: dataParaEnviar.ap_materno,
-        mail: dataParaEnviar.mail,
-        rut: dataParaEnviar.rut,
-      }, null, 2)
+      JSON.stringify(empleadoFinal, null, 2)
     );
+
   };
 
   return (  
