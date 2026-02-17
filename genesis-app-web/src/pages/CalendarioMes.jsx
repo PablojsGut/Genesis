@@ -1,0 +1,179 @@
+// src/pages/CalendarioMes.jsx
+import React, { useEffect, useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import { getCalendario } from "../utils/apis/calendario";
+import SemanasAccordion from "../components/crear_horarios/SemanasAccordion";
+import SemanasLista from "../components/ver_horarios/SemanasLista";
+import HorasLibroTabs from "../components/registrar_horas/HorasLibroTabs";
+
+import mesesJson from "../assets/meses.json";
+
+const cacheCalendarios = {};
+
+function CalendarioMes({ modo = "crear" }) {
+
+  const { sucursal } = useParams();
+  const navigate = useNavigate();
+
+  const hoy = new Date();
+  const hoyBase = new Date(hoy.getFullYear(), hoy.getMonth(), 1);
+
+  const [anio, setAnio] = useState(hoyBase.getFullYear());
+  const [mes, setMes] = useState(hoyBase.getMonth() + 1);
+
+  const [semanas, setSemanas] = useState([]);
+
+  // ============================
+  // Cargar calendario
+  // ============================
+  useEffect(() => {
+
+    const cargar = async () => {
+
+      const key = `${anio}-${mes}`;
+
+      // ✔ Ya cargado -> usar cache
+      if (cacheCalendarios[key]) {
+        setSemanas(cacheCalendarios[key]);
+        return;
+      }
+
+      const data = await getCalendario(anio, mes);
+      if (!data?.semanas) return;
+
+      const semanasTransformadas = data.semanas.map(semana => ({
+        num_semana: semana.num_semana,
+        fecha_inicio: semana.fecha_inicio,
+        fecha_termino: semana.fecha_termino,
+
+        dias: semana.dias.map(d => ({
+          texto: `${d.abreviacion} ${String(d.numero).padStart(2,"0")}`,
+          fecha: d.fecha,
+          esFeriado: d.es_feriado,
+          nombreFeriado: d.nombre_feriado,
+          pertenece_mes: d.pertenece_mes
+        }))
+      }));
+
+
+      cacheCalendarios[key] = semanasTransformadas;
+      setSemanas(semanasTransformadas);
+    };
+
+    cargar();
+
+  }, [anio, mes]);
+
+
+  // ============================
+  // Cambiar Mes (RESTRINGIDO)
+  // ============================
+  const cambiarMes = (fechaNueva) => {
+
+    const diffMeses =
+      (fechaNueva.getFullYear() - hoyBase.getFullYear()) * 12 +
+      (fechaNueva.getMonth() - hoyBase.getMonth());
+
+    // 🔒 Limite FIJO basado en HOY
+    if (diffMeses < -3 || diffMeses > 3) return;
+
+    setMes(fechaNueva.getMonth() + 1);
+    setAnio(fechaNueva.getFullYear());
+  };
+
+  // ============================
+  // Navegación
+  // ============================
+  const irADetalleDia = (fecha) => {
+    navigate(`/crear+horarios/${sucursal}/turnos/${fecha}`);
+  };
+
+  const irADetalleSemana = (inicio, fin) => {
+    navigate(`/ver+horarios/${inicio}_${fin}`);
+  };
+
+
+  // ============================
+  // Generar meses visibles
+  // ============================
+  const mesesVisibles = [];
+
+  for (let offset = -3; offset <= 3; offset++) {
+
+    const f = new Date(hoyBase);
+    f.setMonth(hoyBase.getMonth() + offset);
+
+    const info = mesesJson.find(m => m.numero === f.getMonth() + 1);
+
+    mesesVisibles.push({
+      fecha: f,
+      nombre: info.nombre,
+      mes: f.getMonth() + 1,
+      anio: f.getFullYear()
+    });
+  }
+
+  // ============================
+  // Título Mes
+  // ============================
+  const mesTitulo = mesesJson.find(m => m.numero === mes);
+
+
+
+  return (
+    <div className="container mt-4">
+
+      <h2 className="text-center">
+        {modo === "crear"
+          ? decodeURIComponent(sucursal)
+          : modo === "libro"
+          ? `Horas Libro - ${decodeURIComponent(sucursal)}`
+          : "Ver Horarios"}
+      </h2>
+
+      {/* ⭐ NOMBRE MES */}
+      <h3 className="text-center mb-4">
+        {mesTitulo?.nombre} {anio}
+      </h3>
+
+
+
+      {/* ================= PAGINACIÓN LIMITADA ================= */}
+      <nav>
+        <ul className="pagination justify-content-center flex-wrap">
+
+          {mesesVisibles.map(({ fecha, nombre, mes:m, anio:a }) => (
+
+            <li
+              key={`${a}-${m}`}
+              className={`page-item ${mes === m && anio === a ? "active" : ""}`}
+            >
+              <button
+                className="page-link"
+                onClick={() => cambiarMes(fecha)}
+              >
+                {nombre}
+              </button>
+            </li>
+
+          ))}
+
+        </ul>
+      </nav>
+
+
+
+      {/* ================= CONTENIDO ================= */}
+      {modo === "crear" ? (
+        <SemanasAccordion semanas={semanas} onClickDia={irADetalleDia} />
+      ) : modo === "ver" ? (
+        <SemanasLista semanas={semanas} onClickSemana={irADetalleSemana} />
+      ) : modo === "libro" ? (
+        <HorasLibroTabs semanas={semanas} />
+      ) : null}
+
+    </div>
+  );
+}
+
+export default CalendarioMes;

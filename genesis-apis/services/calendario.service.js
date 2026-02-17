@@ -1,3 +1,4 @@
+// services/calendario.service.js
 import Dia from '../models/Dia.js';
 import Semana from '../models/Semana.js';
 import Mes from '../models/Mes.js';
@@ -29,8 +30,6 @@ function getISOWeekNumber(date) {
 // ================================
 export async function obtenerCalendarioMes(year, mesNumero) {
 
-  const feriados = await obtenerHolidaysDelYear(year);
-
   const primerDiaMes = new Date(year, mesNumero - 1, 1);
   const ultimoDiaMes = new Date(year, mesNumero, 0);
 
@@ -44,6 +43,26 @@ export async function obtenerCalendarioMes(year, mesNumero) {
   const offsetFin = 7 - (finSemana.getDay() || 7);
   finSemana.setDate(finSemana.getDate() + offsetFin);
 
+
+  // ===============================
+  // ⭐ Cargar feriados necesarios
+  // ===============================
+  const yearsNecesarios = new Set([
+    inicioSemana.getFullYear(),
+    finSemana.getFullYear()
+  ]);
+
+  let feriados = [];
+
+  for (const y of yearsNecesarios) {
+    const f = await obtenerHolidaysDelYear(y);
+    feriados = feriados.concat(f);
+  }
+
+
+  // ===============================
+  // Generar semanas
+  // ===============================
   const semanas = [];
   let cursor = new Date(inicioSemana);
 
@@ -73,17 +92,18 @@ export async function obtenerCalendarioMes(year, mesNumero) {
     const fechaInicioSemana = diasSemana[0].fecha;
     const fechaTerminoSemana = diasSemana[6].fecha;
 
+    const fechaInicioReal = new Date(cursor);
+    fechaInicioReal.setDate(cursor.getDate() - 7);
+
     semanas.push(
-        new Semana(
-            getISOWeekNumber(cursor),
-            diasSemana,
-            fechaInicioSemana,
-            fechaTerminoSemana
-        )
+      new Semana(
+        getISOWeekNumber(fechaInicioReal),
+        diasSemana,
+        fechaInicioSemana,
+        fechaTerminoSemana
+      )
     );
   }
 
-  const mes = await Mes.crear(mesNumero, semanas);
-
-  return mes;
+  return await Mes.crear(mesNumero, semanas);
 }

@@ -7,73 +7,64 @@ import { fileURLToPath } from 'url';
 
 dotenv.config();
 
-let holidaysCache = null;
+let holidaysCache = {};
 
-// Necesario para __dirname en ES Modules
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-
-
 // ================================
-// Convertir formato API -> formato local
+// Transformar API -> formato local
 // ================================
 function transformarEstructura(apiData) {
-  return apiData.map(h => {
-    let date = null;
-    let type = "variable";
-
-    if (h.date) {
-      const [year, month, day] = h.date.split("-");
-      date = `${day}-${month}`;
-      type = "constante";
-    }
-
-    return {
-      date,
-      localName: h.localName,
-      type
-    };
-  });
+  return apiData.map(h => ({
+    date: h.date,   // ISO COMPLETO
+    localName: h.localName,
+    type: "constante"
+  }));
 }
 
 
-
 // ================================
-// Guardar archivo holidays_[year].json
+// Cargar desde archivo por año
 // ================================
-async function guardarArchivo(year, data) {
-  const dir = path.join(__dirname, "../assets/holidays");
-  const filePath = path.join(dir, `holidays_${year}.json`);
-
+async function cargarArchivoPorYear(year) {
   try {
-    await fs.mkdir(dir, { recursive: true });
-
-    await fs.writeFile(
-      filePath,
-      JSON.stringify(data, null, 2),
-      "utf-8"
+    const filePath = path.join(
+      __dirname,
+      `../assets/holidays/holidays_${year}.json`
     );
 
-    console.log(`✅ Archivo generado: ${filePath}`);
-  } catch (err) {
-    console.error("Error guardando archivo:", err);
+    const data = await fs.readFile(filePath, "utf-8");
+    return JSON.parse(data);
+  } catch {
+    return null;
   }
 }
 
-
-
 // ================================
-// Cargar datos de feriados
+// Cargar archivo base
 // ================================
-export async function cargarHolidays(year = new Date().getFullYear()) {
+async function cargarArchivoBase() {
+  try {
+    const filePath = path.join(
+      __dirname,
+      "../assets/holidays.json"
+    );
 
-  if (holidaysCache && holidaysCache[year]) {
-    return holidaysCache[year];
+    const data = await fs.readFile(filePath, "utf-8");
+    return JSON.parse(data);
+  } catch {
+    return null;
   }
+}
 
-  if (!holidaysCache) {
-    holidaysCache = {};
+// ================================
+// Obtener holidays SIN guardar archivo
+// ================================
+export async function obtenerHolidaysDelYear(year) {
+
+  if (holidaysCache[year]) {
+    return holidaysCache[year];
   }
 
   // 1️⃣ Intentar API
@@ -81,75 +72,68 @@ export async function cargarHolidays(year = new Date().getFullYear()) {
     const url = `${process.env.DATE_HOLIDAYS}/${year}/CL`;
     const response = await fetch(url);
 
-    if (!response.ok) {
-      throw new Error(`HTTP error: ${response.status}`);
-    }
+    if (!response.ok) throw new Error("API error");
 
     const apiData = await response.json();
-
     const transformed = transformarEstructura(apiData);
 
     holidaysCache[year] = transformed;
-
-    // ⭐ GUARDAR ARCHIVO
-    await guardarArchivo(year, transformed);
-
     return transformed;
 
-  } catch (error) {
-    console.warn("API falló, usando archivo local:", error.message);
+  } catch (err) {
+    console.warn("⚠ API falló, intentando archivo local...");
   }
 
-  // 2️⃣ Fallback local base
+  // 2️⃣ Archivo por año
+  const fileYear = await cargarArchivoPorYear(year);
+  if (fileYear) {
+    holidaysCache[year] = fileYear;
+    return fileYear;
+  }
+
+  // 3️⃣ Archivo base
+  const base = await cargarArchivoBase();
+  holidaysCache[year] = base || [];
+
+  return base || [];
+}
+
+// ================================
+// FUNCIÓN PARA GENERAR ARCHIVO (MANUAL)
+// ================================
+export async function generarArchivoHolidays(year) {
+
+  const dir = path.join(__dirname, "../assets/holidays");
+  const filePath = path.join(dir, `holidays_${year}.json`);
+
+  // ✅ NO GENERAR SI YA EXISTE
   try {
-    const filePath = path.join(__dirname, "../assets/holidays.json");
-    const fileData = await fs.readFile(filePath, "utf-8");
+    await fs.access(filePath);
+    console.log("✔ Holidays ya existen");
+    return;
+  } catch {}
 
-    const data = JSON.parse(fileData);
-    holidaysCache[year] = data;
+  try {
+    const url = `${process.env.DATE_HOLIDAYS}/${year}/CL`;
+    const response = await fetch(url);
 
-    return data;
+    if (!response.ok) throw new Error("API error");
 
-  } catch (error) {
-    console.error("Error cargando archivo local:", error);
-    return null;
+    const apiData = await response.json();
+    const transformed = transformarEstructura(apiData);
+
+    await fs.mkdir(dir, { recursive: true });
+
+    await fs.writeFile(
+      filePath,
+      JSON.stringify(transformed, null, 2),
+      "utf-8"
+    );
+
+    console.log(`✅ Archivo generado: ${filePath}`);
+
+  } catch (err) {
+    console.error("❌ No se pudo generar archivo:", err.message);
   }
 }
 
-
-
-// ================================
-// Obtener feriado por fecha
-// ================================
-export async function obtenerHolidayPorFecha(fechaISO) {
-  const year = fechaISO.split("-")[0];
-  const holidays = await cargarHolidays(year);
-
-  if (!holidays) return null;
-
-  const [_, month, day] = fechaISO.split("-");
-  const localFormat = `${day}-${month}`;
-
-  return holidays.find(h => h.date === localFormat) || null;
-}
-
-
-
-// ================================
-export async function obtenerHolidaysDelYear(year) {
-  return await cargarHolidays(year);
-}
-
-
-
-// ================================
-export async function buscarHolidayPorNombre(nombre, year) {
-  const holidays = await cargarHolidays(year);
-  if (!holidays) return null;
-
-  const lower = nombre.toLowerCase();
-
-  return holidays.filter(h =>
-    h.localName?.toLowerCase().includes(lower)
-  );
-}

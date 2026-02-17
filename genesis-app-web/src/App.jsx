@@ -5,6 +5,7 @@ import Home from './pages/Home';
 import SeleccionarSucursal from './pages/SeleccionarSucursal';
 import Empleados from './pages/Empleados';
 import FormularioEmpleado from './pages/FormularioEmpleado';
+import CalendarioMes from './pages/CalendarioMes';
 import "leaflet/dist/leaflet.css";
 
 function App() {
@@ -20,6 +21,7 @@ function App() {
 
           {/* Crear horarios */}
           <Route path="/crear+horarios" element={<SeleccionarSucursal modo="crear" />} />
+          <Route path="/crear+horarios/:sucursal" element={<CalendarioMes modo="crear" />} />
 
           {/* Ver horarios */}
 
