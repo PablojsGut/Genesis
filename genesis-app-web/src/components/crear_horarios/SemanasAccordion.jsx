@@ -43,10 +43,11 @@ function SemanasAccordion({ semanas, onClickDia, mostrarDias = true, onClickSema
                     let popoverMsgs = [];
                     if (dia.esFeriado) popoverMsgs.push(`Feriado: ${dia.nombreFeriado}`);
                     if (dia.cumpleanios && dia.cumpleanios.length > 0) {
-                      const cumpleText = dia.cumpleanios.map(c => c.EMPLEADO).join(", ");
-                      popoverMsgs.push(`Cumpleaños: ${cumpleText}`);
+                      const cumpleText = dia.cumpleanios
+                        .map(c => c.nombre)
+                        .join(", ");
+                      popoverMsgs.push(`🎂 Cumpleaños: ${cumpleText}`);
                     }
-
                     // key estable por día: usa la fecha (string) — evita index
                     return (
                       <BotonCubo

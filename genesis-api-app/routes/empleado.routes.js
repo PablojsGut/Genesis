@@ -10,7 +10,8 @@ import {
   updateDireccionCard,
   updateCotizacion,
   updateSucursal,
-  createEmpleadoCompleto
+  createEmpleadoCompleto,
+  getCumpleaniosMes
 } from "../controllers/empleado.controller.js";
 
 const router = express.Router();
@@ -26,5 +27,6 @@ router.put("/direccion_card/:id", updateDireccionCard);
 router.put("/cotizacion/:id", updateCotizacion);
 router.put("/sucursal/:id", updateSucursal);
 router.post("/", createEmpleadoCompleto);
+router.get('/cumpleanios/:mes', getCumpleaniosMes);
 
 export default router;

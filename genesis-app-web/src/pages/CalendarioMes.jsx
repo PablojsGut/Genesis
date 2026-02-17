@@ -51,7 +51,10 @@ function CalendarioMes({ modo = "crear" }) {
           fecha: d.fecha,
           esFeriado: d.es_feriado,
           nombreFeriado: d.nombre_feriado,
-          pertenece_mes: d.pertenece_mes
+          pertenece_mes: d.pertenece_mes,
+
+          // ⭐ IMPORTANTE
+          cumpleanios: d.cumpleanios || []
         }))
       }));
 

@@ -1,5 +1,6 @@
 // services/empleado.service.js
 import { sequelize } from "../config/database.js";
+import { Op } from "sequelize";
 
 import Empleado from "../models/Empleado.js";
 import Direccion from "../models/Direccion.js";
@@ -237,4 +238,63 @@ export default class EmpleadoService {
       throw error;
     }
   }
+
+  // ===============================
+  // 🎂 Obtener cumpleaños por mes
+  // ===============================
+  async getCumpleaniosMes(mes) {
+
+    if (!mes || mes < 1 || mes > 12) {
+      throw new Error("Mes inválido");
+    }
+
+    const empleados = await Empleado.findAll({
+      attributes: [
+        "id_empleado",
+        "nombre",
+        "ap_paterno",
+        "ap_materno",
+        "nacimiento"
+      ],
+      where: {
+        nacimiento: {
+          [Op.ne]: null
+        }
+      }
+    });
+
+    const resultado = empleados
+      .filter(emp => {
+        const fecha = emp.nacimiento;
+        if (!fecha) return false;
+        return (new Date(fecha).getMonth() + 1) === mes;
+      })
+      .map(emp => {
+
+        const fecha = new Date(emp.nacimiento);
+        const dd = String(fecha.getDate()).padStart(2,'0');
+        const mm = String(fecha.getMonth()+1).padStart(2,'0');
+
+        // Formateo nombre
+        let nombre = `${emp.nombre} ${emp.ap_paterno}`;
+
+        if (emp.ap_materno) {
+          nombre += ` ${emp.ap_materno.charAt(0)}.`;
+        }
+
+        return {
+          id_empleado: emp.id_empleado,
+          nombre,
+          fecha_nacimiento: `${dd}/${mm}`
+        };
+      })
+      .sort((a,b)=>{
+        const [da,ma] = a.fecha_nacimiento.split("/");
+        const [db,mb] = b.fecha_nacimiento.split("/");
+        return parseInt(da) - parseInt(db);
+      });
+
+    return resultado;
+  }
+
 }

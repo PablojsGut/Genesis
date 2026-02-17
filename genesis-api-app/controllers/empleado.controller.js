@@ -148,3 +148,17 @@ export const createEmpleadoCompleto = async (req, res) => {
     });
   }
 };
+
+export const getCumpleaniosMes = async (req,res)=>{
+  try {
+
+    const mes = Number(req.params.mes);
+
+    const data = await service.getCumpleaniosMes(mes);
+
+    res.json(data);
+
+  } catch(err){
+    res.status(400).json({ error: err.message });
+  }
+};

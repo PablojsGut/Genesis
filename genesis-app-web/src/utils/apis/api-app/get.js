@@ -100,3 +100,20 @@ export const getDisponibilidadEmpleadoPorFecha = async (id_empleado, fecha) => {
     return null; // mejor que [] porque aquí esperas un objeto, no una lista
   }
 };
+
+export const getCumpleaniosMes = async (mes) => {
+  try {
+    const response = await fetch(`${URL}/empleado/cumpleanios/${mes}`, {
+      headers: { 'x-api-key': KEY },
+    });
+
+    if (!response.ok) throw new Error("Error al obtener cumpleaños");
+
+    const data = await response.json();
+
+    return data;
+  } catch (error) {
+    console.error("Error en getCumpleaniosMes:", error);
+    return [];
+  }
+};

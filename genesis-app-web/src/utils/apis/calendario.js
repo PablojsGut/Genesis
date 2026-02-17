@@ -1,4 +1,5 @@
 // src/utils/apis/calendario.js
+import { getCumpleaniosMes } from "./api-app/get";
 import { decryptPayload } from '../decrypt.js';
 
 const URL = import.meta.env.VITE_APIS;
@@ -14,20 +15,55 @@ const parseEncryptedJson = async (response) => {
 
 export const getCalendario = async (año, mes) => {
   try {
-    const response = await fetch(`${URL}/calendario/${año}/${mes}`, {
-      method: 'GET',
-      headers: { 
-        'Content-Type': 'application/json',
-        'x-api-key': KEY
-      },
-    });
 
-    if (!response.ok) {
-        throw new Error(`Error al obtener el calendario ${mes}/${año}`);
+    // 🔹 Obtener calendario y cumpleaños en paralelo
+    const [calResponse, cumpleanios] = await Promise.all([
+      fetch(`${URL}/calendario/${año}/${mes}`, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': KEY
+        },
+      }),
+      getCumpleaniosMes(mes)
+    ]);
+
+    if (!calResponse.ok) {
+      throw new Error(`Error al obtener el calendario ${mes}/${año}`);
     }
 
-    const data = await response.json();
-    return data;
+    const calendario = await calResponse.json();
+
+    // ================================
+    // 🧠 Indexar cumpleaños por fecha
+    // ================================
+    const mapaCumple = {};
+
+    cumpleanios.forEach(c => {
+      // c.fecha_nacimiento = "12/07"
+      mapaCumple[c.fecha_nacimiento] ??= [];
+      mapaCumple[c.fecha_nacimiento].push({
+        id_empleado: c.id_empleado,
+        nombre: c.nombre
+      });
+    });
+
+    // ================================
+    // 🎂 Insertar en calendario
+    // ================================
+    calendario.semanas.forEach(semana => {
+      semana.dias.forEach(dia => {
+
+        const [dd, mm] = dia.fecha.split("/");
+
+        const key = `${dd}/${mm}`;
+
+        dia.cumpleanios = mapaCumple[key] || [];
+
+      });
+    });
+
+    return calendario;
 
   } catch (error) {
     console.error("Error en getCalendario:", error);
