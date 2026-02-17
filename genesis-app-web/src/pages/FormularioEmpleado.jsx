@@ -13,6 +13,7 @@ function FormularioEmpleado() {
   const [sucursales, setSucursales] = useState([]);
   const [sucursal, setSucursal] = useState(null);
   const [alerta, setAlerta] = useState(null);
+  const [mostrarModal, setMostrarModal] = useState(false);
 
   // 🟢 Estado BASE del empleado (form)
   const [empleado, setEmpleado] = useState({
@@ -170,10 +171,7 @@ function FormularioEmpleado() {
 
       const response = await postEmpleadoCompleto(payload);
 
-      setAlerta({
-        tipo: "success",
-        mensaje: response.msg || "Empleado creado correctamente"
-      });
+      setMostrarModal(true);
 
       // 🔹 Resetear formulario si quieres
       setEmpleado({
@@ -232,6 +230,33 @@ function FormularioEmpleado() {
           Guardar empleado
         </button>
       </form>
+      {mostrarModal && (
+  <div className="modal fade show d-block" tabIndex="-1">
+    <div className="modal-dialog">
+      <div className="modal-content">
+
+        <div className="modal-header bg-success text-white">
+          <h5 className="modal-title">Empleado creado</h5>
+        </div>
+
+        <div className="modal-body">
+          <p>El empleado fue creado correctamente.</p>
+        </div>
+
+        <div className="modal-footer">
+          <button
+            className="btn btn-secondary"
+            onClick={() => window.location.reload()}
+          >
+            Recargar página
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+)}
+
     </div>
   );
 }

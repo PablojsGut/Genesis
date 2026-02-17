@@ -1,0 +1,14 @@
+[
+  { "numero": 1, "nombre": "Enero", "abreviacion": "ENE" },
+  { "numero": 2, "nombre": "Febrero", "abreviacion": "FEB" },
+  { "numero": 3, "nombre": "Marzo", "abreviacion": "MAR" },
+  { "numero": 4, "nombre": "Abril", "abreviacion": "ABR" },
+  { "numero": 5, "nombre": "Mayo", "abreviacion": "MAY" },
+  { "numero": 6, "nombre": "Junio", "abreviacion": "JUN" },
+  { "numero": 7, "nombre": "Julio", "abreviacion": "JUL" },
+  { "numero": 8, "nombre": "Agosto", "abreviacion": "AGO" },
+  { "numero": 9, "nombre": "Septiembre", "abreviacion": "SEP" },
+  { "numero": 10, "nombre": "Octubre", "abreviacion": "OCT" },
+  { "numero": 11, "nombre": "Noviembre", "abreviacion": "NOV" },
+  { "numero": 12, "nombre": "Diciembre", "abreviacion": "DIC" }
+]

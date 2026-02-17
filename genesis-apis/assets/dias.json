@@ -1,0 +1,9 @@
+[
+  { "numero": 1, "nombre": "Lunes", "abreviacion": "LUN" },
+  { "numero": 2, "nombre": "Martes", "abreviacion": "MAR" },
+  { "numero": 3, "nombre": "Miércoles", "abreviacion": "MIE" },
+  { "numero": 4, "nombre": "Jueves", "abreviacion": "JUE" },
+  { "numero": 5, "nombre": "Viernes", "abreviacion": "VIE" },
+  { "numero": 6, "nombre": "Sábado", "abreviacion": "SAB" },
+  { "numero": 7, "nombre": "Domingo", "abreviacion": "DOM" }
+]
