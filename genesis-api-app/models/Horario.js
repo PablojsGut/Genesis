@@ -2,6 +2,7 @@ import { DataTypes, Model } from "sequelize";
 import { sequelize } from "../config/database.js";
 import Empleado from "./Empleado.js";
 import Sucursal from "./Sucursal.js";
+import TipoTurno from "./TipoTurno.js";
 
 class Horario extends Model {}
 
@@ -13,8 +14,8 @@ Horario.init(
     n_personal: { type: DataTypes.TINYINT.UNSIGNED, allowNull: false },
     hora_entrada: { type: DataTypes.TIME, allowNull: false },
     hora_salida: { type: DataTypes.TIME, allowNull: false },
-    tipo_turno: { type: DataTypes.ENUM("DÍA", "NOCHE"), allowNull: false },
     total_hora: { type: DataTypes.TIME, allowNull: false },
+    id_tipo_turno: { type: DataTypes.INTEGER, allowNull: false, references: { model: "TipoTurno", key: "id_tipo_turno" } },
   },
   { sequelize, modelName: "Horario", tableName: "Horario", timestamps: false }
 );
@@ -25,5 +26,8 @@ Empleado.hasMany(Horario, { foreignKey: "id_empleado" });
 
 Horario.belongsTo(Sucursal, { foreignKey: "id_sucursal" });
 Sucursal.hasMany(Horario, { foreignKey: "id_sucursal" });
+
+Horario.belongsTo(TipoTurno, { foreignKey: "id_tipo_turno" });
+TipoTurno.hasMany(Horario, { foreignKey: "id_tipo_turno" });
 
 export default Horario;

@@ -87,8 +87,13 @@ function CalendarioMes({ modo = "crear" }) {
   // ============================
   // Navegación
   // ============================
-  const irADetalleDia = (fecha) => {
-    navigate(`/crear+horarios/${sucursal}/turnos/${fecha}`);
+  const irADetalleDia = (dia) => {
+    const fechaURL = dia.fecha.replaceAll("/", "-");
+
+    navigate(
+      `/crear+horarios/${sucursal}/turnos/${fechaURL}`,
+      { state: { dia } }
+    );
   };
 
   const irADetalleSemana = (inicio, fin) => {

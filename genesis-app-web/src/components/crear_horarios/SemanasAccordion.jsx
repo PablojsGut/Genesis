@@ -53,7 +53,7 @@ function SemanasAccordion({ semanas, onClickDia, mostrarDias = true, onClickSema
                       <BotonCubo
                         key={dia.fecha}
                         texto={dia.texto + emojis}
-                        onClick={() => onClickDia(dia.fecha)}
+                        onClick={() => onClickDia(dia)}
                         popover={popoverMsgs.length > 0 ? popoverMsgs.join(" | ") : null}
                       />
                     );
