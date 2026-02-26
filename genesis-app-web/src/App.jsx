@@ -1,5 +1,8 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import Login from './pages/Login';
+
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import SeleccionarSucursal from './pages/SeleccionarSucursal';
@@ -9,15 +12,25 @@ import CalendarioMes from './pages/CalendarioMes';
 import TurnosDia from './pages/TurnosDia';
 import "leaflet/dist/leaflet.css";
 
-function App() {
+function AppContent() {
+  const location = useLocation();
+
+  // rutas donde NO mostrar navbar
+  const hideNavbar = location.pathname === "/login";
+
   return (
-    <Router>
-      <Navbar
-        brand="Genesis"
-        brandImage="/img/Genesis.png"
-      />
+    <>
+      {!hideNavbar && (
+        <Navbar
+          brand="Genesis"
+          brandImage="/img/Genesis.png"
+        />
+      )}
+
       <div className="container mt-5">
         <Routes>
+          <Route path="/login" element={<Login />} />
+
           <Route path="/" element={<Home />} />
 
           {/* Crear horarios */}
@@ -25,16 +38,22 @@ function App() {
           <Route path="/crear+horarios/:sucursal" element={<CalendarioMes modo="crear" />} />
           <Route path="/crear+horarios/:sucursal/turnos/:fecha" element={<TurnosDia />} />
 
-          {/* Ver horarios */}
-
           {/* Horas libro */}
           <Route path="/horas+libro" element={<SeleccionarSucursal modo="libro" />} />
-          
+
           {/* Empleados */}
           <Route path="/empleados" element={<Empleados />} />
           <Route path="/formulario_empleado" element={<FormularioEmpleado />} />
         </Routes>
       </div>
+    </>
+  );
+}
+
+function App() {
+  return (
+    <Router>
+      <AppContent />
     </Router>
   );
 }
