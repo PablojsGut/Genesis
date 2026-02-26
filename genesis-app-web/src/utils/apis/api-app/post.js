@@ -99,3 +99,23 @@ export const postEmpleadoCompleto = async (empleadoData) => {
     throw error;
   }
 };
+
+export const postLogin = async (mail, password) => {
+  const response = await fetch(`${URL}/cuenta/login`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ mail, password })
+  });
+
+  if (!response.ok)
+    throw new Error("Credenciales inválidas");
+
+  const data = await response.json();
+
+  localStorage.setItem("token", data.token);
+  localStorage.setItem("usuario", JSON.stringify(data.usuario));
+
+  return data;
+};

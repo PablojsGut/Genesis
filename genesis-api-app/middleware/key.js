@@ -5,6 +5,12 @@ import crypto from "crypto";
 dotenv.config();
 
 export const checkApiKey = (req, res, next) => {
+
+  // ✅ Permitir preflight CORS
+  if (req.method === "OPTIONS") {
+    return next();
+  }
+
   const clientKey = req.headers['x-api-key'];
 
   if (!clientKey) {
@@ -23,4 +29,3 @@ export const checkApiKey = (req, res, next) => {
 
   next();
 };
-

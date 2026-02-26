@@ -7,6 +7,8 @@ import rateLimit from "express-rate-limit";
 
 import { sequelize } from "./config/database.js";
 import { checkApiKey } from './middleware/key.js';
+import { authenticateToken } from "./middleware/auth.js";
+import { authorizeRoles } from "./middleware/roles.js";
 
 import detalleFuncionRoutes from "./routes/detalle_funcion.routes.js";
 import empleadoRoutes from "./routes/empleado.routes.js";
@@ -31,10 +33,30 @@ app.use(rateLimit({
 }));
 
 // CORS seguro
+const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(",").map(o => o.trim()) || [];
+
 app.use(cors({
-  origin: process.env.ALLOWED_ORIGINS?.split(","),
-  methods: ["GET","POST","PUT","DELETE"],
-  allowedHeaders: ["Content-Type","Authorization","x-api-key"]
+  origin: function (origin, callback) {
+
+    if (!origin) return callback(null, true);
+
+    try {
+      const requestOrigin = new URL(origin).origin;
+
+      const isAllowed = allowedOrigins.some(allowed => {
+        return new URL(allowed).origin === requestOrigin;
+      });
+
+      if (isAllowed) {
+        return callback(null, true);
+      }
+
+      return callback(new Error("CORS no permitido"));
+    } catch (err) {
+      return callback(new Error("Origin inválido"));
+    }
+  },
+  credentials: true
 }));
 
 // JSON seguro
@@ -46,13 +68,24 @@ sequelize.authenticate()
   .catch(err => console.error("❌ Error DB:", err));
 
 // Ejemplo proteger rutas
+
 app.use("/detalle-funcion", checkApiKey, detalleFuncionRoutes);
 app.use("/empleado", checkApiKey, empleadoRoutes);
 app.use("/funcion", checkApiKey, funcionRoutes);
 app.use("/historial-disponibilidad", checkApiKey, historialDisponibilidadRoutes);
 app.use("/sucursal", checkApiKey, sucursalRoutes);
 app.use("/tipo-disponibilidad", checkApiKey, tipoDisponibilidadRoutes);
-app.use("/cuenta", checkApiKey, cuentaRoutes);
+// Rutas públicas
+app.use("/cuenta", cuentaRoutes);
+/*
+// Rutas protegidas
+app.use("/detalle-funcion", authenticateToken, detalleFuncionRoutes);
+app.use("/empleado", authenticateToken, empleadoRoutes);
+app.use("/funcion", authenticateToken, funcionRoutes);
+app.use("/historial-disponibilidad", authenticateToken, historialDisponibilidadRoutes);
+app.use("/sucursal", authenticateToken, sucursalRoutes);
+app.use("/tipo-disponibilidad", authenticateToken, tipoDisponibilidadRoutes);
+*/
 
 app.use((err, req, res, next) => {
   console.error(err);

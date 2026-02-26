@@ -4,12 +4,17 @@ import {
   crearCuenta,
   login
 } from "../controllers/cuenta.controller.js";
+import { authenticateToken } from "../middleware/auth.js";
+import { authorizeRoles } from "../middleware/roles.js";
 
 const router = express.Router();
 
-// 🔐 Crear cuenta
-router.post("/", crearCuenta);
-// 🔐 Login
-router.post("/login", login);
+router.post("/login", login); // 🔓 pública
+router.post(
+  "/",
+  authenticateToken,
+  authorizeRoles(1), // solo admin puede crear cuentas
+  crearCuenta
+);
 
 export default router;

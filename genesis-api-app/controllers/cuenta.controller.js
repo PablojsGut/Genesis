@@ -1,5 +1,6 @@
 // controllers/cuenta.controller.js
 import CuentaService from "../services/cuenta.service.js";
+import jwt from "jsonwebtoken";
 
 const service = new CuentaService();
 
@@ -36,17 +37,32 @@ export const login = async (req, res) => {
 
     const cuenta = await service.login(mail, password);
 
-    // ⚠ Nunca devolver hash
-    const { psw, intentos_fallidos, ...cuentaSegura } = cuenta.toJSON();
+    // 🎟 Generar JWT
+    const token = jwt.sign(
+      {
+        id: cuenta.id_cuenta,
+        rol: cuenta.id_tipo_cuenta
+      },
+      process.env.JWT_SECRET,
+      {
+        expiresIn: process.env.JWT_EXPIRES || "2h"
+      }
+    );
 
     res.json({
-      message: "Login exitoso",
-      user: cuentaSegura
+      token,
+      usuario: {
+        id: cuenta.id_cuenta,
+        nombre: cuenta.nombre,
+        apellido: cuenta.apellido,
+        rol: cuenta.id_tipo_cuenta,
+        local: cuenta.id_local
+      }
     });
 
   } catch (error) {
     res.status(401).json({
-      error: error.message || "Credenciales inválidas"
+      error: "Credenciales inválidas"
     });
   }
 };
