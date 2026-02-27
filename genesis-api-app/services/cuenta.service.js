@@ -1,5 +1,6 @@
 import Cuenta from "../models/Cuenta.js";
 import TipoCuenta from "../models/TipoCuenta.js";
+import Local from "../models/Local.js";
 import argon2 from "argon2";
 
 const MAX_INTENTOS = 5;
@@ -37,12 +38,16 @@ export default class CuentaService {
     const cuenta = await Cuenta.findOne({
       where: { mail },
       include: [
-  {
-    model: TipoCuenta,
-    as: "rol",
-    attributes: ["tipo_cuenta"]
-  }
-]
+        {
+          model: TipoCuenta,
+          as: "rol",
+          attributes: ["tipo_cuenta"]
+        },
+        {
+          model: Local,
+          attributes: ["nombre_local"] // 👈 AQUÍ
+        }
+      ]
     });
 
     if (!cuenta) {

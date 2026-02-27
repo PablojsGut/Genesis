@@ -52,7 +52,8 @@ export const login = async (req, res) => {
         apellido: cuentaJSON.apellido,
         rol_id: cuentaJSON.id_tipo_cuenta,
         rol_nombre: cuentaJSON.rol?.tipo_cuenta, // 👈 AQUÍ ESTÁ LA CLAVE
-        local: cuentaJSON.id_local
+        local: cuentaJSON.id_local,
+        local_nombre: cuentaJSON.Local?.nombre_local
       }
     });
 

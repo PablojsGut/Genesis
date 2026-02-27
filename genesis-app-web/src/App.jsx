@@ -38,10 +38,7 @@ function AppContent() {
   return (
     <>
       {!hideNavbar && (
-        <Navbar
-          brand="Genesis"
-          brandImage="/img/Genesis.png"
-        />
+        <Navbar />
       )}
 
       <div className="container mt-5">

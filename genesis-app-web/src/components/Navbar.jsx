@@ -2,11 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import navbarData from "../assets/navbar.json";
 
-const Navbar = ({
-  brand = "Navbar",
-  brandImage = null,
-  menu = navbarData,
-}) => {
+const Navbar = ({ menu = navbarData }) => {
 
   const navigate = useNavigate();
 
@@ -14,7 +10,7 @@ const Navbar = ({
   let user = null;
 
   try {
-    const storedUser = localStorage.getItem("user");
+    const storedUser = localStorage.getItem("usuario");
     user = storedUser && storedUser !== "undefined"
       ? JSON.parse(storedUser)
       : null;
@@ -22,9 +18,16 @@ const Navbar = ({
     user = null;
   }
 
+  // 🔥 Filtrar menú según rol
+  let filteredMenu = menu;
+
+  if (user && user.rol_id !== 1) {
+    filteredMenu = menu.filter(item => item.label !== "Administración");
+  }
+
   const handleLogout = () => {
     localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    localStorage.removeItem("usuario");
     navigate("/login");
   };
 
@@ -33,21 +36,11 @@ const Navbar = ({
       <div className="container-fluid">
 
         {/* BRAND */}
-        {(brand || brandImage) && (
-          <a className="navbar-brand d-flex align-items-center" href="/">
-            {brandImage ? (
-              <img
-                src={brandImage}
-                alt={brand}
-                height="36"
-                style={{ objectFit: "contain" }}
-                className="me-2"
-              />
-            ) : (
-              brand
-            )}
-          </a>
-        )}
+        <a className="navbar-brand fw-bold" href="/">
+          {user && user.local_nombre
+            ? `Genesis: ${user.local_nombre}`
+            : "Genesis"}
+        </a>
 
         <button
           className="navbar-toggler"
@@ -62,7 +55,7 @@ const Navbar = ({
           
           {/* MENU IZQUIERDA */}
           <ul className="navbar-nav me-auto">
-            {menu.map((item, idx) =>
+            {filteredMenu.map((item, idx) =>
               item.dropdown ? (
                 <li className="nav-item dropdown" key={idx}>
                   <a
