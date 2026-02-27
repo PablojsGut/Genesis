@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { postLogin } from "../utils/apis/api-app/post";
 
 function Login() {
   const navigate = useNavigate();
@@ -21,12 +22,10 @@ function Login() {
   const validate = () => {
     let newErrors = {};
 
-    // Validar email
     if (!form.email.trim()) {
       newErrors.email = "Debe ingresar un correo";
     }
 
-    // Validar password
     if (!form.password) {
       newErrors.password = "Debe ingresar contraseña";
     } else if (form.password.length < 8 || form.password.length > 15) {
@@ -37,17 +36,30 @@ function Login() {
     return newErrors;
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
     const validationErrors = validate();
     setErrors(validationErrors);
 
     if (Object.keys(validationErrors).length === 0) {
-      console.log("Login correcto:", form);
+      try {
+        const response = await postLogin(form.email, form.password);
 
-      // 👉 Redirige al home (puedes cambiar ruta)
-      navigate("/");
+        console.log("TIPO:", typeof response);
+        console.log("RESPUESTA:", response);
+
+        // ✅ Guardar token y usuario
+        localStorage.setItem("token", response.token);
+        localStorage.setItem("user", JSON.stringify(response.usuario));
+
+        navigate("/");
+
+      } catch (error) {
+        setErrors({
+          general: "Correo o contraseña incorrectos"
+        });
+      }
     }
   };
 
@@ -55,12 +67,16 @@ function Login() {
     <div className="row justify-content-center">
       <div className="col-md-5">
         <div className="card shadow">
+          {errors.general && (
+            <div className="alert alert-danger">
+              {errors.general}
+            </div>
+          )}
           <div className="card-body">
             <h3 className="text-center mb-4">Iniciar Sesión</h3>
 
             <form onSubmit={handleSubmit}>
               
-              {/* EMAIL */}
               <div className="mb-3">
                 <label className="form-label">Correo</label>
                 <input
@@ -77,7 +93,6 @@ function Login() {
                 )}
               </div>
 
-              {/* PASSWORD */}
               <div className="mb-3">
                 <label className="form-label">Contraseña</label>
                 <input
@@ -97,8 +112,8 @@ function Login() {
               <button className="btn btn-primary w-100">
                 Entrar
               </button>
-            </form>
 
+            </form>
           </div>
         </div>
       </div>

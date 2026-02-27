@@ -1,8 +1,8 @@
-import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import { useLocation } from 'react-router-dom';
-import Login from './pages/Login';
+import React, { useEffect } from 'react';
+import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { isTokenExpired } from "./utils/auth/isTokenExpired";
 
+import Login from './pages/Login';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import SeleccionarSucursal from './pages/SeleccionarSucursal';
@@ -10,12 +10,29 @@ import Empleados from './pages/Empleados';
 import FormularioEmpleado from './pages/FormularioEmpleado';
 import CalendarioMes from './pages/CalendarioMes';
 import TurnosDia from './pages/TurnosDia';
+import ProtectedRoute from "./components/ProtectedRoute";
+
 import "leaflet/dist/leaflet.css";
 
 function AppContent() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const token = localStorage.getItem("token");
+
+      if (token && isTokenExpired(token)) {
+        localStorage.removeItem("token");
+        localStorage.removeItem("user");
+        navigate("/login");
+      }
+    }, 30000); // revisa cada 30s
+
+    return () => clearInterval(interval);
+  }, [navigate]);
+  
   const location = useLocation();
 
-  // rutas donde NO mostrar navbar
   const hideNavbar = location.pathname === "/login";
 
   return (
@@ -29,21 +46,74 @@ function AppContent() {
 
       <div className="container mt-5">
         <Routes>
+
+          {/* Pública */}
           <Route path="/login" element={<Login />} />
 
-          <Route path="/" element={<Home />} />
+          {/* Privadas */}
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute>
+                <Home />
+              </ProtectedRoute>
+            }
+          />
 
-          {/* Crear horarios */}
-          <Route path="/crear+horarios" element={<SeleccionarSucursal modo="crear" />} />
-          <Route path="/crear+horarios/:sucursal" element={<CalendarioMes modo="crear" />} />
-          <Route path="/crear+horarios/:sucursal/turnos/:fecha" element={<TurnosDia />} />
+          <Route
+            path="/crear+horarios"
+            element={
+              <ProtectedRoute>
+                <SeleccionarSucursal modo="crear" />
+              </ProtectedRoute>
+            }
+          />
 
-          {/* Horas libro */}
-          <Route path="/horas+libro" element={<SeleccionarSucursal modo="libro" />} />
+          <Route
+            path="/crear+horarios/:sucursal"
+            element={
+              <ProtectedRoute>
+                <CalendarioMes modo="crear" />
+              </ProtectedRoute>
+            }
+          />
 
-          {/* Empleados */}
-          <Route path="/empleados" element={<Empleados />} />
-          <Route path="/formulario_empleado" element={<FormularioEmpleado />} />
+          <Route
+            path="/crear+horarios/:sucursal/turnos/:fecha"
+            element={
+              <ProtectedRoute>
+                <TurnosDia />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/horas+libro"
+            element={
+              <ProtectedRoute>
+                <SeleccionarSucursal modo="libro" />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/empleados"
+            element={
+              <ProtectedRoute>
+                <Empleados />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/formulario_empleado"
+            element={
+              <ProtectedRoute>
+                <FormularioEmpleado />
+              </ProtectedRoute>
+            }
+          />
+
         </Routes>
       </div>
     </>

@@ -1,32 +1,23 @@
-// controllers/cuenta.controller.js
 import CuentaService from "../services/cuenta.service.js";
 import jwt from "jsonwebtoken";
 
 const service = new CuentaService();
 
-// ==========================
-// 🔐 CREAR CUENTA
-// ==========================
 export const crearCuenta = async (req, res) => {
   try {
     const nuevaCuenta = await service.crearCuenta(req.body);
-
-    // ⚠ Nunca devolver password
     const { psw, ...cuentaSegura } = nuevaCuenta.toJSON();
-
     res.status(201).json(cuentaSegura);
   } catch (error) {
     res.status(400).json({
-      error: "No se pudo crear la cuenta"
+      error: error.message
     });
   }
 };
 
-// ==========================
-// 🔐 LOGIN
-// ==========================
 export const login = async (req, res) => {
   try {
+
     const { mail, password } = req.body;
 
     if (!mail || !password) {
@@ -36,12 +27,16 @@ export const login = async (req, res) => {
     }
 
     const cuenta = await service.login(mail, password);
+    const cuentaJSON = cuenta.toJSON();
 
-    // 🎟 Generar JWT
+    if (!process.env.JWT_SECRET) {
+      throw new Error("JWT_SECRET no definido");
+    }
+
     const token = jwt.sign(
       {
-        id: cuenta.id_cuenta,
-        rol: cuenta.id_tipo_cuenta
+        id: cuentaJSON.id_cuenta,
+        rol: cuentaJSON.id_tipo_cuenta
       },
       process.env.JWT_SECRET,
       {
@@ -49,20 +44,22 @@ export const login = async (req, res) => {
       }
     );
 
-    res.json({
+    return res.status(200).json({
       token,
       usuario: {
-        id: cuenta.id_cuenta,
-        nombre: cuenta.nombre,
-        apellido: cuenta.apellido,
-        rol: cuenta.id_tipo_cuenta,
-        local: cuenta.id_local
+        id: cuentaJSON.id_cuenta,
+        nombre: cuentaJSON.nombre,
+        apellido: cuentaJSON.apellido,
+        rol_id: cuentaJSON.id_tipo_cuenta,
+        rol_nombre: cuentaJSON.rol?.tipo_cuenta, // 👈 AQUÍ ESTÁ LA CLAVE
+        local: cuentaJSON.id_local
       }
     });
 
   } catch (error) {
-    res.status(401).json({
-      error: "Credenciales inválidas"
+    console.error("ERROR LOGIN:", error.message);
+    return res.status(401).json({
+      error: error.message
     });
   }
 };

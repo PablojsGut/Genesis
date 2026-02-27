@@ -1,25 +1,23 @@
-//services/cuenta.service.js
 import Cuenta from "../models/Cuenta.js";
+import TipoCuenta from "../models/TipoCuenta.js";
 import argon2 from "argon2";
 
 const MAX_INTENTOS = 5;
 
-// 🔐 puedes guardar esto en .env
-const PEPPER = process.env.PEPPER;
-
 export default class CuentaService {
 
-  // ==========================
-  // 🔐 CREAR CUENTA
-  // ==========================
+  getPepper() {
+    return process.env.PEPPER;
+  }
+
   async crearCuenta(data) {
 
     const existe = await Cuenta.findOne({ where: { mail: data.mail } });
     if (existe) throw new Error("No se pudo crear la cuenta");
 
-    const hash = await argon2.hash(data.psw + PEPPER, {
+    const hash = await argon2.hash(data.psw + this.getPepper(), {
       type: argon2.argon2id,
-      memoryCost: 2 ** 16,  // 64MB
+      memoryCost: 2 ** 16,
       timeCost: 3,
       parallelism: 1,
       hashLength: 32
@@ -34,42 +32,38 @@ export default class CuentaService {
     });
   }
 
-  // ==========================
-  // 🔐 LOGIN SEGURO
-  // ==========================
   async login(mail, password) {
 
-    const cuenta = await Cuenta.findOne({ where: { mail } });
+    const cuenta = await Cuenta.findOne({
+      where: { mail },
+      include: [
+  {
+    model: TipoCuenta,
+    as: "rol",
+    attributes: ["tipo_cuenta"]
+  }
+]
+    });
 
-    // 🔒 Mensaje genérico anti-enumeración
-    const errorGenerico = new Error("Credenciales inválidas");
-
-    if (!cuenta) throw errorGenerico;
-
-    if (!cuenta.activada || cuenta.bloqueada)
-      throw new Error("Cuenta desactivada o bloqueada");
+    if (!cuenta) {
+      throw new Error("Credenciales inválidas");
+    }
 
     const valido = await argon2.verify(
       cuenta.psw,
-      password + PEPPER
+      password + this.getPepper()
     );
 
     if (!valido) {
       await this.incrementarIntentos(cuenta);
-      throw errorGenerico;
+      throw new Error("Credenciales inválidas");
     }
 
-    // ✅ Login correcto
-    await cuenta.update({
-      intentos_fallidos: 0
-    });
+    await cuenta.update({ intentos_fallidos: 0 });
 
     return cuenta;
   }
 
-  // ==========================
-  // 🚨 CONTROL INTENTOS
-  // ==========================
   async incrementarIntentos(cuenta) {
 
     const nuevosIntentos = cuenta.intentos_fallidos + 1;
@@ -86,5 +80,4 @@ export default class CuentaService {
       });
     }
   }
-
 }

@@ -1,5 +1,6 @@
 // src/utils/apis/api-app/post.js
 import { decryptPayload } from '../../decrypt.js';
+import { getAuthHeaders } from "../../auth/authHeaders";
 
 const URL = import.meta.env.VITE_API_APP;
 const KEY = import.meta.env.VITE_API_APP_KEY;

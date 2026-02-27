@@ -25,7 +25,8 @@ Cuenta.init(
 Cuenta.belongsTo(Local, { foreignKey: "id_local" });
 Local.hasMany(Cuenta, { foreignKey: "id_local" });
 
-Cuenta.belongsTo(TipoCuenta, { foreignKey: "id_tipo_cuenta" });
+Cuenta.belongsTo(TipoCuenta, { foreignKey: "id_tipo_cuenta",
+  as: "rol" });
 TipoCuenta.hasMany(Cuenta, { foreignKey: "id_tipo_cuenta" });
 
 export default Cuenta;
