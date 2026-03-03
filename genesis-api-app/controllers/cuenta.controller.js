@@ -36,7 +36,8 @@ export const login = async (req, res) => {
     const token = jwt.sign(
       {
         id: cuentaJSON.id_cuenta,
-        rol: cuentaJSON.id_tipo_cuenta
+        rol: cuentaJSON.id_tipo_cuenta,
+        local: cuentaJSON.id_local 
       },
       process.env.JWT_SECRET,
       {

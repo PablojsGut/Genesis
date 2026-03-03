@@ -18,12 +18,19 @@ import sucursalRoutes from "./routes/sucursal.routes.js";
 import tipoDisponibilidadRoutes from "./routes/tipo_disponibilidad.routes.js";
 import cuentaRoutes from "./routes/cuenta.routes.js";
 
+import "./models/index.js";
+
 dotenv.config();
 const app = express();
 
 // Seguridad básica
 app.disable("x-powered-by");
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: false, // si usas frontend separado
+    crossOriginEmbedderPolicy: false
+  })
+);
 app.use(morgan("combined"));
 
 // Rate limit
@@ -73,19 +80,14 @@ app.use("/detalle-funcion", checkApiKey, detalleFuncionRoutes);
 app.use("/empleado", checkApiKey, empleadoRoutes);
 app.use("/funcion", checkApiKey, funcionRoutes);
 app.use("/historial-disponibilidad", checkApiKey, historialDisponibilidadRoutes);
-app.use("/sucursal", checkApiKey, sucursalRoutes);
-app.use("/tipo-disponibilidad", checkApiKey, tipoDisponibilidadRoutes);
+app.use(
+  "/sucursal",
+  checkApiKey,
+  authenticateToken,
+  sucursalRoutes
+);
 // Rutas públicas
 app.use("/cuenta", cuentaRoutes);
-/*
-// Rutas protegidas
-app.use("/detalle-funcion", authenticateToken, detalleFuncionRoutes);
-app.use("/empleado", authenticateToken, empleadoRoutes);
-app.use("/funcion", authenticateToken, funcionRoutes);
-app.use("/historial-disponibilidad", authenticateToken, historialDisponibilidadRoutes);
-app.use("/sucursal", authenticateToken, sucursalRoutes);
-app.use("/tipo-disponibilidad", authenticateToken, tipoDisponibilidadRoutes);
-*/
 
 app.use((err, req, res, next) => {
   console.error(err);

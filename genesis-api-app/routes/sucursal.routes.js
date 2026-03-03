@@ -1,18 +1,15 @@
 import express from "express";
 import {
-  getAllSucursales,
-  getSucursalById,
-  createSucursal,
-  updateSucursal,
-  deleteSucursal
+  getSucursalesByCuenta
 } from "../controllers/sucursal.controller.js";
+import { authorizeRoles } from "../middleware/roles.js";
 
 const router = express.Router();
 
-router.get("/", getAllSucursales);
-//router.get("/:id", getSucursalById);
-//router.post("/", createSucursal);
-//router.put("/:id", updateSucursal);
-//router.delete("/:id", deleteSucursal);
+router.get(
+  "/",
+  authorizeRoles(1, 2),
+  getSucursalesByCuenta
+);
 
 export default router;

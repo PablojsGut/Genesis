@@ -4,17 +4,20 @@ import Sucursal from "../models/Sucursal.js";
 import Color from "../models/Color.js";
 import Direccion from "../models/Direccion.js";
 import Empleado from "../models/Empleado.js";
+import Cuenta from "../models/Cuenta.js";
 
 export default class SucursalService {
   constructor() {}
 
-  async getAll() {
+  async getSucursalesByCuenta(id_cuenta) {
     return await Sucursal.findAll({
+
       attributes: {
         include: [
           [fn("COUNT", col("Empleados.id_empleado")), "empleados_count"]
         ]
       },
+
       include: [
         {
           model: Color,
@@ -26,9 +29,16 @@ export default class SucursalService {
         },
         {
           model: Empleado,
-          attributes: [], // 🔹 no traer empleados, solo contar
+          attributes: [],
+        },
+        {
+          model: Cuenta,
+          attributes: [],
+          where: { id_cuenta }, // 🔥 FILTRO REAL
+          through: { attributes: [] } // no traer tabla intermedia
         }
       ],
+
       group: [
         "Sucursal.id_sucursal",
         "Color.id_color",
@@ -36,26 +46,4 @@ export default class SucursalService {
       ]
     });
   }
-
-  async getById(id) {
-    const sucursal = await Sucursal.findByPk(id);
-    if (!sucursal) throw new Error("Sucursal no encontrado");
-    return sucursal;
-  }
-
-  async create(data) {
-    return await Sucursal.create(data);
-  }
-
-  async update(id, data) {
-    const sucursal = await this.getById(id);
-    return await sucursal.update(data);
-  }
-
-  async delete(id) {
-    const sucursal = await this.getById(id);
-    return await sucursal.destroy();
-  }
-
-
 }

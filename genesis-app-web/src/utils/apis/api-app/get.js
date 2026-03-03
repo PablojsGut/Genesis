@@ -14,15 +14,33 @@ const parseEncryptedJson = async (response) => {
 
 export const getListaSucursales = async () => {
   try {
+    const token = localStorage.getItem("token");
+
+    if (!token) {
+      throw new Error("No hay token disponible");
+    }
+
     const response = await fetch(`${URL}/sucursal`, {
-      headers: { 'x-api-key': KEY },
+      headers: {
+        'x-api-key': KEY,
+        'Authorization': `Bearer ${token}`,
+        'Content-Type': 'application/json'
+      },
     });
-    
-    if (!response.ok) throw new Error("Error al obtener sucursales");
+
+    if (!response.ok) {
+      if (response.status === 401) {
+        throw new Error("No autenticado");
+      }
+      if (response.status === 403) {
+        throw new Error("No autorizado");
+      }
+      throw new Error("Error al obtener sucursales");
+    }
 
     const data = await response.json();
-
     return data;
+
   } catch (error) {
     console.error("❌ Error en getListaSucursales:", error);
     return [];
