@@ -1,6 +1,6 @@
 // src/pages/Empleados.jsx
 import React, { useEffect, useState, useCallback } from "react";
-import { getListaSucursales, getDetalleEmpleados } from "../utils/apis/api-app/get";
+import { getSucursalesByCuenta, getDetalleEmpleados } from "../utils/apis/api-app/get";
 import AccordionEmpleado from "../components/empleados/AccordionEmpleado";
 
 function Empleados() {
@@ -15,7 +15,7 @@ function Empleados() {
   // 🔹 Cargar sucursales al iniciar
   useEffect(() => {
     const cargarSucursales = async () => {
-      const lista = await getListaSucursales();
+      const lista = await getSucursalesByCuenta();
       setSucursales(lista);
 
       if (lista.length > 0) {

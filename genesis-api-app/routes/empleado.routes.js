@@ -1,10 +1,5 @@
 import express from "express";
 import {
-  getAllEmpleados,
-  getEmpleadoById,
-  createEmpleado,
-  updateEmpleado,
-  deleteEmpleado,
   getDetalleEmpleadosSucursal,
   updateDatosCard,
   updateDireccionCard,
@@ -13,6 +8,7 @@ import {
   createEmpleadoCompleto,
   getCumpleaniosMes
 } from "../controllers/empleado.controller.js";
+import { authorizeRoles } from "../middleware/roles.js";
 
 const router = express.Router();
 
@@ -21,12 +17,12 @@ const router = express.Router();
 //router.post("/", createEmpleado);
 //router.put("/:id", updateEmpleado);
 //router.delete("/:id", deleteEmpleado);
-router.get("/detalle/:id", getDetalleEmpleadosSucursal);
-router.put("/datos_card/:id", updateDatosCard);
-router.put("/direccion_card/:id", updateDireccionCard);
-router.put("/cotizacion/:id", updateCotizacion);
-router.put("/sucursal/:id", updateSucursal);
-router.post("/", createEmpleadoCompleto);
-router.get('/cumpleanios/:mes', getCumpleaniosMes);
+router.get("/detalle/:id", authorizeRoles(1, 2), getDetalleEmpleadosSucursal);
+router.put("/datos_card/:id", authorizeRoles(1, 2), updateDatosCard);
+router.put("/direccion_card/:id", authorizeRoles(1, 2), updateDireccionCard);
+router.put("/cotizacion/:id", authorizeRoles(1, 2), updateCotizacion);
+router.put("/sucursal/:id", authorizeRoles(1, 2), updateSucursal);
+router.post("/", authorizeRoles(1, 2), createEmpleadoCompleto);
+router.get('/cumpleanios/:mes', authorizeRoles(1, 2), getCumpleaniosMes);
 
 export default router;

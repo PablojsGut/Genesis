@@ -1,18 +1,11 @@
 import express from "express";
 import {
-  getAllFunciones,
-  getFuncionById,
-  createFuncion,
-  updateFuncion,
-  deleteFuncion
+  getAllFunciones
 } from "../controllers/funcion.controller.js";
+import { authorizeRoles } from "../middleware/roles.js";
 
 const router = express.Router();
 
-router.get("/", getAllFunciones);
-//router.get("/:id", getFuncionById);
-//router.post("/", createFuncion);
-//router.put("/:id", updateFuncion);
-//router.delete("/:id", deleteFuncion);
+router.get("/", authorizeRoles(1, 2), getAllFunciones);
 
 export default router;

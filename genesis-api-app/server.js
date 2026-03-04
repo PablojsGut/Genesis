@@ -77,15 +77,10 @@ sequelize.authenticate()
 // Ejemplo proteger rutas
 
 app.use("/detalle-funcion", checkApiKey, detalleFuncionRoutes);
-app.use("/empleado", checkApiKey, empleadoRoutes);
-app.use("/funcion", checkApiKey, funcionRoutes);
+app.use("/empleado", checkApiKey, authenticateToken, empleadoRoutes);
+app.use("/funcion", checkApiKey, authenticateToken, funcionRoutes);
 app.use("/historial-disponibilidad", checkApiKey, historialDisponibilidadRoutes);
-app.use(
-  "/sucursal",
-  checkApiKey,
-  authenticateToken,
-  sucursalRoutes
-);
+app.use("/sucursal", checkApiKey, authenticateToken, sucursalRoutes);
 // Rutas públicas
 app.use("/cuenta", cuentaRoutes);
 

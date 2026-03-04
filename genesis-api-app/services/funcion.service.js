@@ -1,29 +1,18 @@
 import Funcion from "../models/Funcion.js";
+import Color from "../models/Color.js";
 
 export default class FuncionService {
   constructor() {}
 
-  async getAll() {
-    return await Funcion.findAll();
-  }
-
-  async getById(id) {
-    const funcion = await Funcion.findByPk(id);
-    if (!funcion) throw new Error("Funcion no encontrado");
-    return funcion;
-  }
-
-  async create(data) {
-    return await Funcion.create(data);
-  }
-
-  async update(id, data) {
-    const funcion = await this.getById(id);
-    return await funcion.update(data);
-  }
-
-  async delete(id) {
-    const funcion = await this.getById(id);
-    return await funcion.destroy();
+  async getByLocal(id_local) {
+    return await Funcion.findAll({
+      where: { id_local }, // 🔥 filtro real por local
+      include: [
+        {
+          model: Color,
+          attributes: ["nombre", "codigo_css"]
+        }
+      ]
+    });
   }
 }

@@ -1,82 +1,54 @@
 // src/utils/apis/api-app/get.js
-import { decryptPayload } from '../../decrypt.js';
+import { URL, KEY , getAuthHeaders, handleResponse } from './helper.js';
 
-const URL = import.meta.env.VITE_API_APP;
-const KEY = import.meta.env.VITE_API_APP_KEY;
-const ENCRYPTION_KEY = import.meta.env.VITE_ENCRYPTION_KEY;
-
-const parseEncryptedJson = async (response) => {
-  const { encryptedData } = await response.json();
-  const decrypted = decryptPayload(encryptedData, ENCRYPTION_KEY);
-  if (!decrypted) throw new Error("No se pudo desencriptar la respuesta");
-  return decrypted;
-};
-
-export const getListaSucursales = async () => {
+/* ===============================
+   GET LISTA SUCURSALES
+================================ */
+export const getSucursalesByCuenta = async () => {
   try {
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-      throw new Error("No hay token disponible");
-    }
-
     const response = await fetch(`${URL}/sucursal`, {
-      headers: {
-        'x-api-key': KEY,
-        'Authorization': `Bearer ${token}`,
-        'Content-Type': 'application/json'
-      },
+      headers: getAuthHeaders()
     });
 
-    if (!response.ok) {
-      if (response.status === 401) {
-        throw new Error("No autenticado");
-      }
-      if (response.status === 403) {
-        throw new Error("No autorizado");
-      }
-      throw new Error("Error al obtener sucursales");
-    }
-
-    const data = await response.json();
-    return data;
+    return await handleResponse(response, "Error al obtener sucursales");
 
   } catch (error) {
-    console.error("❌ Error en getListaSucursales:", error);
+    console.error("❌ Error en getSucursalesByCuenta:", error);
     return [];
   }
 };
 
+
+/* ===============================
+   GET DETALLE EMPLEADOS
+================================ */
 export const getDetalleEmpleados = async (id_sucursal) => {
   try {
     const response = await fetch(`${URL}/empleado/detalle/${id_sucursal}`, {
-      headers: { 'x-api-key': KEY },
+      headers: getAuthHeaders()
     });
 
-    if (!response.ok) throw new Error("Error al obtener empleados");
+    return await handleResponse(response, "Error al obtener empleados");
 
-    const data = await response.json();
-
-    return data;
   } catch (error) {
-    console.error("Error en getEmpleados:", error);
+    console.error("❌ Error en getDetalleEmpleados:", error);
     return [];
   }
 };
 
+/* ===============================
+   GET FUNCIONES
+================================ */
 export const getFunciones = async () => {
   try {
     const response = await fetch(`${URL}/funcion/`, {
-      headers: { 'x-api-key': KEY },
+      headers: getAuthHeaders()
     });
 
-    if (!response.ok) throw new Error("Error al obtener funciones");
+    return await handleResponse(response, "Error al obtener funciones");
 
-    const data = await response.json();
-
-    return data;
   } catch (error) {
-    console.error("Error en getFunciones:", error);
+    console.error("❌ Error en getFunciones:", error);
     return [];
   }
 };
@@ -132,6 +104,25 @@ export const getCumpleaniosMes = async (mes) => {
     return data;
   } catch (error) {
     console.error("Error en getCumpleaniosMes:", error);
+    return [];
+  }
+};
+
+
+
+
+
+
+export const getListaSucursales = async () => {
+  try {
+    const response = await fetch(`${URL}/sucursal`, {
+      headers: getAuthHeaders()
+    });
+
+    return await handleResponse(response, "Error al obtener sucursales");
+
+  } catch (error) {
+    console.error("❌ Error en getListaSucursales:", error);
     return [];
   }
 };
