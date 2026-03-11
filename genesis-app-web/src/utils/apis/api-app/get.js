@@ -56,54 +56,44 @@ export const getFunciones = async () => {
 export const getDisponibilidades = async () => {
   try {
     const response = await fetch(`${URL}/tipo-disponibilidad/`, {
-      headers: { 'x-api-key': KEY },
+      headers: getAuthHeaders()
     });
 
-    if (!response.ok) throw new Error("Error al obtener tipo de disponibilidades");
+    return await handleResponse(response, "Error al obtener tipo de disponibilidades");
 
-    const data = await response.json();
-
-    return data;
   } catch (error) {
-    console.error("Error en getDisponibilidades:", error);
+    console.error("❌ Error en getDisponibilidades:", error);
     return [];
   }
 };
 
 export const getDisponibilidadEmpleadoPorFecha = async (id_empleado, fecha) => {
   try {
-    // fecha debe venir como "YYYY-MM-DD"
     const response = await fetch(
       `${URL}/historial-disponibilidad/disponibilidad/${id_empleado}/${fecha}`,
       {
-        headers: { "x-api-key": KEY },
+        headers: getAuthHeaders()
       }
     );
 
-    if (!response.ok)
-      throw new Error("Error al obtener disponibilidad del empleado para la fecha indicada");
-
-    return await response.json();
+    return await handleResponse(response, "Error al obtener disponibilidad del empleado para la fecha indicada");
 
   } catch (error) {
-    console.error("Error en getDisponibilidadEmpleadoPorFecha:", error);
-    return null; // mejor que [] porque aquí esperas un objeto, no una lista
+    console.error("❌ Error en getDisponibilidadEmpleadoPorFecha:", error);
+    return null;
   }
 };
 
 export const getCumpleaniosMes = async (mes) => {
   try {
     const response = await fetch(`${URL}/empleado/cumpleanios/${mes}`, {
-      headers: { 'x-api-key': KEY },
+      headers: getAuthHeaders()
     });
 
-    if (!response.ok) throw new Error("Error al obtener cumpleaños");
+    return await handleResponse(response, "Error al obtener cumpleaños");
 
-    const data = await response.json();
-
-    return data;
   } catch (error) {
-    console.error("Error en getCumpleaniosMes:", error);
+    console.error("❌ Error en getCumpleaniosMes:", error);
     return [];
   }
 };

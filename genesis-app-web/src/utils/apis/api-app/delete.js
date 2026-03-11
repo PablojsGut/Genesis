@@ -1,16 +1,5 @@
 // src/utils/apis/api-app/delete.js
-import { decryptPayload } from '../../decrypt.js';
-
-const URL = import.meta.env.VITE_API_APP;
-const KEY = import.meta.env.VITE_API_APP_KEY;
-const ENCRYPTION_KEY = import.meta.env.VITE_ENCRYPTION_KEY;
-
-const parseEncryptedJson = async (response) => {
-  const { encryptedData } = await response.json();
-  const decrypted = decryptPayload(encryptedData, ENCRYPTION_KEY);
-  if (!decrypted) throw new Error("No se pudo desencriptar la respuesta");
-  return decrypted;
-};
+import { URL, getAuthHeaders, handleResponse } from './helper.js';
 
 export const deleteHistorialDisponibilidad = async (
   id_empleado,
@@ -20,10 +9,7 @@ export const deleteHistorialDisponibilidad = async (
   try {
     const response = await fetch(`${URL}/historial-disponibilidad`, {
       method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": KEY,
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify({
         id_empleado,
         id_tipo_disponibilidad,
@@ -31,14 +17,10 @@ export const deleteHistorialDisponibilidad = async (
       }),
     });
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || "Error al eliminar disponibilidad");
-    }
+    return await handleResponse(response, "Error al eliminar disponibilidad");
 
-    return await response.json();
   } catch (error) {
-    console.error("Error en deleteHistorialDisponibilidad:", error);
+    console.error("❌ Error en deleteHistorialDisponibilidad:", error);
     throw error;
   }
 };

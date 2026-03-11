@@ -7,14 +7,15 @@ import {
   deleteHistorialDisponibilidad,
   getDisponibilidadEmpleadoPorFecha
 } from "../controllers/historial_disponibilidad.controller.js";
+import { authorizeRoles } from "../middleware/roles.js";
 
 const router = express.Router();
 
 //router.get("/", getAllHistorialDisponibilidades);
 //router.get("/:id", getHistorialDisponibilidadById);
-router.post("/", createHistorialDisponibilidad);
+router.post("/", authorizeRoles(1, 2), createHistorialDisponibilidad);
 //router.put("/:id", updateHistorialDisponibilidad);
-router.delete("/", deleteHistorialDisponibilidad);
-router.get("/disponibilidad/:id/:fecha", getDisponibilidadEmpleadoPorFecha);
+router.delete("/", authorizeRoles(1, 2), deleteHistorialDisponibilidad);
+router.get("/disponibilidad/:id/:fecha", authorizeRoles(1, 2), getDisponibilidadEmpleadoPorFecha);
 
 export default router;

@@ -6,10 +6,11 @@ import {
   updateTipoDisponibilidad,
   deleteTipoDisponibilidad
 } from "../controllers/tipo_disponibilidad.controller.js";
+import { authorizeRoles } from "../middleware/roles.js";
 
 const router = express.Router();
 
-router.get("/", getAllTiposDisponibilidades);
+router.get("/", authorizeRoles(1, 2), getAllTiposDisponibilidades);
 //router.get("/:id", getTipoDisponibilidadById);
 //router.post("/", createTipoDisponibilidad);
 //router.put("/:id", updateTipoDisponibilidad);

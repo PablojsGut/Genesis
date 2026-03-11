@@ -1,40 +1,24 @@
 // src/utils/apis/api-app/post.js
-import { decryptPayload } from '../../decrypt.js';
-import { getAuthHeaders } from "../../auth/authHeaders";
+import { URL, KEY , getAuthHeaders, handleResponse } from './helper.js';
 
-const URL = import.meta.env.VITE_API_APP;
-const KEY = import.meta.env.VITE_API_APP_KEY;
-const ENCRYPTION_KEY = import.meta.env.VITE_ENCRYPTION_KEY;
-
-const parseEncryptedJson = async (response) => {
-  const { encryptedData } = await response.json();
-  const decrypted = decryptPayload(encryptedData, ENCRYPTION_KEY);
-  if (!decrypted) throw new Error("No se pudo desencriptar la respuesta");
-  return decrypted;
-};
-
+/* ===============================
+   POST SYNC FUNCIONES EMPLEADO
+================================ */
 export const postFuncionesEmpleado = async (id_empleado, funciones) => {
   try {
     const response = await fetch(`${URL}/detalle-funcion/sync`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": KEY
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify({
         id_empleado,
         funciones
       })
     });
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || "Error al sincronizar funciones");
-    }
+    return await handleResponse(response, "Error al sincronizar funciones");
 
-    return await response.json();
   } catch (error) {
-    console.error("Error en postFuncionesEmpleado:", error);
+    console.error("❌ Error en postFuncionesEmpleado:", error);
     throw error;
   }
 };
@@ -51,28 +35,19 @@ export const postHistorialDisponibilidad = async (
       id_tipo_disponibilidad
     };
 
-    // Solo agregar fechas si existen
     if (fecha_inicio) body.fecha_inicio = fecha_inicio;
     if (fecha_termino) body.fecha_termino = fecha_termino;
 
     const response = await fetch(`${URL}/historial-disponibilidad/`, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-api-key": KEY
-      },
+      headers: getAuthHeaders(),
       body: JSON.stringify(body)
     });
 
-    if (!response.ok) {
-      const error = await response.json();
-      throw new Error(error.error || "Error al registrar disponibilidad");
-    }
-
-    return await response.json();
+    return await handleResponse(response, "Error al registrar disponibilidad");
 
   } catch (error) {
-    console.error("Error en postHistorialDisponibilidad:", error.message);
+    console.error("❌ Error en postHistorialDisponibilidad:", error.message);
     throw error;
   }
 };
