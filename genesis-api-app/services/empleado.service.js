@@ -293,4 +293,32 @@ export default class EmpleadoService {
     return resultado;
   }
 
+  async getEmpleadoFiltroTurno({ id_sucursal, id_funcion } = {}) {
+
+    const whereEmpleado = {};
+    if (id_sucursal) whereEmpleado.id_sucursal = id_sucursal;
+
+    const include = [];
+
+    if (id_funcion) {
+      include.push({
+        model: DetalleFuncion,
+        required: true,           // INNER JOIN — solo empleados que tengan esa función
+        where: { id_funcion },
+        attributes: []
+      });
+    }
+
+    const empleados = await Empleado.findAll({
+      attributes: ["id_empleado", "nombre", "ap_paterno"],
+      where: whereEmpleado,
+      include,
+      order: [["nombre", "ASC"]]
+    });
+
+    return empleados.map(e => ({
+      id_empleado: e.id_empleado,
+      nombre: `${e.nombre} ${e.ap_paterno}`
+    }));
+  }
 }

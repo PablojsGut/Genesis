@@ -1,11 +1,25 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
+import { getTipoTurno } from "../utils/apis/api-app/get";
+import TarjetaTurno from "../components/crear_horarios/TarjetaTurno";
 
 function TurnosDia() {
-
-  const { fecha, sucursal } = useParams();   // ⭐ AQUÍ
+  const [turnosPorTipo, setTurnosPorTipo] = useState({});
+  const { fecha, sucursal } = useParams();
   const location = useLocation();
   const dia = location.state?.dia;
+  const idSucursal = location.state?.id_sucursal;
+
+  const [tiposTurno, setTiposTurno] = useState([]);
+
+  // 🔹 Cargar tipos de turno
+  useEffect(() => {
+    const cargar = async () => {
+      const data = await getTipoTurno();
+      setTiposTurno(data);
+    };
+    cargar();
+  }, []);
 
   if (!dia) {
     return <h3 className="text-center mt-5">No hay datos del día</h3>;
@@ -13,13 +27,7 @@ function TurnosDia() {
 
   const formatearFecha = (fechaStr) => {
     const [dd, mm, yyyy] = fechaStr.split("/");
-
-    const fecha = new Date(
-      parseInt(yyyy),
-      parseInt(mm) - 1,
-      parseInt(dd)
-    );
-
+    const fecha = new Date(parseInt(yyyy), parseInt(mm) - 1, parseInt(dd));
     return fecha.toLocaleDateString("es-ES", {
       weekday: "long",
       day: "numeric",
@@ -43,58 +51,75 @@ function TurnosDia() {
 
       {/* ===== Badges Info Día ===== */}
       {(() => {
-
         const feriado = dia.esFeriado ? dia.nombreFeriado : null;
         const cumpleanios = dia.cumpleanios?.map(c => c.nombre) || [];
 
         return (
           <div className="text-center mb-3">
-
             {feriado && (
               <span className="badge bg-warning text-dark ms-2">
                 Feriado: {feriado}
               </span>
             )}
-
             {cumpleanios.length > 0 && (
               <span className="badge bg-success ms-2">
                 Cumpleaños: {cumpleanios.join(", ")}
               </span>
             )}
-
           </div>
         );
-
       })()}
 
-      <div className="row mt-4">
+      {/* ===== Cards de Turnos ===== */}
+      <div className="d-flex flex-column gap-3 mt-4">
+        {tiposTurno.length === 0 ? (
+          <p className="text-center text-muted">No hay tipos de turno configurados.</p>
+        ) : (
+          tiposTurno.map((turno, index) => (
+            <div className="card shadow-sm" key={turno.id_tipo_turno}>
+              <div
+                className="card-header text-white"
+                style={{ backgroundColor: index % 2 === 0 ? "#0d6efd" : "#6c757d" }}
+              >
+                {turno.tipo_turno}
+              </div>
+              <div className="card-body" style={{ minHeight: 150 }}>
+                {(turnosPorTipo[turno.id_tipo_turno] || []).map((t, i) => (
+                  <TarjetaTurno
+                    key={i}
+                    idSucursal={idSucursal}
+                    turno={t}
+                    onGuardar={(data) => {
+                      setTurnosPorTipo(prev => ({
+                        ...prev,
+                        [turno.id_tipo_turno]: prev[turno.id_tipo_turno].map((x, idx) => idx === i ? data : x)
+                      }));
+                    }}
+                    onEliminar={() => {
+                      setTurnosPorTipo(prev => ({
+                        ...prev,
+                        [turno.id_tipo_turno]: prev[turno.id_tipo_turno].filter((_, idx) => idx !== i)
+                      }));
+                    }}
+                  />
+                ))}
 
-        {/* 🌅 Turno Mañana */}
-        <div className="col-md-6 mb-3">
-          <div className="card shadow-sm">
-            <div className="card-header bg-primary text-white">
-              Turno Mañana
+                {/* Botón agregar nuevo turno */}
+                <button
+                  className="btn btn-outline-primary btn-sm mt-2"
+                  onClick={() => {
+                    setTurnosPorTipo(prev => ({
+                      ...prev,
+                      [turno.id_tipo_turno]: [...(prev[turno.id_tipo_turno] || []), null]
+                    }));
+                  }}
+                >
+                  <i className="bi bi-plus-circle me-1"></i> Agregar turno
+                </button>
+              </div>
             </div>
-
-            <div className="card-body" style={{ minHeight: 200 }}>
-              {/* Aquí irán los turnos */}
-            </div>
-          </div>
-        </div>
-
-        {/* 🌇 Turno Tarde */}
-        <div className="col-md-6 mb-3">
-          <div className="card shadow-sm">
-            <div className="card-header bg-secondary text-white">
-              Turno Tarde
-            </div>
-
-            <div className="card-body" style={{ minHeight: 200 }}>
-              {/* Aquí irán los turnos */}
-            </div>
-          </div>
-        </div>
-
+          ))
+        )}
       </div>
 
     </div>

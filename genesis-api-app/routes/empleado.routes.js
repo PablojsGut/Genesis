@@ -6,7 +6,8 @@ import {
   updateCotizacion,
   updateSucursal,
   createEmpleadoCompleto,
-  getCumpleaniosMes
+  getCumpleaniosMes,
+  getEmpleadoFiltroTurno
 } from "../controllers/empleado.controller.js";
 import { authorizeRoles } from "../middleware/roles.js";
 
@@ -24,5 +25,6 @@ router.put("/cotizacion/:id", authorizeRoles(1, 2), updateCotizacion);
 router.put("/sucursal/:id", authorizeRoles(1, 2), updateSucursal);
 router.post("/", authorizeRoles(1, 2), createEmpleadoCompleto);
 router.get('/cumpleanios/:mes', authorizeRoles(1, 2), getCumpleaniosMes);
+router.get("/filtro-turno", authorizeRoles(1, 2), getEmpleadoFiltroTurno);
 
 export default router;

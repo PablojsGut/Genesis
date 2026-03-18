@@ -11,7 +11,7 @@ import mesesJson from "../assets/meses.json";
 const cacheCalendarios = {};
 
 function CalendarioMes({ modo = "crear" }) {
-
+  const [idSucursal, setIdSucursal] = useState(null);
   const { sucursal } = useParams();
   const navigate = useNavigate();
 
@@ -67,6 +67,17 @@ function CalendarioMes({ modo = "crear" }) {
 
   }, [anio, mes]);
 
+  useEffect(() => {
+    const cargarIdSucursal = async () => {
+      const lista = await getSucursalesByCuenta(); // ya tienes este import
+      const encontrada = lista.find(
+        s => s.nombre === decodeURIComponent(sucursal)
+      );
+      if (encontrada) setIdSucursal(encontrada.id_sucursal);
+    };
+    cargarIdSucursal();
+  }, [sucursal]);
+
 
   // ============================
   // Cambiar Mes (RESTRINGIDO)
@@ -92,7 +103,7 @@ function CalendarioMes({ modo = "crear" }) {
 
     navigate(
       `/crear+horarios/${sucursal}/turnos/${fechaURL}`,
-      { state: { dia } }
+      { state: { dia, id_sucursal: idSucursal } }
     );
   };
 

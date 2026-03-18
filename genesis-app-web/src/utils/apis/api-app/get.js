@@ -111,3 +111,37 @@ export const getListaSucursales = async () => {
     return [];
   }
 };
+
+export const getTipoTurno = async () => {
+  try {
+    const response = await fetch(`${URL}/tipo-turno/`, {
+      headers: getAuthHeaders()
+    });
+
+    return await handleResponse(response, "Error al obtener tipos turno");
+
+  } catch (error) {
+    console.error("❌ Error en getTipoTurno:", error);
+    return [];
+  }
+};
+
+export const getEmpleadoFiltroTurno = async ({ id_sucursal, id_funcion } = {}) => {
+  try {
+    const params = new URLSearchParams();
+    if (id_sucursal) params.append("id_sucursal", id_sucursal);
+    if (id_funcion)  params.append("id_funcion",  id_funcion);
+
+    const query = params.toString() ? `?${params.toString()}` : "";
+
+    const response = await fetch(`${URL}/empleado/filtro-turno${query}`, {
+      headers: getAuthHeaders()
+    });
+
+    return await handleResponse(response, "Error al obtener empleados para el turno");
+
+  } catch (error) {
+    console.error("❌ Error en getEmpleadoFiltroTurno:", error);
+    return [];
+  }
+};

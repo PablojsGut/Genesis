@@ -162,3 +162,16 @@ export const getCumpleaniosMes = async (req,res)=>{
     res.status(400).json({ error: err.message });
   }
 };
+
+export const getEmpleadoFiltroTurno = async (req, res) => {
+  try {
+    const id_sucursal = req.query.id_sucursal ? Number(req.query.id_sucursal) : null;
+    const id_funcion  = req.query.id_funcion  ? Number(req.query.id_funcion)  : null;
+
+    const data = await service.getEmpleadoFiltroTurno({ id_sucursal, id_funcion });
+
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
