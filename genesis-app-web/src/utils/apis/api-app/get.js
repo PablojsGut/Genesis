@@ -98,14 +98,9 @@ export const getCumpleaniosMes = async (mes) => {
   }
 };
 
-
-
-
-
-
 export const getListaSucursales = async () => {
   try {
-    const response = await fetch(`${URL}/sucursal`, {
+    const response = await fetch(`${URL}/sucursal/lista/`, {
       headers: getAuthHeaders()
     });
 

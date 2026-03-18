@@ -1,7 +1,7 @@
 // src/pages/SeleccionarSucursal.jsx
 import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { getListaSucursales } from "../utils/apis/api-app/get";
+import { getSucursalesByCuenta } from "../utils/apis/api-app/get";
 import BotonCubo from "../components/BotonCubo";
 
 function SeleccionarSucursal({ modo = "crear" }) {
@@ -10,7 +10,7 @@ function SeleccionarSucursal({ modo = "crear" }) {
 
   useEffect(() => {
     const cargar = async () => {
-      const data = await getListaSucursales(); // ✅ llamada correcta
+      const data = await getSucursalesByCuenta(); // ✅ llamada correcta
 
       // Ordenamos por id_sucursal
       const ordenadas = [...data].sort(

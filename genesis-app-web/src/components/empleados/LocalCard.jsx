@@ -4,13 +4,14 @@ import BadgeFuncion from "../BadgeFuncion";
 import AddSelectCircle from "../AddSelectCircle";
 import ToggleSwitch from "../ToggleSwitch";
 import Alerts from "../Alerts.jsx";
-import { getFunciones } from "../../utils/apis/api-app/get.js";
+import { getFunciones, getListaSucursales } from "../../utils/apis/api-app/get.js";
 import { postFuncionesEmpleado } from "../../utils/apis/api-app/post.js";
 import { putCotizacion, putActualizarSucursalEmpleado } from "../../utils/apis/api-app/put.js";
 
-const LocalCard = ({ empleado, sucursales = [], modoFormulario = false, onChange, onSucursalChange }) => {
+const LocalCard = ({ empleado,  modoFormulario = false, onChange, onSucursalChange }) => {
   const [editando, setEditando] = useState(modoFormulario);
   const [listaFunciones, setListaFunciones] = useState([]);
+  const [sucursales, setSucursales] = useState([])
   const [alerta, setAlerta] = useState(null);
 
   const [formData, setFormData] = useState({
@@ -36,15 +37,19 @@ const LocalCard = ({ empleado, sucursales = [], modoFormulario = false, onChange
      CARGA FUNCIONES
   ========================= */
   useEffect(() => {
-    const cargarFunciones = async () => {
+    const cargarDatos = async () => {
       try {
-        const funciones = await getFunciones();
+        const [funciones, listaSucursales] = await Promise.all([
+          getFunciones(),
+          getListaSucursales()   // 👈 se carga junto con funciones
+        ]);
         setListaFunciones(funciones || []);
+        setSucursales(listaSucursales || []);
       } catch (error) {
-        console.error("Error cargando funciones:", error);
+        console.error("Error cargando datos:", error);
       }
     };
-    cargarFunciones();
+    cargarDatos();
   }, []);
 
   /* =========================

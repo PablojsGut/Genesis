@@ -265,22 +265,18 @@ export default class EmpleadoService {
 
     const resultado = empleados
       .filter(emp => {
-        const fecha = emp.nacimiento;
-        if (!fecha) return false;
-        return (new Date(fecha).getMonth() + 1) === mes;
+        const raw = emp.getDataValue("nacimiento");
+        if (!raw) return false;
+        return (new Date(raw).getUTCMonth() + 1) === mes;  // 👈 UTC
       })
       .map(emp => {
+        const raw = emp.getDataValue("nacimiento");
+        const fecha = new Date(raw);
+        const dd = String(fecha.getUTCDate()).padStart(2, '0');      // 👈 UTC
+        const mm = String(fecha.getUTCMonth() + 1).padStart(2, '0'); // 👈 UTC
 
-        const fecha = new Date(emp.nacimiento);
-        const dd = String(fecha.getDate()).padStart(2,'0');
-        const mm = String(fecha.getMonth()+1).padStart(2,'0');
-
-        // Formateo nombre
         let nombre = `${emp.nombre} ${emp.ap_paterno}`;
-
-        if (emp.ap_materno) {
-          nombre += ` ${emp.ap_materno.charAt(0)}.`;
-        }
+        if (emp.ap_materno) nombre += ` ${emp.ap_materno.charAt(0)}.`;
 
         return {
           id_empleado: emp.id_empleado,

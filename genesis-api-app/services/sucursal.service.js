@@ -46,4 +46,22 @@ export default class SucursalService {
       ]
     });
   }
+
+  async getListaSucursales(id_local) {
+    if (!id_local) {
+      throw new Error("id_local es requerido");
+    }
+
+    const sucursales = await Sucursal.findAll({
+      attributes: ["id_sucursal", "nombre"],
+      where: { id_local },
+      order: [["nombre", "ASC"]]
+    });
+
+    if (!sucursales || sucursales.length === 0) {
+      throw new Error("No hay sucursales para este local");
+    }
+
+    return sucursales.map(s => s.get({ plain: true }));
+  }
 }
