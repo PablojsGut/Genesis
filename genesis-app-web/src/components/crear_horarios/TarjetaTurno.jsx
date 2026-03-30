@@ -1,6 +1,6 @@
 // src/components/TarjetaTurno.jsx
 import React, { useState, useEffect } from "react";
-import { getEmpleadoFiltroTurno, getFunciones } from "../../utils/apis/api-app/get";
+import { getEmpleadoFiltroTurno, getFunciones, getListaSucursales } from "../../utils/apis/api-app/get";
 
 const calcularTotalHoras = (entrada, salida) => {
   if (!entrada || !salida) return "—";
@@ -13,10 +13,12 @@ const calcularTotalHoras = (entrada, salida) => {
   return `${h}h ${m > 0 ? m + "m" : ""}`.trim();
 };
 
-const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null }) => {
+// Agrega numero a las props
+const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, numero }) => {
 
   const [empleados, setEmpleados] = useState([]);
   const [funciones, setFunciones] = useState([]);
+  const [sucursales, setSucursales] = useState([]);
   const [editando, setEditando] = useState(!turno); // si no hay turno, arranca en modo creación
 
   const [formData, setFormData] = useState({
@@ -28,19 +30,65 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null }) => {
 
   const [snapshot, setSnapshot] = useState(formData); // para cancelar
 
-  // ── Carga de datos ──────────────────────────────
-    useEffect(() => {
-        const cargar = async () => {
-            const [emps, funcs] = await Promise.all([
-            getEmpleadoFiltroTurno({ id_sucursal: idSucursal }),
-            getFunciones()
-            ]);
-            setEmpleados(emps || []);
-            setFunciones(funcs || []);
-        };
-        cargar();
-    }, [idSucursal]);
+  // menú contexto
+  const [menuVisible, setMenuVisible] = useState(false);
+  const [menuPos, setMenuPos]         = useState({ x: 0, y: 0 });
+  const [sucursalFiltro, setSucursalFiltro] = useState(
+    idSucursal ? Number(idSucursal) : null
+  );
 
+  // ── Carga inicial ──────────────────────────────
+  useEffect(() => {
+    const cargar = async () => {
+      const [emps, funcs, sucs] = await Promise.all([
+        getEmpleadoFiltroTurno({ id_sucursal: idSucursal }),
+        getFunciones(),
+        getListaSucursales()
+      ]);
+      setEmpleados(emps || []);
+      setFunciones(funcs || []);
+      setSucursales(sucs || []);
+    };
+    cargar();
+  }, [idSucursal]);
+
+  // ── Recarga empleados cuando cambia función o sucursalFiltro ──
+  useEffect(() => {
+    if (!editando) return;
+    const recargar = async () => {
+      const emps = await getEmpleadoFiltroTurno({
+        id_sucursal: sucursalFiltro ? Number(sucursalFiltro) : undefined,
+        id_funcion:  formData.id_funcion || undefined
+      });
+      setEmpleados(emps || []);
+      setFormData(prev => ({
+        ...prev,
+        id_empleado: emps.some(e => e.id_empleado === Number(prev.id_empleado))
+          ? prev.id_empleado
+          : ""
+      }));
+    };
+    recargar();
+  }, [formData.id_funcion, sucursalFiltro]);
+
+  // ── Cerrar menú al hacer click fuera ──
+  useEffect(() => {
+    const cerrar = () => setMenuVisible(false);
+    window.addEventListener("click", cerrar);
+    return () => window.removeEventListener("click", cerrar);
+  }, []);
+
+  // ── Handler contexto ──
+  const handleContextMenu = (e) => {
+    e.preventDefault();
+    setMenuPos({ x: e.clientX, y: e.clientY });
+    setMenuVisible(true);
+  };
+
+ const seleccionarSucursal = (id) => {
+    setSucursalFiltro(id ? Number(id) : null);
+    setMenuVisible(false);
+  };
   // ── Helpers ─────────────────────────────────────
   const totalHoras = calcularTotalHoras(formData.hora_entrada, formData.hora_salida);
 
@@ -77,26 +125,98 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null }) => {
   // ── Render ──────────────────────────────────────
   return (
     <div className="card border mb-2 shadow-sm">
+      {/* NÚMERO DE TARJETA */}
+      <div className="card-header py-1 px-3 bg-light d-flex align-items-center">
+        <span className="fw-semibold small text-muted">
+          N° {numero}
+        </span>
+      </div>
       <div className="card-body py-2 px-3">
-
         <div className="row g-2 align-items-center">
 
           {/* EMPLEADO */}
-          <div className="col-md-3">
-            <label className="form-label small mb-0 fw-semibold">Empleado</label>
+          <div className="col-md-3" style={{ position: "relative" }}>
+            <label className="form-label small mb-0 fw-semibold">
+              Empleado
+              {/* indicador de sucursal filtrada */}
+              {sucursalFiltro !== idSucursal && (
+                <span
+                  className="badge ms-1"
+                  style={{
+                    fontSize: "0.65rem",
+                    backgroundColor: sucursalFiltro
+                      ? sucursales.find(s => s.id_sucursal === sucursalFiltro)?.codigo_css ?? "#6c757d"
+                      : "#6c757d"
+                  }}
+                >
+                  {sucursalFiltro
+                    ? sucursales.find(s => s.id_sucursal === sucursalFiltro)?.nombre
+                    : "Todas"}
+                </span>
+              )}
+            </label>
+
             {editando ? (
-              <select
-                className="form-select form-select-sm"
-                value={formData.id_empleado}
-                onChange={e => handleChange("id_empleado", e.target.value)}
-              >
-                <option value="">Seleccione</option>
-                {empleados.map(e => (
-                  <option key={e.id_empleado} value={e.id_empleado}>
-                    {e.nombre}
-                  </option>
-                ))}
-              </select>
+              <>
+                <select
+                  className="form-select form-select-sm"
+                  value={formData.id_empleado}
+                  onChange={e => handleChange("id_empleado", e.target.value)}
+                  onContextMenu={handleContextMenu}
+                  title="Click derecho para filtrar por sucursal"
+                >
+                  <option value="">Seleccione</option>
+                  {empleados.map(e => (
+                    <option key={e.id_empleado} value={e.id_empleado}>
+                      {e.nombre}
+                    </option>
+                  ))}
+                </select>
+
+                {/* Menú contextual */}
+                {menuVisible && (
+                  <ul
+                    className="list-group shadow"
+                    style={{
+                      position: "fixed",
+                      top: menuPos.y,
+                      left: menuPos.x,
+                      zIndex: 9999,
+                      minWidth: 160,
+                      cursor: "pointer"
+                    }}
+                  >
+                    <li
+                      className={`list-group-item list-group-item-action small py-1 ${!sucursalFiltro ? "active" : ""}`}
+                      onClick={() => seleccionarSucursal(null)}
+                    >
+                      Todas las sucursales
+                    </li>
+                    {sucursales.map(s => (
+                      <li
+                        key={s.id_sucursal}
+                        className="list-group-item list-group-item-action small py-1 d-flex align-items-center gap-2"
+                        style={{
+                          borderLeft: `4px solid ${s.codigo_css || "#ccc"}`,
+                          backgroundColor: sucursalFiltro === s.id_sucursal ? s.codigo_css + "33" : "" // 33 = 20% opacidad
+                        }}
+                        onClick={() => seleccionarSucursal(s.id_sucursal)}
+                      >
+                        <span
+                          style={{
+                            width: 10,
+                            height: 10,
+                            borderRadius: "50%",
+                            backgroundColor: s.codigo_css || "#ccc",
+                            flexShrink: 0
+                          }}
+                        />
+                        {s.nombre}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
             ) : (
               <div className="form-control-plaintext form-control-sm">{nombreEmpleado()}</div>
             )}

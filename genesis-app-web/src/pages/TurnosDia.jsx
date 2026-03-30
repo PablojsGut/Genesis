@@ -87,6 +87,7 @@ function TurnosDia() {
                 {(turnosPorTipo[turno.id_tipo_turno] || []).map((t, i) => (
                   <TarjetaTurno
                     key={i}
+                    numero={i + 1}
                     idSucursal={idSucursal}
                     turno={t}
                     onGuardar={(data) => {

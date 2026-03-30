@@ -55,6 +55,12 @@ export default class SucursalService {
     const sucursales = await Sucursal.findAll({
       attributes: ["id_sucursal", "nombre"],
       where: { id_local },
+      include: [
+        {
+          model: Color,
+          attributes: ["codigo_css"]
+        }
+      ],
       order: [["nombre", "ASC"]]
     });
 
@@ -62,6 +68,13 @@ export default class SucursalService {
       throw new Error("No hay sucursales para este local");
     }
 
-    return sucursales.map(s => s.get({ plain: true }));
+    return sucursales.map(s => {
+      const plain = s.get({ plain: true });
+      return {
+        id_sucursal: plain.id_sucursal,
+        nombre: plain.nombre,
+        codigo_css: plain.Color?.codigo_css ?? null
+      };
+    });
   }
 }
