@@ -76,3 +76,19 @@ export const putActualizarSucursalEmpleado = async (id_empleado, data) => {
     throw error;
   }
 };
+
+export const putHorario = async (data) => {
+  try {
+    const response = await fetch(`${URL}/horario`, {
+      method: "PUT",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data)
+    });
+
+    return await handleResponse(response, "Error al actualizar horario");
+
+  } catch (error) {
+    console.error("❌ Error en putHorario:", error);
+    throw error;
+  }
+};

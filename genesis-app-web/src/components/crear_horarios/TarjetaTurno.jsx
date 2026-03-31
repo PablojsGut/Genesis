@@ -1,6 +1,9 @@
 // src/components/TarjetaTurno.jsx
 import React, { useState, useEffect } from "react";
 import { getEmpleadoFiltroTurno, getFunciones, getListaSucursales } from "../../utils/apis/api-app/get";
+import { putHorario } from "../../utils/apis/api-app/put";
+import { postHorario } from "../../utils/apis/api-app/post";
+import { deleteHorario } from "../../utils/apis/api-app/delete";
 
 const calcularTotalHoras = (entrada, salida) => {
   if (!entrada || !salida) return "—";
@@ -13,8 +16,11 @@ const calcularTotalHoras = (entrada, salida) => {
   return `${h}h ${m > 0 ? m + "m" : ""}`.trim();
 };
 
+// Helper para limpiar segundos
+const normalizarHora = (hora) => hora ? hora.slice(0, 5) : "";
+
 // Agrega numero a las props
-const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, numero }) => {
+const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, numero, fecha, idTipoTurno }) => {
 
   const [empleados, setEmpleados] = useState([]);
   const [funciones, setFunciones] = useState([]);
@@ -24,8 +30,8 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, numero 
   const [formData, setFormData] = useState({
     id_empleado: turno?.id_empleado ?? "",
     id_funcion:  turno?.id_funcion  ?? "",
-    hora_entrada: turno?.hora_entrada ?? "",
-    hora_salida:  turno?.hora_salida  ?? "",
+    hora_entrada: normalizarHora(turno?.hora_entrada), // 👈 "08:00:00" → "08:00"
+    hora_salida:  normalizarHora(turno?.hora_salida),  // 👈
   });
 
   const [snapshot, setSnapshot] = useState(formData); // para cancelar
@@ -41,7 +47,7 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, numero 
   useEffect(() => {
     const cargar = async () => {
       const [emps, funcs, sucs] = await Promise.all([
-        getEmpleadoFiltroTurno({ id_sucursal: idSucursal }),
+        getEmpleadoFiltroTurno(turno ? {} : { id_sucursal: idSucursal }), // 👈 sin filtro si hay turno
         getFunciones(),
         getListaSucursales()
       ]);
@@ -116,8 +122,53 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, numero 
     setEditando(false);
   };
 
-  const handleGuardar = () => {
+  const handleGuardar = async () => {
     if (!formData.id_empleado || !formData.id_funcion || !formData.hora_entrada || !formData.hora_salida) return;
+
+    // Si es un turno existente → PUT
+    if (turno) {
+      // ── Turno existente → PUT ──
+      try {
+        await putHorario({
+          id_empleado: turno.id_empleado,
+          id_sucursal: Number(idSucursal),
+          fecha,
+          hora_entrada: formData.hora_entrada,
+          hora_salida:  formData.hora_salida,
+          id_funcion:   Number(formData.id_funcion),
+          ...(Number(formData.id_empleado) !== turno.id_empleado && {
+            id_empleado_nuevo: Number(formData.id_empleado)
+          })
+        });
+      } catch (err) {
+        console.error("Error al actualizar horario:", err);
+        return;
+      }
+    } else {
+      // ── Turno nuevo → POST ──
+      try {
+        const creado = await postHorario({
+          id_empleado:   Number(formData.id_empleado),
+          id_sucursal:   Number(idSucursal),
+          fecha,
+          n_personal:    numero,              // número de tarjeta como n_personal
+          hora_entrada:  formData.hora_entrada,
+          hora_salida:   formData.hora_salida,
+          id_tipo_turno: idTipoTurno,
+          id_funcion:    Number(formData.id_funcion)
+        });
+
+        // Avisa al padre con el turno recién creado para que actualice su estado
+        onGuardar?.({ ...formData, totalHoras, id_empleado: creado.id_empleado });
+        setEditando(false);
+        return;
+
+      } catch (err) {
+        console.error("Error al crear horario:", err);
+        return;
+      }
+    }
+
     onGuardar?.({ ...formData, totalHoras });
     setEditando(false);
   };
@@ -312,7 +363,22 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, numero 
                 <button
                   className="btn btn-outline-danger btn-sm"
                   title="Eliminar"
-                  onClick={() => onEliminar?.()}
+                  onClick={async () => {
+                    // Solo llama a la API si es un turno existente (no uno nuevo sin guardar)
+                    if (turno) {
+                      try {
+                        await deleteHorario(
+                          turno.id_empleado,
+                          Number(idSucursal),
+                          fecha
+                        );
+                      } catch (err) {
+                        console.error("Error al eliminar horario:", err);
+                        return;
+                      }
+                    }
+                    onEliminar?.(); // 👈 avisa al padre para quitar la tarjeta del estado
+                  }}
                 >
                   <i className="bi bi-trash"></i>
                 </button>

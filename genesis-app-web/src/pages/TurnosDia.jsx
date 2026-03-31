@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
-import { getTipoTurno } from "../utils/apis/api-app/get";
+import { getTipoTurno, getHorariosPorFiltro } from "../utils/apis/api-app/get";
 import TarjetaTurno from "../components/crear_horarios/TarjetaTurno";
 
 function TurnosDia() {
@@ -9,17 +9,37 @@ function TurnosDia() {
   const location = useLocation();
   const dia = location.state?.dia;
   const idSucursal = location.state?.id_sucursal;
+  console.log("idSucursal →", idSucursal);
 
   const [tiposTurno, setTiposTurno] = useState([]);
 
-  // 🔹 Cargar tipos de turno
+  const fechaParaApi = (fechaUrl) => {
+    const [dd, mm, yyyy] = fechaUrl.split("-");
+    return `${yyyy}-${mm}-${dd}`;
+  };
+
   useEffect(() => {
     const cargar = async () => {
-      const data = await getTipoTurno();
-      setTiposTurno(data);
+      const tipos = await getTipoTurno();
+      setTiposTurno(tipos || []);
     };
     cargar();
   }, []);
+  // 🔹 Cargar tipos de turno
+  useEffect(() => {
+    if (!idSucursal || !fecha) return;
+
+    const cargarHorarios = async () => {
+      const horarios = await getHorariosPorFiltro(idSucursal, fechaParaApi(fecha));
+      const agrupado = {};
+      horarios.forEach(grupo => {
+        agrupado[grupo.id_tipo_turno] = grupo.horarios;
+      });
+      setTurnosPorTipo(agrupado);
+    };
+
+    cargarHorarios();
+  }, [idSucursal, fecha]);
 
   if (!dia) {
     return <h3 className="text-center mt-5">No hay datos del día</h3>;
@@ -86,9 +106,11 @@ function TurnosDia() {
               <div className="card-body" style={{ minHeight: 150 }}>
                 {(turnosPorTipo[turno.id_tipo_turno] || []).map((t, i) => (
                   <TarjetaTurno
-                    key={i}
+                    key={t ? `turno-${t.id_empleado}` : `new-${i}`}
                     numero={i + 1}
                     idSucursal={idSucursal}
+                    fecha={fechaParaApi(fecha)}
+                    idTipoTurno={turno.id_tipo_turno}
                     turno={t}
                     onGuardar={(data) => {
                       setTurnosPorTipo(prev => ({

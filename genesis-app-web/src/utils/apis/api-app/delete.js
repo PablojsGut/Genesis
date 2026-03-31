@@ -24,3 +24,19 @@ export const deleteHistorialDisponibilidad = async (
     throw error;
   }
 };
+
+export const deleteHorario = async (id_empleado, id_sucursal, fecha) => {
+  try {
+    const response = await fetch(`${URL}/horario`, {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ id_empleado, id_sucursal, fecha })
+    });
+
+    return await handleResponse(response, "Error al eliminar horario");
+
+  } catch (error) {
+    console.error("❌ Error en deleteHorario:", error);
+    throw error;
+  }
+};

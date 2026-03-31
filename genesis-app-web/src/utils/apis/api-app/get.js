@@ -145,3 +145,19 @@ export const getEmpleadoFiltroTurno = async ({ id_sucursal, id_funcion } = {}) =
     return [];
   }
 };
+
+export const getHorariosPorFiltro = async (id_sucursal, fecha) => {
+  try {
+    const params = new URLSearchParams({ id_sucursal, fecha });
+
+    const response = await fetch(`${URL}/horario?${params.toString()}`, {
+      headers: getAuthHeaders()
+    });
+
+    return await handleResponse(response, "Error al obtener horarios");
+
+  } catch (error) {
+    console.error("❌ Error en getHorariosPorFiltro:", error);
+    return [];
+  }
+};

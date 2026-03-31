@@ -95,3 +95,19 @@ export const postLogin = async (mail, password) => {
 
   return data;
 };
+
+export const postHorario = async (data) => {
+  try {
+    const response = await fetch(`${URL}/horario`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data)
+    });
+
+    return await handleResponse(response, "Error al crear horario");
+
+  } catch (error) {
+    console.error("❌ Error en postHorario:", error);
+    throw error;
+  }
+};
