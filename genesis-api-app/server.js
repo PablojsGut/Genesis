@@ -18,6 +18,7 @@ import sucursalRoutes from "./routes/sucursal.routes.js";
 import tipoDisponibilidadRoutes from "./routes/tipo_disponibilidad.routes.js";
 import cuentaRoutes from "./routes/cuenta.routes.js";
 import tipoTurnoRoutes from "./routes/tipo_turno.routes.js";
+import horarioRoutes from "./routes/horario.routes.js";
 
 import "./models/index.js";
 
@@ -84,6 +85,7 @@ app.use("/historial-disponibilidad", checkApiKey, authenticateToken, historialDi
 app.use("/tipo-disponibilidad", checkApiKey, authenticateToken, tipoDisponibilidadRoutes);
 app.use("/sucursal", checkApiKey, authenticateToken, sucursalRoutes);
 app.use("/tipo-turno", checkApiKey, authenticateToken, tipoTurnoRoutes);
+app.use("/horario", checkApiKey, authenticateToken, horarioRoutes);
 // Rutas públicas
 app.use("/cuenta", cuentaRoutes);
 

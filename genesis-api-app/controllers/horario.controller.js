@@ -1,46 +1,50 @@
 import HorarioService from "../services/horario.service.js";
 const service = new HorarioService();
 
-export const getAllHorarios = async (req, res) => {
+// 📋 GET /horario?id_sucursal=&fecha=&id_tipo_turno=
+export const getHorariosPorFiltro = async (req, res) => {
   try {
-    const data = await service.getAll();
+    const { id_sucursal, fecha } = req.query;
+    const data = await service.getHorariosPorFiltro({
+      id_sucursal: Number(id_sucursal),
+      fecha
+    });
     res.json(data);
   } catch (err) {
-    res.status(500).json({ error: err.message });
+    res.status(400).json({ error: err.message });
   }
 };
 
-export const getHorarioById = async (req, res) => {
-  try {
-    const data = await service.getById(req.params.id);
-    res.json(data);
-  } catch (err) {
-    res.status(404).json({ error: err.message });
-  }
-};
-
+// ➕ POST /horario
 export const createHorario = async (req, res) => {
   try {
-    const data = await service.create(req.body);
+    const data = await service.createHorario(req.body);
     res.status(201).json(data);
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
 };
 
+// ✏️ PUT /horario
 export const updateHorario = async (req, res) => {
   try {
-    const data = await service.update(req.params.id, req.body);
+    const { id_empleado, id_sucursal, fecha, ...cambios } = req.body;
+    const data = await service.updateHorario(
+      { id_empleado, id_sucursal, fecha },
+      cambios
+    );
     res.json(data);
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
 };
 
+// 🗑️ DELETE /horario
 export const deleteHorario = async (req, res) => {
   try {
-    await service.delete(req.params.id);
-    res.status(204).send();
+    const { id_empleado, id_sucursal, fecha } = req.body;
+    const data = await service.deleteHorario({ id_empleado, id_sucursal, fecha });
+    res.json(data);
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
