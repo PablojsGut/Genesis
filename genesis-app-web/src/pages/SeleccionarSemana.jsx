@@ -1,3 +1,4 @@
+// src/pages/SeleccionarSemana.jsx
 import React, { useEffect, useState } from "react";
 import { getCalendario } from "../utils/apis/calendario";
 import SemanasLista from "../components/ver_horarios/SemanasLista";

@@ -7,7 +7,10 @@ function SemanasLista({ semanas }) {
   const navigate = useNavigate();
 
   const irAVerHorarios = (fechaInicio, fechaFin) => {
-    navigate(`/ver+horarios/${fechaInicio}_${fechaFin}`);
+    // "23/02/2026" → "23-02-2026"
+    const inicio = fechaInicio.replaceAll("/", "-");
+    const fin    = fechaFin.replaceAll("/", "-");
+    navigate(`/ver+horarios/${inicio}_${fin}`);
   };
 
   return (
