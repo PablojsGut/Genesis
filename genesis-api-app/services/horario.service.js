@@ -1,4 +1,9 @@
+import { Op } from "sequelize";
 import Horario from "../models/Horario.js";
+import Color from "../models/Color.js";
+import Funcion from "../models/Funcion.js";
+import Empleado from "../models/Empleado.js";
+import Sucursal from "../models/Sucursal.js";
 
 const calcularTotalHora = (hora_entrada, hora_salida) => {
   const [hE, mE] = hora_entrada.split(":").map(Number);
@@ -108,5 +113,101 @@ export default class HorarioService {
 
     await horario.destroy();
     return { message: "Horario eliminado correctamente" };
+  }
+
+  async getHorariosSemana(fecha_inicio, fecha_fin) {
+    if (!fecha_inicio || !fecha_fin) {
+      throw new Error("fecha_inicio y fecha_fin son requeridas");
+    }
+
+    const horarios = await Horario.findAll({
+      where: {
+        fecha: {
+          [Op.between]: [fecha_inicio, fecha_fin]
+        }
+      },
+      include: [
+        {
+          model: Empleado,
+          attributes: ["id_empleado", "nombre", "ap_paterno", "apodo"]
+        },
+        {
+          model: Sucursal,
+          attributes: ["id_sucursal", "nombre"],
+          include: [
+            {
+              model: Color,
+              attributes: ["codigo_css"]
+            }
+          ]
+        },
+        {
+          model: Funcion,
+          attributes: ["id_funcion", "nombre"],
+          include: [
+            {
+              model: Color,
+              attributes: ["codigo_css"]
+            }
+          ]
+        }
+      ],
+      order: [
+        ["id_sucursal", "ASC"],
+        ["fecha", "ASC"],
+        ["n_personal", "ASC"]
+      ]
+    });
+
+    // Agrupar por sucursal → dia → empleados
+    const mapaS = {};
+
+    horarios.forEach(h => {
+      const plain = h.get({ plain: true });
+
+      const idS    = plain.Sucursal.id_sucursal;
+      const fecha  = plain.fecha; // "YYYY-MM-DD"
+
+      // ── Inicializar sucursal ──
+      if (!mapaS[idS]) {
+        mapaS[idS] = {
+          id_sucursal: idS,
+          nombre:      plain.Sucursal.nombre,
+          codigo_css:  plain.Sucursal.Color?.codigo_css ?? null,
+          horarios:    {}
+        };
+      }
+
+      // ── Inicializar dia ──
+      if (!mapaS[idS].horarios[fecha]) {
+        mapaS[idS].horarios[fecha] = [];
+      }
+
+      // ── Agregar empleado ──
+      mapaS[idS].horarios[fecha].push({
+        id_empleado:  plain.Empleado.id_empleado,
+        nombre:       `${plain.Empleado.nombre} ${plain.Empleado.ap_paterno.charAt(0)}.`, // 👈
+        apodo:        plain.Empleado.apodo ?? null,
+        hora_entrada: plain.hora_entrada,
+        hora_salida:  plain.hora_salida,
+        total_hora:   plain.total_hora,
+        Funcion: {
+          id_funcion:     plain.Funcion.id_funcion,
+          nombre_funcion: plain.Funcion.nombre,
+          codigo_css:     plain.Funcion.Color?.codigo_css ?? null
+        }
+      });
+    });
+
+    // Convertir a array con horarios como array de { dia, empleados }
+    return Object.values(mapaS).map(suc => ({
+      id_sucursal: suc.id_sucursal,
+      nombre:      suc.nombre,
+      codigo_css:  suc.codigo_css,
+      horarios: Object.entries(suc.horarios).map(([dia, empleados]) => ({
+        dia,
+        empleados
+      }))
+    }));
   }
 }

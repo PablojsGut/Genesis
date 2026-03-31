@@ -161,3 +161,16 @@ export const getHorariosPorFiltro = async (id_sucursal, fecha) => {
     return [];
   }
 };
+
+export const getHorariosSemana = async (fecha_inicio, fecha_fin) => {
+  try {
+    const params = new URLSearchParams({ fecha_inicio, fecha_fin });
+    const response = await fetch(`${URL}/horario/semana?${params.toString()}`, {
+      headers: getAuthHeaders()
+    });
+    return await handleResponse(response, "Error al obtener horarios de la semana");
+  } catch (error) {
+    console.error("❌ Error en getHorariosSemana:", error);
+    return [];
+  }
+};

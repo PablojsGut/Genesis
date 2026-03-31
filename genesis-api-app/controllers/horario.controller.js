@@ -49,3 +49,13 @@ export const deleteHorario = async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 };
+
+export const getHorariosSemana = async (req, res) => {
+  try {
+    const { fecha_inicio, fecha_fin } = req.query;
+    const data = await service.getHorariosSemana(fecha_inicio, fecha_fin);
+    res.json(data);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
