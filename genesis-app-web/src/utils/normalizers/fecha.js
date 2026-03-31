@@ -21,3 +21,18 @@ export const date_fromInputToDisplay = (fecha) => {
   if (!d || !m || !y) return "";
   return `${d.padStart(2, "0")}/${m.padStart(2, "0")}/${y}`;
 };
+
+/**
+ * Convierte "DD/MM/YYYY" → texto legible (ej: "lun. 3 de marzo")
+ */
+export const date_toReadable = (fechaStr) => {
+  if (!fechaStr || typeof fechaStr !== "string") return "";
+  const [dd, mm, yyyy] = fechaStr.split("/");
+  if (!dd || !mm || !yyyy) return "";
+  const fecha = new Date(parseInt(yyyy), parseInt(mm) - 1, parseInt(dd));
+  return fecha.toLocaleDateString("es-ES", {
+    weekday: "short",
+    day: "numeric",
+    month: "long"
+  });
+};

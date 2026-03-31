@@ -10,6 +10,7 @@ import Empleados from './pages/Empleados';
 import FormularioEmpleado from './pages/FormularioEmpleado';
 import CalendarioMes from './pages/CalendarioMes';
 import TurnosDia from './pages/TurnosDia';
+import SeleccionarSemana from './pages/SeleccionarSemana';
 import ProtectedRoute from "./components/ProtectedRoute";
 
 import "leaflet/dist/leaflet.css";
@@ -107,6 +108,15 @@ function AppContent() {
             element={
               <ProtectedRoute>
                 <FormularioEmpleado />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/ver+horarios"
+            element={
+              <ProtectedRoute>
+                <SeleccionarSemana />
               </ProtectedRoute>
             }
           />
