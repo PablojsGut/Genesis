@@ -53,7 +53,9 @@ export const deleteHorario = async (req, res) => {
 export const getHorariosSemana = async (req, res) => {
   try {
     const { fecha_inicio, fecha_fin } = req.query;
-    const data = await service.getHorariosSemana(fecha_inicio, fecha_fin);
+    const id_local = req.user.local; // 👈 viene del token
+
+    const data = await service.getHorariosSemana(fecha_inicio, fecha_fin, id_local);
     res.json(data);
   } catch (err) {
     res.status(400).json({ error: err.message });

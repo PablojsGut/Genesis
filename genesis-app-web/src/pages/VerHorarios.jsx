@@ -1,35 +1,62 @@
+// src/pages/VerHorarios.jsx
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
-import { getListaSucursales } from "../utils/apis/api-app/get";
+import { getHorariosSemana } from "../utils/apis/api-app/get";
 import HorarioTabla from "../components/ver_horarios/HorarioTabla";
+import ReporteHorasTabla from "../components/ver_horarios/ReporteHorasTabla";
 import { date_toReadable } from "../utils/normalizers/fecha";
 import diasJson from "../assets/dias.json";
 
-const diasSemana = diasJson.map(d => d.abreviacion); // ["LUN","MAR",...]
+// Genera array de 7 días desde fecha inicio "DD-MM-YYYY"
+const generarDiasSemana = (fechaInicioStr) => {
+  const [dd, mm, yyyy] = fechaInicioStr.split("-");
+  const inicio = new Date(parseInt(yyyy), parseInt(mm) - 1, parseInt(dd));
+  return diasJson.map((d, i) => {
+    const f = new Date(inicio);
+    f.setDate(inicio.getDate() + i);
+    const y  = f.getFullYear();
+    const mo = String(f.getMonth() + 1).padStart(2, "0");
+    const dy = String(f.getDate()).padStart(2, "0");
+    return {
+      fecha: `${y}-${mo}-${dy}`,      // "2026-02-23" → para comparar con API
+      label: `${d.abreviacion} ${dy}/${mo}` // "LUN 23/02" → para el header
+    };
+  });
+};
 
 function VerHorarios() {
-  const { rango } = useParams(); // "DD/MM/YYYY_DD/MM/YYYY"
-  const [sucursales, setSucursales] = useState([]);
+  const { rango } = useParams();
+  const [dataSucursales, setDataSucursales] = useState([]);
   const [loading, setLoading] = useState(true);
 
   const [fecha_inicio_raw, fecha_fin_raw] = rango.split("_");
-  // "23-02-2026" → "23/02/2026" para date_toReadable
-    const fecha_inicio = fecha_inicio_raw.replaceAll("-", "/");
-    const fecha_fin    = fecha_fin_raw.replaceAll("-", "/");
+  const fecha_inicio_display = fecha_inicio_raw.replaceAll("-", "/");
+  const fecha_fin_display    = fecha_fin_raw.replaceAll("-", "/");
+
+  // Convertir "DD-MM-YYYY" → "YYYY-MM-DD" para la API
+  const toApiDate = (str) => {
+    const [dd, mm, yyyy] = str.split("-");
+    return `${yyyy}-${mm}-${dd}`;
+  };
+
+  const diasSemana = generarDiasSemana(fecha_inicio_raw);
 
   useEffect(() => {
     const cargar = async () => {
       try {
-        const data = await getListaSucursales();
-        setSucursales(data || []);
+        const data = await getHorariosSemana(
+          toApiDate(fecha_inicio_raw),
+          toApiDate(fecha_fin_raw)
+        );
+        setDataSucursales(data || []);
       } catch (err) {
-        console.error("Error cargando sucursales:", err);
+        console.error("Error cargando horarios:", err);
       } finally {
         setLoading(false);
       }
     };
     cargar();
-  }, []);
+  }, [rango]);
 
   if (loading) return <p className="text-center mt-5">Cargando...</p>;
 
@@ -37,11 +64,11 @@ function VerHorarios() {
     <div className="container mt-4">
       <h2 className="text-center">Horarios por Sucursal</h2>
       <h5 className="text-center text-muted mb-4">
-        {date_toReadable(fecha_inicio)} — {date_toReadable(fecha_fin)}
+        {date_toReadable(fecha_inicio_display)} — {date_toReadable(fecha_fin_display)}
       </h5>
 
       <div className="accordion" id="accordionSucursales">
-        {sucursales.map((suc) => (
+        {dataSucursales.map((suc) => (
           <div className="accordion-item" key={suc.id_sucursal}>
             <h2 className="accordion-header">
               <button
@@ -53,25 +80,21 @@ function VerHorarios() {
                 <span
                   className="me-2"
                   style={{
-                    width: 12,
-                    height: 12,
+                    width: 12, height: 12,
                     borderRadius: "50%",
-                    backgroundColor: suc?.codigo_css || "#ccc",
+                    backgroundColor: suc.codigo_css || "#ccc",
                     display: "inline-block"
                   }}
                 />
                 {suc.nombre}
               </button>
             </h2>
-            <div
-              id={`collapse-${suc.id_sucursal}`}
-              className="accordion-collapse collapse"
-            >
+            <div id={`collapse-${suc.id_sucursal}`} className="accordion-collapse collapse">
               <div className="accordion-body p-2">
                 <HorarioTabla
-                  dias={diasSemana}
-                  empleados={[]}           // vacío por ahora
-                  color={suc?.codigo_css}
+                  horariosSucursal={suc.horarios}
+                  diasSemana={diasSemana}
+                  color={suc.codigo_css}
                   sucursalNombre={suc.nombre}
                 />
               </div>
@@ -79,6 +102,10 @@ function VerHorarios() {
           </div>
         ))}
       </div>
+
+      <hr className="my-4" />
+      <h4 className="text-center mb-3">Resumen de Horas</h4>
+      <ReporteHorasTabla dataSucursales={dataSucursales} />
     </div>
   );
 }

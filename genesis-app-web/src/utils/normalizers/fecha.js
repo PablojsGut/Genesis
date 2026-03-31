@@ -36,3 +36,15 @@ export const date_toReadable = (fechaStr) => {
     month: "long"
   });
 };
+
+// Suma array de strings "HH:MM:SS" → "HH:MM"
+export const sumarHoras = (horas) => {
+  const totalMin = horas.reduce((acc, h) => {
+    if (!h) return acc;
+    const [hh, mm] = h.split(":").map(Number);
+    return acc + hh * 60 + mm;
+  }, 0);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+};

@@ -9,14 +9,37 @@ const getContrastColor = (hex) => {
   return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.5 ? "#000" : "#fff";
 };
 
-function HorarioTabla({ empleados = [], dias = [], color = "", sucursalNombre = "" }) {
+const formatHora = (hora) => hora?.slice(0, 5) ?? "";
+
+// Construye pivot: { id_empleado: { displayName, horarios: { "2026-02-23": "11:00 - 18:00" } } }
+const buildPivot = (horariosSucursal) => {
+  const pivot = {};
+  horariosSucursal.forEach(({ dia, empleados }) => {
+    empleados.forEach(emp => {
+      if (!pivot[emp.id_empleado]) {
+        pivot[emp.id_empleado] = {
+          id_empleado: emp.id_empleado,
+          displayName: emp.apodo || emp.nombre, // 👈 apodo si existe, sino nombre
+          horarios: {}
+        };
+      }
+      pivot[emp.id_empleado].horarios[dia] =
+        `${formatHora(emp.hora_entrada)} - ${formatHora(emp.hora_salida)}`;
+    });
+  });
+  return Object.values(pivot);
+};
+
+function HorarioTabla({ horariosSucursal = [], diasSemana = [], color = "", sucursalNombre = "" }) {
+  const empleados = buildPivot(horariosSucursal);
+
   return (
     <div className="table-responsive">
       <table className="table table-bordered table-sm text-center align-middle">
         <thead>
           <tr>
             <th
-              colSpan={dias.length + 1}
+              colSpan={diasSemana.length + 1}
               className="fs-6"
               style={{
                 backgroundColor: color || "#0d6efd",
@@ -28,24 +51,28 @@ function HorarioTabla({ empleados = [], dias = [], color = "", sucursalNombre = 
           </tr>
           <tr className="table-dark">
             <th>Empleado</th>
-            {dias.map(dia => (
-              <th key={dia}>{dia}</th>
+            {diasSemana.map(d => (
+              <th key={d.fecha}>{d.label}</th>
             ))}
           </tr>
         </thead>
         <tbody>
           {empleados.length === 0 ? (
             <tr>
-              <td colSpan={dias.length + 1} className="text-muted fst-italic">
+              <td colSpan={diasSemana.length + 1} className="text-muted fst-italic">
                 Sin datos de horario para esta semana
               </td>
             </tr>
           ) : (
             empleados.map(emp => (
               <tr key={emp.id_empleado}>
-                <td className="text-start fw-semibold">{emp.nombre}</td>
-                {dias.map(dia => (
-                  <td key={dia}>{emp.horarios?.[dia] ?? ""}</td>
+                <td className="text-start fw-semibold">{emp.displayName}</td>
+                {diasSemana.map(d => (
+                  <td key={d.fecha}>
+                    {emp.horarios[d.fecha] ?? (
+                      <span className="text-muted small">LIBRE</span>
+                    )}
+                  </td>
                 ))}
               </tr>
             ))

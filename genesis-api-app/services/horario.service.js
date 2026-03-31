@@ -115,16 +115,23 @@ export default class HorarioService {
     return { message: "Horario eliminado correctamente" };
   }
 
-  async getHorariosSemana(fecha_inicio, fecha_fin) {
-    if (!fecha_inicio || !fecha_fin) {
-      throw new Error("fecha_inicio y fecha_fin son requeridas");
+  async getHorariosSemana(fecha_inicio, fecha_fin, id_local) {
+    if (!fecha_inicio || !fecha_fin || !id_local) {
+      throw new Error("fecha_inicio, fecha_fin e id_local son requeridas");
     }
 
+    // ── 1. Obtener TODAS las sucursales del local ──
+    const sucursales = await Sucursal.findAll({
+      where: { id_local },
+      attributes: ["id_sucursal", "nombre"],
+      include: [{ model: Color, attributes: ["codigo_css"] }],
+      order: [["nombre", "ASC"]]
+    });
+
+    // ── 2. Obtener horarios del rango ──
     const horarios = await Horario.findAll({
       where: {
-        fecha: {
-          [Op.between]: [fecha_inicio, fecha_fin]
-        }
+        fecha: { [Op.between]: [fecha_inicio, fecha_fin] }
       },
       include: [
         {
@@ -133,23 +140,13 @@ export default class HorarioService {
         },
         {
           model: Sucursal,
-          attributes: ["id_sucursal", "nombre"],
-          include: [
-            {
-              model: Color,
-              attributes: ["codigo_css"]
-            }
-          ]
+          attributes: ["id_sucursal"],
+          where: { id_local }, // solo del local correspondiente
         },
         {
           model: Funcion,
           attributes: ["id_funcion", "nombre"],
-          include: [
-            {
-              model: Color,
-              attributes: ["codigo_css"]
-            }
-          ]
+          include: [{ model: Color, attributes: ["codigo_css"] }]
         }
       ],
       order: [
@@ -159,34 +156,33 @@ export default class HorarioService {
       ]
     });
 
-    // Agrupar por sucursal → dia → empleados
+    // ── 3. Inicializar mapa con TODAS las sucursales ──
     const mapaS = {};
+    sucursales.forEach(suc => {
+      const plain = suc.get({ plain: true });
+      mapaS[plain.id_sucursal] = {
+        id_sucursal: plain.id_sucursal,
+        nombre:      plain.nombre,
+        codigo_css:  plain.Color?.codigo_css ?? null,
+        horarios:    {}
+      };
+    });
 
+    // ── 4. Rellenar con horarios ──
     horarios.forEach(h => {
       const plain = h.get({ plain: true });
+      const idS   = plain.id_sucursal;
+      const fecha = plain.fecha;
 
-      const idS    = plain.Sucursal.id_sucursal;
-      const fecha  = plain.fecha; // "YYYY-MM-DD"
+      if (!mapaS[idS]) return; // por seguridad
 
-      // ── Inicializar sucursal ──
-      if (!mapaS[idS]) {
-        mapaS[idS] = {
-          id_sucursal: idS,
-          nombre:      plain.Sucursal.nombre,
-          codigo_css:  plain.Sucursal.Color?.codigo_css ?? null,
-          horarios:    {}
-        };
-      }
-
-      // ── Inicializar dia ──
       if (!mapaS[idS].horarios[fecha]) {
         mapaS[idS].horarios[fecha] = [];
       }
 
-      // ── Agregar empleado ──
       mapaS[idS].horarios[fecha].push({
         id_empleado:  plain.Empleado.id_empleado,
-        nombre:       `${plain.Empleado.nombre} ${plain.Empleado.ap_paterno.charAt(0)}.`, // 👈
+        nombre:       `${plain.Empleado.nombre} ${plain.Empleado.ap_paterno.charAt(0)}.`,
         apodo:        plain.Empleado.apodo ?? null,
         hora_entrada: plain.hora_entrada,
         hora_salida:  plain.hora_salida,
@@ -199,7 +195,7 @@ export default class HorarioService {
       });
     });
 
-    // Convertir a array con horarios como array de { dia, empleados }
+    // ── 5. Convertir a array ──
     return Object.values(mapaS).map(suc => ({
       id_sucursal: suc.id_sucursal,
       nombre:      suc.nombre,
