@@ -174,3 +174,16 @@ export const getHorariosSemana = async (fecha_inicio, fecha_fin) => {
     return [];
   }
 };
+
+export const getHorariosEmpleadoFecha = async (id_empleado, fecha) => {
+  try {
+    const params = new URLSearchParams({ id_empleado, fecha });
+    const response = await fetch(`${URL}/horario/empleado-fecha?${params.toString()}`, {
+      headers: getAuthHeaders()
+    });
+    return await handleResponse(response, "Error al obtener horarios del empleado");
+  } catch (error) {
+    console.error("❌ Error en getHorariosEmpleadoFecha:", error);
+    return [];
+  }
+};

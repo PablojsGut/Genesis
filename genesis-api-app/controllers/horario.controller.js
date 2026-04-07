@@ -63,3 +63,16 @@ export const getHorariosSemana = async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 };
+
+export const getHorariosEmpleadoFecha = async (req, res) => {
+  try {
+    const { id_empleado, fecha } = req.query;
+    const data = await service.getHorariosEmpleadoFecha(
+      Number(id_empleado),
+      fecha
+    );
+    res.json(data);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};

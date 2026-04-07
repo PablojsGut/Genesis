@@ -1,9 +1,35 @@
 // src/components/TarjetaTurno.jsx
 import React, { useState, useEffect } from "react";
-import { getEmpleadoFiltroTurno, getFunciones, getListaSucursales } from "../../utils/apis/api-app/get";
+import { getEmpleadoFiltroTurno, getFunciones, getListaSucursales, getHorariosEmpleadoFecha } from "../../utils/apis/api-app/get";
 import { putHorario } from "../../utils/apis/api-app/put";
 import { postHorario } from "../../utils/apis/api-app/post";
 import { deleteHorario } from "../../utils/apis/api-app/delete";
+import Alerts from "../Alerts";
+
+// ── Helper: convierte "HH:MM" o "HH:MM:SS" a minutos desde medianoche ──
+const toMin = (hora) => {
+  const [h, m] = hora.split(":").map(Number);
+  return h * 60 + m;
+};
+
+// ── Detecta tipo de conflicto entre dos turnos ──
+// Retorna: "overlap" | "consecutive" | null
+const detectarConflicto = (entradaA, salidaA, entradaB, salidaB) => {
+  let eA = toMin(entradaA), sA = toMin(salidaA);
+  let eB = toMin(entradaB), sB = toMin(salidaB);
+
+  // Manejar turno nocturno (salida < entrada → pasa medianoche)
+  if (sA <= eA) sA += 1440;
+  if (sB <= eB) sB += 1440;
+
+  // Consecutivos exactos (se tocan en el límite)
+  if (sA === eB || sB === eA) return "consecutive";
+
+  // Solapamiento
+  if (eA < sB && eB < sA) return "overlap";
+
+  return null;
+};
 
 const calcularTotalHoras = (entrada, salida) => {
   if (!entrada || !salida) return "—";
@@ -26,6 +52,7 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, numero,
   const [funciones, setFunciones] = useState([]);
   const [sucursales, setSucursales] = useState([]);
   const [editando, setEditando] = useState(!turno); // si no hay turno, arranca en modo creación
+  const [alerta, setAlerta] = useState(null);
 
   const [formData, setFormData] = useState({
     id_empleado: turno?.id_empleado ?? "",
@@ -123,15 +150,55 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, numero,
   };
 
   const handleGuardar = async () => {
-    if (!formData.id_empleado || !formData.id_funcion || !formData.hora_entrada || !formData.hora_salida) return;
+    setAlerta(null);
 
-    // Si es un turno existente → PUT
+    // ── Validar campos vacíos ──
+    if (!formData.id_empleado || !formData.id_funcion || !formData.hora_entrada || !formData.hora_salida) {
+      setAlerta({ tipo: "danger", mensaje: "Debes completar todos los campos antes de guardar." });
+      return;
+    }
+
+    // ── Validar conflictos (TODAS las sucursales, incluyendo la actual) ──
+    try {
+      const otrosHorarios = await getHorariosEmpleadoFecha(
+        Number(formData.id_empleado),
+        fecha
+      );
+
+      for (const otro of otrosHorarios) {
+        // Si es edición del mismo registro, saltar
+        if (turno && otro.id_sucursal === Number(idSucursal)) continue;
+
+        const conflicto = detectarConflicto(
+          formData.hora_entrada, formData.hora_salida,
+          otro.hora_entrada,     otro.hora_salida
+        );
+
+        if (conflicto === "overlap") {
+          setAlerta({
+            tipo: "danger",
+            mensaje: `El empleado ya tiene un turno en ${otro.nombre_sucursal} de ${otro.hora_entrada.slice(0,5)} a ${otro.hora_salida.slice(0,5)} que se superpone. No se puede guardar.`
+          });
+          return;
+        }
+
+        if (conflicto === "consecutive") {
+          setAlerta({
+            tipo: "warning",
+            mensaje: `Atención: el empleado ya tiene un turno en ${otro.nombre_sucursal} de ${otro.hora_entrada.slice(0,5)} a ${otro.hora_salida.slice(0,5)} consecutivo a este.`
+          });
+        }
+      }
+    } catch (err) {
+      console.error("Error validando conflictos:", err);
+    }
+
+    // ── Guardar ──
     if (turno) {
-      // ── Turno existente → PUT ──
       try {
         await putHorario({
-          id_empleado: turno.id_empleado,
-          id_sucursal: Number(idSucursal),
+          id_empleado:  turno.id_empleado,
+          id_sucursal:  Number(idSucursal),
           fecha,
           hora_entrada: formData.hora_entrada,
           hora_salida:  formData.hora_salida,
@@ -141,30 +208,26 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, numero,
           })
         });
       } catch (err) {
-        console.error("Error al actualizar horario:", err);
+        setAlerta({ tipo: "danger", mensaje: "Error al actualizar el horario. Intenta nuevamente." }); // 👈
         return;
       }
     } else {
-      // ── Turno nuevo → POST ──
       try {
         const creado = await postHorario({
           id_empleado:   Number(formData.id_empleado),
           id_sucursal:   Number(idSucursal),
           fecha,
-          n_personal:    numero,              // número de tarjeta como n_personal
+          n_personal:    numero,
           hora_entrada:  formData.hora_entrada,
           hora_salida:   formData.hora_salida,
           id_tipo_turno: idTipoTurno,
           id_funcion:    Number(formData.id_funcion)
         });
-
-        // Avisa al padre con el turno recién creado para que actualice su estado
         onGuardar?.({ ...formData, totalHoras, id_empleado: creado.id_empleado });
         setEditando(false);
         return;
-
       } catch (err) {
-        console.error("Error al crear horario:", err);
+        setAlerta({ tipo: "danger", mensaje: "Error al crear el horario. Es posible que el empleado ya tenga un turno asignado para este día en esta sucursal." }); // 👈
         return;
       }
     }
@@ -182,6 +245,16 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, numero,
           N° {numero}
         </span>
       </div>
+
+      {/* ALERTA */}
+      {alerta && (
+        <Alerts
+          tipo={alerta.tipo}
+          mensaje={alerta.mensaje}
+          onClose={() => setAlerta(null)}
+        />
+      )}
+
       <div className="card-body py-2 px-3">
         <div className="row g-2 align-items-center">
 

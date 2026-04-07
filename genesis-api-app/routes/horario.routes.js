@@ -4,7 +4,8 @@ import {
   createHorario,
   updateHorario,
   deleteHorario,
-  getHorariosSemana
+  getHorariosSemana,
+  getHorariosEmpleadoFecha
 } from "../controllers/horario.controller.js";
 import { authorizeRoles } from "../middleware/roles.js";
 
@@ -15,5 +16,6 @@ router.post("/",       authorizeRoles(1, 2), createHorario);
 router.put("/",        authorizeRoles(1, 2), updateHorario);
 router.delete("/",     authorizeRoles(1, 2), deleteHorario);
 router.get("/semana", authorizeRoles(1, 2), getHorariosSemana);
+router.get("/empleado-fecha", authorizeRoles(1, 2), getHorariosEmpleadoFecha);
 
 export default router;

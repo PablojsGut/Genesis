@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
-import { getTipoTurno, getHorariosPorFiltro } from "../utils/apis/api-app/get";
+import { getHorariosPorFiltro } from "../utils/apis/api-app/get";
 import TarjetaTurno from "../components/crear_horarios/TarjetaTurno";
 
 function TurnosDia() {
@@ -18,19 +18,19 @@ function TurnosDia() {
     return `${yyyy}-${mm}-${dd}`;
   };
 
-  useEffect(() => {
-    const cargar = async () => {
-      const tipos = await getTipoTurno();
-      setTiposTurno(tipos || []);
-    };
-    cargar();
-  }, []);
   // 🔹 Cargar tipos de turno
   useEffect(() => {
     if (!idSucursal || !fecha) return;
 
     const cargarHorarios = async () => {
       const horarios = await getHorariosPorFiltro(idSucursal, fechaParaApi(fecha));
+
+      // 👈 tiposTurno sale directo del resultado
+      setTiposTurno(horarios.map(g => ({
+        id_tipo_turno: g.id_tipo_turno,
+        tipo_turno:    g.tipo_turno
+      })));
+
       const agrupado = {};
       horarios.forEach(grupo => {
         agrupado[grupo.id_tipo_turno] = grupo.horarios;

@@ -224,4 +224,33 @@ export default class HorarioService {
       }))
     }));
   }
+
+  async getHorariosEmpleadoFecha(id_empleado, fecha) {
+    if (!id_empleado || !fecha) {
+      throw new Error("id_empleado y fecha son requeridos");
+    }
+
+    const where = { id_empleado, fecha };
+
+    const horarios = await Horario.findAll({
+      attributes: ["hora_entrada", "hora_salida", "id_sucursal"],
+      where,
+      include: [
+        {
+          model: Sucursal,
+          attributes: ["nombre"]
+        }
+      ]
+    });
+
+    return horarios.map(h => {
+      const plain = h.get({ plain: true });
+      return {
+        id_sucursal:     plain.id_sucursal,
+        nombre_sucursal: plain.Sucursal?.nombre ?? null,
+        hora_entrada:    plain.hora_entrada,
+        hora_salida:     plain.hora_salida
+      };
+    });
+  }
 }
