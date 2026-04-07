@@ -19,6 +19,7 @@ const formatRango = (fecha) => fecha?.slice(0, 5) ?? "";
 const buildPivot = (horariosSucursal, idSucursalActual, dataSucursales) => {
   const pivot = {};
   const funcionesMap = {};
+  const sucursalesUsadasMap = {}
 
   const globalIdx = {};
   if (dataSucursales) {
@@ -50,6 +51,10 @@ const buildPivot = (horariosSucursal, idSucursalActual, dataSucursales) => {
       const otrasSucursales = (globalIdx[emp.id_empleado]?.[dia] || [])
         .filter(s => s.id_sucursal !== idSucursalActual);
 
+      otrasSucursales.forEach(s => {
+        sucursalesUsadasMap[s.id_sucursal] = s; // 👈
+      });
+
       pivot[emp.id_empleado].horarios[dia] = {
         texto:          `${formatHora(emp.hora_entrada)} - ${formatHora(emp.hora_salida)}`,
         colorFuncion:   emp.Funcion?.codigo_css ?? null,
@@ -80,12 +85,13 @@ const buildPivot = (horariosSucursal, idSucursalActual, dataSucursales) => {
 
   return {
     empleados: Object.values(pivot),
-    funciones: Object.values(funcionesMap)
+    funciones: Object.values(funcionesMap),
+    sucursalesUsadas: Object.values(sucursalesUsadasMap) // 👈 faltaba esto
   };
 };
 
 function HorarioTabla({ horariosSucursal = [], diasSemana = [], color = "", sucursalNombre = "", idSucursal, dataSucursales, fechaInicio, fechaFin }) {
-  const { empleados, funciones } = buildPivot(horariosSucursal, idSucursal, dataSucursales);
+  const { empleados, funciones, sucursalesUsadas } = buildPivot(horariosSucursal, idSucursal, dataSucursales);
   const tablaRef = useRef(null);
 
   const titulo = `${sucursalNombre}   ·   Sem. ${formatRango(fechaInicio)} – ${formatRango(fechaFin)}`;
@@ -123,66 +129,116 @@ function HorarioTabla({ horariosSucursal = [], diasSemana = [], color = "", sucu
         </button>
       </div>
 
-      {/* Contenido que se captura */}
-      <div ref={tablaRef}>
-        <div className="table-responsive">
-          <table className="table table-bordered table-sm text-center align-middle mb-1">
+      <div ref={tablaRef} style={{ backgroundColor: "#fff", padding: 8 }}>
+        <div style={{ overflowX: "auto" }}>
+          <table style={{
+            width: "100%",
+            tableLayout: "fixed",       // 👈 columnas iguales
+            borderCollapse: "collapse",
+            fontSize: 13
+          }}>
             <thead>
               <tr>
                 <th
                   colSpan={diasSemana.length + 1}
-                  className="fs-6"
                   style={{
                     backgroundColor: color || "#0d6efd",
-                    color: getContrastColor(color || "#0d6efd")
+                    color: getContrastColor(color || "#0d6efd"),
+                    padding: "8px 6px",
+                    textAlign: "center",
+                    border: "1px solid #dee2e6",
+                    fontSize: 14,
+                    fontWeight: "bold"
                   }}
                 >
                   {titulo}
                 </th>
               </tr>
-              <tr className="table-dark">
-                <th>Empleado</th>
+              <tr>
+                {/* Columna empleado más ancha */}
+                <th style={{
+                  width: 130,
+                  backgroundColor: "#212529",
+                  color: "#fff",
+                  padding: "6px 8px",
+                  textAlign: "left",
+                  border: "1px solid #dee2e6"
+                }}>
+                  Empleado
+                </th>
                 {diasSemana.map(d => (
-                  <th key={d.fecha}>{d.abreviacion ?? d.label.split(" ")[0]}</th>
+                  <th key={d.fecha} style={{
+                    backgroundColor: "#212529",
+                    color: "#fff",
+                    padding: "6px 4px",
+                    textAlign: "center",
+                    border: "1px solid #dee2e6"
+                  }}>
+                    {d.label.split(" ")[0]} {/* solo abreviacion */}
+                  </th>
                 ))}
               </tr>
             </thead>
             <tbody>
               {empleados.length === 0 ? (
                 <tr>
-                  <td colSpan={diasSemana.length + 1} className="text-muted fst-italic">
+                  <td
+                    colSpan={diasSemana.length + 1}
+                    style={{ padding: 8, textAlign: "center", color: "#6c757d", border: "1px solid #dee2e6" }}
+                  >
                     Sin datos de horario para esta semana
                   </td>
                 </tr>
               ) : (
-                empleados.map(emp => (
-                  <tr key={emp.id_empleado}>
-                    <td className="text-start fw-semibold">{emp.displayName}</td>
+                empleados.map((emp, empIdx) => (
+                  <tr key={emp.id_empleado} style={{ backgroundColor: empIdx % 2 === 0 ? "#fff" : "#f8f9fa" }}>
+                    <td style={{
+                      padding: "6px 8px",
+                      textAlign: "left",
+                      fontWeight: "bold",
+                      border: "1px solid #dee2e6",
+                      whiteSpace: "nowrap",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis"
+                    }}>
+                      {emp.displayName}
+                    </td>
                     {diasSemana.map(d => {
                       const celda = emp.horarios[d.fecha];
 
                       if (!celda) return (
-                        <td key={d.fecha}>
-                          <span className="text-muted small">LIBRE</span>
+                        <td key={d.fecha} style={{
+                          padding: "6px 4px",
+                          textAlign: "center",
+                          color: "#adb5bd",
+                          fontSize: 11,
+                          border: "1px solid #dee2e6"
+                        }}>
+                          LIBRE
                         </td>
                       );
 
                       if (celda.sucursalExterna) return (
-                        <td
-                          key={d.fecha}
-                          style={{
-                            backgroundColor: celda.sucursalExterna.codigo_css || "#ccc",
-                            color: getContrastColor(celda.sucursalExterna.codigo_css || "#ccc"),
-                            fontWeight: "bold",
-                            fontSize: "0.75rem"
-                          }}
-                        >
+                        <td key={d.fecha} style={{
+                          padding: "6px 4px",
+                          textAlign: "center",
+                          backgroundColor: celda.sucursalExterna.codigo_css || "#ccc",
+                          color: getContrastColor(celda.sucursalExterna.codigo_css || "#ccc"),
+                          fontWeight: "bold",
+                          fontSize: 11,
+                          border: "1px solid #dee2e6"
+                        }}>
                           {celda.sucursalExterna.nombre}
                         </td>
                       );
 
                       return (
-                        <td key={d.fecha} style={{ position: "relative", minWidth: 90 }}>
+                        <td key={d.fecha} style={{
+                          padding: "6px 4px",
+                          textAlign: "center",
+                          border: "1px solid #dee2e6",
+                          position: "relative"
+                        }}>
                           {celda.colorFuncion && (
                             <span style={{
                               position: "absolute", top: 0, left: 0,
@@ -203,7 +259,7 @@ function HorarioTabla({ horariosSucursal = [], diasSemana = [], color = "", sucu
                               ))}
                             </span>
                           )}
-                          {celda.texto}
+                          <span style={{ fontSize: 12 }}>{celda.texto}</span>
                         </td>
                       );
                     })}
@@ -214,21 +270,50 @@ function HorarioTabla({ horariosSucursal = [], diasSemana = [], color = "", sucu
           </table>
         </div>
 
-        {/* Leyenda funciones */}
-        {funciones.length > 0 && (
-          <div className="d-flex flex-wrap gap-3 mt-1 mb-1">
-            {funciones.map(f => (
-              <span key={f.nombre} className="d-flex align-items-center gap-1 small">
-                <span style={{
-                  width: 12, height: 12,
-                  backgroundColor: f.codigo_css,
-                  display: "inline-block",
-                  flexShrink: 0,
-                  clipPath: "polygon(0 0, 100% 0, 0 100%)"
-                }} />
-                {f.nombre}
-              </span>
-            ))}
+        {(funciones.length > 0 || sucursalesUsadas.length > 0) && (
+          <div style={{ display: "flex", gap: 24, marginTop: 8, flexWrap: "wrap" }}>
+
+            {funciones.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                <span style={{ fontWeight: "bold", fontSize: 12 }}>Funciones</span>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  {funciones.map(f => (
+                    <span key={f.nombre} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12 }}>
+                      <span style={{
+                        width: 12, height: 12,
+                        backgroundColor: f.codigo_css,
+                        display: "inline-block",
+                        flexShrink: 0,
+                        clipPath: "polygon(0 0, 100% 0, 0 100%)"
+                      }} />
+                      {f.nombre}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {sucursalesUsadas.length > 0 && (
+              <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+                <span style={{ fontWeight: "bold", fontSize: 12 }}>Locales</span>
+                <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                  {sucursalesUsadas.map(s => (
+                    <span key={s.id_sucursal} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 12 }}>
+                      <span style={{
+                        width: 10, height: 10,
+                        borderRadius: "50%",
+                        backgroundColor: s.codigo_css || "#ccc",
+                        display: "inline-block",
+                        border: "1px solid rgba(0,0,0,0.2)",
+                        flexShrink: 0
+                      }} />
+                      {s.nombre}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
           </div>
         )}
       </div>
