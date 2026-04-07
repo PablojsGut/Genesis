@@ -1,45 +1,70 @@
-import React, { useEffect, useState } from "react";
+// src/pages/TurnosDia.jsx
+import React, { useEffect, useState, useCallback } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { getHorariosPorFiltro } from "../utils/apis/api-app/get";
 import TarjetaTurno from "../components/crear_horarios/TarjetaTurno";
 
+const INTERVALO_MS = 30000;
+
 function TurnosDia() {
   const [turnosPorTipo, setTurnosPorTipo] = useState({});
+  const [tiposTurno, setTiposTurno] = useState([]);
+  const [ultimaActualizacion, setUltimaActualizacion] = useState(null);
+
   const { fecha, sucursal } = useParams();
   const location = useLocation();
   const dia = location.state?.dia;
   const idSucursal = location.state?.id_sucursal;
-  console.log("idSucursal →", idSucursal);
-
-  const [tiposTurno, setTiposTurno] = useState([]);
 
   const fechaParaApi = (fechaUrl) => {
     const [dd, mm, yyyy] = fechaUrl.split("-");
     return `${yyyy}-${mm}-${dd}`;
   };
 
-  // 🔹 Cargar tipos de turno
-  useEffect(() => {
+  // ── Función de carga reutilizable ──
+  const cargarHorarios = useCallback(async () => {
     if (!idSucursal || !fecha) return;
 
-    const cargarHorarios = async () => {
+    try {
       const horarios = await getHorariosPorFiltro(idSucursal, fechaParaApi(fecha));
 
-      // 👈 tiposTurno sale directo del resultado
       setTiposTurno(horarios.map(g => ({
         id_tipo_turno: g.id_tipo_turno,
         tipo_turno:    g.tipo_turno
       })));
 
-      const agrupado = {};
-      horarios.forEach(grupo => {
-        agrupado[grupo.id_tipo_turno] = grupo.horarios;
-      });
-      setTurnosPorTipo(agrupado);
-    };
+      setTurnosPorTipo(prev => {
+        const agrupado = {};
+        horarios.forEach(grupo => {
+          const key = grupo.id_tipo_turno;
+          const nuevosDatos = grupo.horarios;
 
-    cargarHorarios();
+          // 👈 Conserva los null (tarjetas sin guardar) del estado anterior
+          const sinGuardar = (prev[key] || []).filter(t => t === null);
+          agrupado[key] = [...nuevosDatos, ...sinGuardar];
+        });
+        return agrupado;
+      });
+
+      setUltimaActualizacion(new Date());
+    } catch (err) {
+      console.error("Error cargando horarios:", err);
+    }
   }, [idSucursal, fecha]);
+
+  // ── Carga inicial ──
+  useEffect(() => {
+    cargarHorarios(true);
+  }, [cargarHorarios]);
+
+  // ── Polling cada 30 segundos ──
+  useEffect(() => {
+    const intervalo = setInterval(() => {
+      cargarHorarios(false);
+    }, INTERVALO_MS);
+
+    return () => clearInterval(intervalo);
+  }, [cargarHorarios]);
 
   if (!dia) {
     return <h3 className="text-center mt-5">No hay datos del día</h3>;
@@ -49,10 +74,7 @@ function TurnosDia() {
     const [dd, mm, yyyy] = fechaStr.split("/");
     const fecha = new Date(parseInt(yyyy), parseInt(mm) - 1, parseInt(dd));
     return fecha.toLocaleDateString("es-ES", {
-      weekday: "long",
-      day: "numeric",
-      month: "long",
-      year: "numeric"
+      weekday: "long", day: "numeric", month: "long", year: "numeric"
     });
   };
 
@@ -60,31 +82,30 @@ function TurnosDia() {
     <div className="container mt-4">
 
       {/* ⭐ SUCURSAL */}
-      <h2 className="text-center">
-        {decodeURIComponent(sucursal)}
-      </h2>
+      <h2 className="text-center">{decodeURIComponent(sucursal)}</h2>
 
       {/* 🗓 FECHA */}
-      <h3 className="text-center mb-4">
-        {formatearFecha(dia.fecha)}
-      </h3>
+      <h3 className="text-center">{formatearFecha(dia.fecha)}</h3>
+
+      {/* Última actualización */}
+      <div className="text-end mb-3">
+        <small className="text-muted">
+          <i className="bi bi-arrow-clockwise me-1"></i>
+          Actualizado: {ultimaActualizacion?.toLocaleTimeString("es-ES")}
+        </small>
+      </div>
 
       {/* ===== Badges Info Día ===== */}
       {(() => {
         const feriado = dia.esFeriado ? dia.nombreFeriado : null;
         const cumpleanios = dia.cumpleanios?.map(c => c.nombre) || [];
-
         return (
           <div className="text-center mb-3">
             {feriado && (
-              <span className="badge bg-warning text-dark ms-2">
-                Feriado: {feriado}
-              </span>
+              <span className="badge bg-warning text-dark ms-2">Feriado: {feriado}</span>
             )}
             {cumpleanios.length > 0 && (
-              <span className="badge bg-success ms-2">
-                Cumpleaños: {cumpleanios.join(", ")}
-              </span>
+              <span className="badge bg-success ms-2">Cumpleaños: {cumpleanios.join(", ")}</span>
             )}
           </div>
         );
@@ -127,7 +148,6 @@ function TurnosDia() {
                   />
                 ))}
 
-                {/* Botón agregar nuevo turno */}
                 <button
                   className="btn btn-outline-primary btn-sm mt-2"
                   onClick={() => {
@@ -144,7 +164,6 @@ function TurnosDia() {
           ))
         )}
       </div>
-
     </div>
   );
 }

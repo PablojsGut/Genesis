@@ -9,8 +9,12 @@ import TipoTurno from "../models/TipoTurno.js";
 const calcularTotalHora = (hora_entrada, hora_salida) => {
   const [hE, mE] = hora_entrada.split(":").map(Number);
   const [hS, mS] = hora_salida.split(":").map(Number);
-  const totalMin = (hS * 60 + mS) - (hE * 60 + mE);
-  if (totalMin <= 0) throw new Error("La hora de salida debe ser posterior a la hora de entrada");
+
+  let totalMin = (hS * 60 + mS) - (hE * 60 + mE);
+
+  // 👈 Turno nocturno: salida al día siguiente
+  if (totalMin <= 0) totalMin += 1440; // +24 horas
+
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
   return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00`;
