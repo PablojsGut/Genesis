@@ -4,6 +4,7 @@ import Color from "../models/Color.js";
 import Funcion from "../models/Funcion.js";
 import Empleado from "../models/Empleado.js";
 import Sucursal from "../models/Sucursal.js";
+import TipoTurno from "../models/TipoTurno.js";
 
 const calcularTotalHora = (hora_entrada, hora_salida) => {
   const [hE, mE] = hora_entrada.split(":").map(Number);
@@ -18,37 +19,45 @@ const calcularTotalHora = (hora_entrada, hora_salida) => {
 export default class HorarioService {
   constructor() {}
 
-  async getHorariosPorFiltro({ id_sucursal, fecha }) {
-    if (!id_sucursal || !fecha) {
-      throw new Error("id_sucursal y fecha son requeridos");
+  async getHorariosPorFiltro({ id_sucursal, fecha, id_local }) {
+    if (!id_sucursal || !fecha || !id_local) {
+      throw new Error("id_sucursal, fecha e id_local son requeridos");
     }
 
+    // ── 1. Todos los tipos de turno del local ──
+    const tipos = await TipoTurno.findAll({
+      where: { id_local },
+      attributes: ["id_tipo_turno", "tipo_turno"],
+      order: [["id_tipo_turno", "ASC"]]
+    });
+
+    // ── 2. Horarios del día ──
     const horarios = await Horario.findAll({
       attributes: [
-        "id_empleado",
-        "id_funcion",
-        "n_personal",
-        "hora_entrada",
-        "hora_salida",
-        "total_hora",
-        "id_tipo_turno"
+        "id_empleado", "id_funcion", "n_personal",
+        "hora_entrada", "hora_salida", "total_hora", "id_tipo_turno"
       ],
       where: { id_sucursal, fecha },
       order: [["id_tipo_turno", "ASC"], ["n_personal", "ASC"]]
     });
 
-    // Agrupar por id_tipo_turno
+    // ── 3. Inicializar mapa con TODOS los tipos ──
     const agrupado = {};
+    tipos.forEach(t => {
+      const plain = t.get({ plain: true });
+      agrupado[plain.id_tipo_turno] = {
+        id_tipo_turno: plain.id_tipo_turno,
+        tipo_turno:    plain.tipo_turno,
+        horarios:      []
+      };
+    });
+
+    // ── 4. Rellenar con horarios ──
     horarios.forEach(h => {
       const plain = h.get({ plain: true });
       const key = plain.id_tipo_turno;
 
-      if (!agrupado[key]) {
-        agrupado[key] = {
-          id_tipo_turno: key,
-          horarios: []
-        };
-      }
+      if (!agrupado[key]) return;
 
       agrupado[key].horarios.push({
         id_empleado:  plain.id_empleado,
@@ -60,7 +69,7 @@ export default class HorarioService {
       });
     });
 
-    return Object.values(agrupado); // array en vez de objeto
+    return Object.values(agrupado);
   }
 
   async createHorario({ id_empleado, id_sucursal, fecha, n_personal, hora_entrada, hora_salida, id_tipo_turno, id_funcion }) {
@@ -136,12 +145,19 @@ export default class HorarioService {
       include: [
         {
           model: Empleado,
-          attributes: ["id_empleado", "nombre", "ap_paterno", "apodo"]
+          attributes: ["id_empleado", "nombre", "ap_paterno", "apodo", "id_sucursal"],
+          include: [
+            {
+              model: Sucursal,
+              as: "Sucursal",           // 👈 sucursal del empleado
+              attributes: ["id_sucursal", "nombre"]
+            }
+          ]
         },
         {
-          model: Sucursal,
+          model: Sucursal,              // sucursal del horario (donde trabaja ese día)
           attributes: ["id_sucursal"],
-          where: { id_local }, // solo del local correspondiente
+          where: { id_local },
         },
         {
           model: Funcion,
@@ -181,12 +197,14 @@ export default class HorarioService {
       }
 
       mapaS[idS].horarios[fecha].push({
-        id_empleado:  plain.Empleado.id_empleado,
-        nombre:       `${plain.Empleado.nombre} ${plain.Empleado.ap_paterno.charAt(0)}.`,
-        apodo:        plain.Empleado.apodo ?? null,
-        hora_entrada: plain.hora_entrada,
-        hora_salida:  plain.hora_salida,
-        total_hora:   plain.total_hora,
+        id_empleado:       plain.Empleado.id_empleado,
+        nombre:            `${plain.Empleado.nombre} ${plain.Empleado.ap_paterno.charAt(0)}.`,
+        apodo:             plain.Empleado.apodo ?? null,
+        id_sucursal_base:  plain.Empleado.Sucursal?.id_sucursal ?? null,  // 👈 sucursal del empleado
+        nombre_sucursal_base: plain.Empleado.Sucursal?.nombre ?? null,    // 👈
+        hora_entrada:      plain.hora_entrada,
+        hora_salida:       plain.hora_salida,
+        total_hora:        plain.total_hora,
         Funcion: {
           id_funcion:     plain.Funcion.id_funcion,
           nombre_funcion: plain.Funcion.nombre,

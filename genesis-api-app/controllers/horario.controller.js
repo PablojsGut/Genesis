@@ -5,9 +5,11 @@ const service = new HorarioService();
 export const getHorariosPorFiltro = async (req, res) => {
   try {
     const { id_sucursal, fecha } = req.query;
+    const id_local = req.user.local; // 👈
     const data = await service.getHorariosPorFiltro({
       id_sucursal: Number(id_sucursal),
-      fecha
+      fecha,
+      id_local: Number(id_local)
     });
     res.json(data);
   } catch (err) {
