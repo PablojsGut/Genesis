@@ -1,46 +1,18 @@
+// controller/horas_libro.controller.js
 import HorasLibroService from "../services/horas_libro.service.js";
 const service = new HorasLibroService();
 
-export const getAllHorasLibros = async (req, res) => {
+export const getHorasLibroPorCuentaMes = async (req, res) => {
   try {
-    const data = await service.getAll();
+    const id_cuenta = req.user.id;           // del token
+    const { mes, anio } = req.query;
+
+    const data = await service.getHorasLibroPorCuentaMes(
+      Number(id_cuenta),
+      Number(mes),
+      Number(anio)
+    );
     res.json(data);
-  } catch (err) {
-    res.status(500).json({ error: err.message });
-  }
-};
-
-export const getHorasLibroById = async (req, res) => {
-  try {
-    const data = await service.getById(req.params.id);
-    res.json(data);
-  } catch (err) {
-    res.status(404).json({ error: err.message });
-  }
-};
-
-export const createHorasLibro = async (req, res) => {
-  try {
-    const data = await service.create(req.body);
-    res.status(201).json(data);
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-};
-
-export const updateHorasLibro = async (req, res) => {
-  try {
-    const data = await service.update(req.params.id, req.body);
-    res.json(data);
-  } catch (err) {
-    res.status(400).json({ error: err.message });
-  }
-};
-
-export const deleteHorasLibro = async (req, res) => {
-  try {
-    await service.delete(req.params.id);
-    res.status(204).send();
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

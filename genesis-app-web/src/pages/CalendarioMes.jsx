@@ -4,7 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { getCalendario } from "../utils/apis/calendario";
 import SemanasAccordion from "../components/crear_horarios/SemanasAccordion";
 import SemanasLista from "../components/ver_horarios/SemanasLista";
-import HorasLibroTabs from "../components/registrar_horas/HorasLibroTabs";
+import HorasLibroTabs from "../components/registrar_horas_libro/HorasLibroTabs";
 import { getSucursalesByCuenta } from "../utils/apis/api-app/get";
 
 import mesesJson from "../assets/meses.json";
@@ -189,8 +189,8 @@ function CalendarioMes({ modo = "crear" }) {
       ) : modo === "ver" ? (
         <SemanasLista semanas={semanas} onClickSemana={irADetalleSemana} />
       ) : modo === "libro" ? (
-        <HorasLibroTabs semanas={semanas} />
-      ) : null}
+        <HorasLibroTabs semanas={semanas} mes={mes} anio={anio} idSucursal={idSucursal} />
+      ) : null } 
 
     </div>
   );

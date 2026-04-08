@@ -131,6 +131,15 @@ function AppContent() {
             }
           />
 
+          <Route
+            path="/horas+libro/:sucursal"
+            element={
+              <ProtectedRoute>
+                <CalendarioMes modo="libro" />
+              </ProtectedRoute>
+            }
+          />
+
         </Routes>
       </div>
     </>

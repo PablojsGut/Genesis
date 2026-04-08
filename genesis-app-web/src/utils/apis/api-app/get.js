@@ -187,3 +187,16 @@ export const getHorariosEmpleadoFecha = async (id_empleado, fecha) => {
     return [];
   }
 };
+
+export const getHorasLibro = async (mes, anio) => {
+  try {
+    const params = new URLSearchParams({ mes, anio });
+    const response = await fetch(`${URL}/horas-libro?${params.toString()}`, {
+      headers: getAuthHeaders()
+    });
+    return await handleResponse(response, "Error al obtener horas libro");
+  } catch (error) {
+    console.error("❌ Error en getHorasLibro:", error);
+    return [];
+  }
+};
