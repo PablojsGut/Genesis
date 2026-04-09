@@ -111,3 +111,17 @@ export const postHorario = async (data) => {
     throw error;
   }
 };
+
+export const postHorasLibro = async (data) => {
+  try {
+    const response = await fetch(`${URL}/horas-libro`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data)
+    });
+    return await handleResponse(response, "Error al crear horas libro");
+  } catch (error) {
+    console.error("❌ Error en postHorasLibro:", error);
+    throw error;
+  }
+};

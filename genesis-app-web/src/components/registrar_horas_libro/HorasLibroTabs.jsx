@@ -1,35 +1,94 @@
 // src/components/registrar_horas_libro/HorasLibroTabs.jsx
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { getHorasLibro } from "../../utils/apis/api-app/get";
 import TablasSemanas from "./TablasSemanas";
 
-function HorasLibroTabs({ semanas, mes, anio, idSucursal }) {
-  const { sucursal } = useParams();
+const INTERVALO_MS = 30000;
+
+function HorasLibroTabs({ semanas, mes, anio, idSucursal, mesInicio, anioInicio, mesFin, anioFin }) {
+
   const [empleados, setEmpleados] = useState([]);
+  const [cacheData, setCacheData] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [ultimaActualizacion, setUltimaActualizacion] = useState(null);
+  const cargadoRef = useRef(false); // 👈 evita cargas duplicadas
 
+  const cargarDatos = useCallback(async (mostrarLoading = false) => {
+    if (!idSucursal || !mesInicio || !anioInicio || !mesFin || !anioFin) return;
+
+    if (mostrarLoading) setLoading(true);
+    try {
+      const data = await getHorasLibro(mesInicio, anioInicio, mesFin, anioFin);
+      setCacheData(data);
+      setUltimaActualizacion(new Date());
+      cargadoRef.current = true; // 👈 marca como cargado
+    } catch (err) {
+      console.error("Error cargando horas libro:", err);
+      setCacheData(null);
+    } finally {
+      if (mostrarLoading) setLoading(false);
+    }
+  }, [idSucursal, mesInicio, anioInicio, mesFin, anioFin]);
+
+  const semanasFiltradas = semanas.filter(semana =>
+    semana.dias.some(d => {
+      const [, mm, yyyy] = d.fecha.split("/");
+      return parseInt(mm) === mes && parseInt(yyyy) === anio;
+    })
+  );
+
+  // Función que actualiza cacheData localmente sin llamar a la API
+  const handleGuardarHoras = useCallback((idEmpleado, horasActualizadas) => {
+    setCacheData(prev => {
+      if (!prev) return prev;
+      return prev.map(suc => ({
+        ...suc,
+        empleados: suc.empleados.map(emp => {
+          if (emp.id_empleado !== idEmpleado) return emp;
+
+          // Combina: quita los registros del empleado que se editaron y agrega los nuevos
+          const fechasActualizadas = horasActualizadas.map(h => h.fecha);
+          const horasAntiguas = emp.horas_libro.filter(
+            h => !fechasActualizadas.includes(h.fecha)
+          );
+
+          return {
+            ...emp,
+            horas_libro: [...horasAntiguas, ...horasActualizadas]
+              .sort((a, b) => a.fecha.localeCompare(b.fecha))
+          };
+        })
+      }));
+    });
+  }, []);
+
+  // ── Carga inicial: solo si no se ha cargado antes ──
   useEffect(() => {
-    if (!mes || !anio || !idSucursal) return;
+    if (cargadoRef.current) return; // 👈 ya cargado, no repetir
+    cargarDatos(true);
+  }, [cargarDatos]);
 
-    const cargar = async () => {
-      setLoading(true);
-      try {
-        const data = await getHorasLibro(mes, anio);
+  // ── Polling: refresca el cache sin mostrar loading ──
+  useEffect(() => {
+    const intervalo = setInterval(() => {
+      cargarDatos(false);
+    }, INTERVALO_MS);
+    return () => clearInterval(intervalo);
+  }, [cargarDatos]);
 
-        // Filtrar solo la sucursal actual
-        const sucursalData = data.find(s => s.id_sucursal === idSucursal);
-        setEmpleados(sucursalData?.empleados || []);
-      } catch (err) {
-        console.error("Error cargando horas libro:", err);
-        setEmpleados([]);
-      } finally {
-        setLoading(false);
-      }
-    };
+  // ── Sin filtro por mes → pasa todos los registros ──
+  useEffect(() => {
+    if (!cacheData || !idSucursal) return;
 
-    cargar();
-  }, [mes, anio, idSucursal]);
+    const sucursalData = cacheData.find(s => s.id_sucursal === idSucursal);
+    if (!sucursalData) {
+      setEmpleados([]);
+      return;
+    }
+
+    setEmpleados(sucursalData.empleados); // 👈 sin filtrar por mes
+  }, [cacheData, idSucursal]);
 
   if (loading) return <p className="text-center mt-3">Cargando empleados...</p>;
 
@@ -39,6 +98,14 @@ function HorasLibroTabs({ semanas, mes, anio, idSucursal }) {
 
   return (
     <div>
+      {/* Última actualización */}
+      <div className="text-end mb-2">
+        <small className="text-muted">
+          <i className="bi bi-arrow-clockwise me-1"></i>
+          Actualizado: {ultimaActualizacion?.toLocaleTimeString("es-ES")}
+        </small>
+      </div>
+
       {/* NAV TABS */}
       <nav>
         <div className="nav nav-tabs flex-wrap" id="nav-tab" role="tablist">
@@ -73,9 +140,12 @@ function HorasLibroTabs({ semanas, mes, anio, idSucursal }) {
           >
             <div className="mt-3">
               <TablasSemanas
-                semanas={semanas}
+                semanas={semanasFiltradas}
                 idEmpleado={emp.id_empleado}
-                horasLibro={emp.horas_libro}   // 👈 pasa los registros directamente
+                horasLibro={emp.horas_libro}
+                onGuardar={handleGuardarHoras}
+                mes={mes}
+                anio={anio}
               />
             </div>
           </div>

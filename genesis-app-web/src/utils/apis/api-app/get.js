@@ -188,9 +188,9 @@ export const getHorariosEmpleadoFecha = async (id_empleado, fecha) => {
   }
 };
 
-export const getHorasLibro = async (mes, anio) => {
+export const getHorasLibro = async (mes_inicio, anio_inicio, mes_fin, anio_fin) => {
   try {
-    const params = new URLSearchParams({ mes, anio });
+    const params = new URLSearchParams({ mes_inicio, anio_inicio, mes_fin, anio_fin });
     const response = await fetch(`${URL}/horas-libro?${params.toString()}`, {
       headers: getAuthHeaders()
     });

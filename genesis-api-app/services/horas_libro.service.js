@@ -6,15 +6,27 @@ import Sucursal from "../models/Sucursal.js";
 import Color from "../models/Color.js";
 import DetalleCuentaSucursal from "../models/DetalleCuentaSucursal.js";
 
+// ── Helper: calcula total_hora (maneja turno nocturno) ──
+const calcularTotalHora = (hora_entrada, hora_salida) => {
+  const [hE, mE] = hora_entrada.split(":").map(Number);
+  const [hS, mS] = hora_salida.split(":").map(Number);
+  let totalMin = (hS * 60 + mS) - (hE * 60 + mE);
+  if (totalMin <= 0) totalMin += 1440;
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00`;
+};
+
+
 export default class HorasLibroService {
   constructor() {}
 
   // ===============================
   // 📋 Get horas libro por cuenta y mes
   // ===============================
-  async getHorasLibroPorCuentaMes(id_cuenta, mes, anio) {
-    if (!id_cuenta || !mes || !anio) {
-      throw new Error("id_cuenta, mes y anio son requeridos");
+  async getHorasLibroPorCuentaMes(id_cuenta, mes_inicio, anio_inicio, mes_fin, anio_fin) {
+    if (!id_cuenta || !mes_inicio || !anio_inicio || !mes_fin || !anio_fin) {
+      throw new Error("id_cuenta, mes_inicio, anio_inicio, mes_fin y anio_fin son requeridos");
     }
 
     // ── 1. Sucursales asignadas a la cuenta ──
@@ -29,11 +41,11 @@ export default class HorasLibroService {
 
     const idsSucursales = detalles.map(d => d.id_sucursal);
 
-    // ── 2. Rango de fechas del mes ──
-    const fechaInicio = `${anio}-${String(mes).padStart(2, "0")}-01`;
-    const fechaFin    = new Date(anio, mes, 0).toISOString().split("T")[0]; // último día del mes
+    // ── 2. Rango de fechas ──
+    const fechaInicio = `${anio_inicio}-${String(mes_inicio).padStart(2, "0")}-01`;
+    const fechaFin    = new Date(anio_fin, mes_fin, 0).toISOString().split("T")[0]; // último día del mes final
 
-    // ── 3. Empleados de esas sucursales con sus HorasLibro del mes ──
+    // ── 3. Empleados con sus HorasLibro en el rango ──
     const empleados = await Empleado.findAll({
       where: { id_sucursal: { [Op.in]: idsSucursales } },
       attributes: ["id_empleado", "nombre", "ap_paterno", "ap_materno", "apodo", "id_sucursal"],
@@ -49,7 +61,7 @@ export default class HorasLibroService {
           where: {
             fecha: { [Op.between]: [fechaInicio, fechaFin] }
           },
-          required: false  // LEFT JOIN → aparece aunque no tenga registros ese mes
+          required: false
         }
       ],
       order: [
@@ -69,10 +81,10 @@ export default class HorasLibroService {
 
       if (!mapaSucursal[idS]) {
         mapaSucursal[idS] = {
-          id_sucursal:      idS,
-          nombre_sucursal:  plain.Sucursal?.nombre ?? null,
-          codigo_css:       plain.Sucursal?.Color?.codigo_css ?? null,
-          empleados:        []
+          id_sucursal:     idS,
+          nombre_sucursal: plain.Sucursal?.nombre ?? null,
+          codigo_css:      plain.Sucursal?.Color?.codigo_css ?? null,
+          empleados:       []
         };
       }
 
@@ -92,5 +104,48 @@ export default class HorasLibroService {
     });
 
     return Object.values(mapaSucursal);
+  }
+
+  // ── Crear ──
+  async createHorasLibro({ id_empleado, fecha, hora_entrada, hora_salida }) {
+    if (!id_empleado || !fecha || !hora_entrada || !hora_salida) {
+      throw new Error("id_empleado, fecha, hora_entrada y hora_salida son requeridos");
+    }
+
+    const existente = await HorasLibro.findOne({ where: { id_empleado, fecha } });
+    if (existente) throw new Error("Ya existe un registro para este empleado en esta fecha");
+
+    const total_hora = calcularTotalHora(hora_entrada, hora_salida);
+
+    return await HorasLibro.create({ id_empleado, fecha, hora_entrada, hora_salida, total_hora });
+  }
+
+  // ── Actualizar ──
+  async updateHorasLibro({ id_empleado, fecha }, { hora_entrada, hora_salida }) {
+    if (!id_empleado || !fecha) {
+      throw new Error("id_empleado y fecha son requeridos");
+    }
+
+    const registro = await HorasLibro.findOne({ where: { id_empleado, fecha } });
+    if (!registro) throw new Error("Registro no encontrado");
+
+    const nuevaEntrada = hora_entrada ?? registro.hora_entrada;
+    const nuevaSalida  = hora_salida  ?? registro.hora_salida;
+    const total_hora   = calcularTotalHora(nuevaEntrada, nuevaSalida);
+
+    return await registro.update({ hora_entrada: nuevaEntrada, hora_salida: nuevaSalida, total_hora });
+  }
+
+  // ── Eliminar ──
+  async deleteHorasLibro({ id_empleado, fecha }) {
+    if (!id_empleado || !fecha) {
+      throw new Error("id_empleado y fecha son requeridos");
+    }
+
+    const registro = await HorasLibro.findOne({ where: { id_empleado, fecha } });
+    if (!registro) throw new Error("Registro no encontrado");
+
+    await registro.destroy();
+    return { message: "Registro eliminado correctamente" };
   }
 }

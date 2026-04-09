@@ -138,7 +138,9 @@ function CalendarioMes({ modo = "crear" }) {
   // ============================
   const mesTitulo = mesesJson.find(m => m.numero === mes);
 
-
+  // Calcula inicio y fin del rango visible
+  const mesInicio = mesesVisibles[0];
+  const mesFin    = mesesVisibles[mesesVisibles.length - 1];
 
   return (
     <div className="container mt-4">
@@ -189,7 +191,16 @@ function CalendarioMes({ modo = "crear" }) {
       ) : modo === "ver" ? (
         <SemanasLista semanas={semanas} onClickSemana={irADetalleSemana} />
       ) : modo === "libro" ? (
-        <HorasLibroTabs semanas={semanas} mes={mes} anio={anio} idSucursal={idSucursal} />
+        <HorasLibroTabs
+          semanas={semanas}
+          mes={mes}
+          anio={anio}
+          idSucursal={idSucursal}
+          mesInicio={mesInicio.mes}
+          anioInicio={mesInicio.anio}
+          mesFin={mesFin.mes}
+          anioFin={mesFin.anio}
+        />
       ) : null } 
 
     </div>

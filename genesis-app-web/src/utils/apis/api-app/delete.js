@@ -40,3 +40,17 @@ export const deleteHorario = async (id_empleado, id_sucursal, fecha) => {
     throw error;
   }
 };
+
+export const deleteHorasLibro = async (id_empleado, fecha) => {
+  try {
+    const response = await fetch(`${URL}/horas-libro`, {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ id_empleado, fecha })
+    });
+    return await handleResponse(response, "Error al eliminar horas libro");
+  } catch (error) {
+    console.error("❌ Error en deleteHorasLibro:", error);
+    throw error;
+  }
+};

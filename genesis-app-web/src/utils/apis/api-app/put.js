@@ -92,3 +92,17 @@ export const putHorario = async (data) => {
     throw error;
   }
 };
+
+export const putHorasLibro = async (data) => {
+  try {
+    const response = await fetch(`${URL}/horas-libro`, {
+      method: "PUT",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data)
+    });
+    return await handleResponse(response, "Error al actualizar horas libro");
+  } catch (error) {
+    console.error("❌ Error en putHorasLibro:", error);
+    throw error;
+  }
+};
