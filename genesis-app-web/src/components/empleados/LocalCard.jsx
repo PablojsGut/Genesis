@@ -4,62 +4,47 @@ import BadgeFuncion from "../BadgeFuncion";
 import AddSelectCircle from "../AddSelectCircle";
 import ToggleSwitch from "../ToggleSwitch";
 import Alerts from "../Alerts.jsx";
-import { getFunciones, getListaSucursales } from "../../utils/apis/api-app/get.js";
 import { postFuncionesEmpleado } from "../../utils/apis/api-app/post.js";
 import { putCotizacion, putActualizarSucursalEmpleado } from "../../utils/apis/api-app/put.js";
 
-const LocalCard = ({ empleado,  modoFormulario = false, onChange, onSucursalChange }) => {
+// 👆 getFunciones y getListaSucursales eliminados — ahora vienen como props
+
+const LocalCard = ({ empleado, sucursales = [], funciones = [], modoFormulario = false, onChange, onSucursalChange }) => {
   const [editando, setEditando] = useState(modoFormulario);
-  const [listaFunciones, setListaFunciones] = useState([]);
-  const [sucursales, setSucursales] = useState([])
   const [alerta, setAlerta] = useState(null);
+
+  // 👆 listaFunciones y sucursales como estado local eliminados
 
   const [formData, setFormData] = useState({
     cotizacion: empleado.cotizacion || false,
-    funciones_ids:
-      empleado.DetalleFuncions?.map((f) => f.Funcion.id_funcion) || [],
-      id_sucursal: modoFormulario ? null : empleado.id_sucursal ?? null,
+    funciones_ids: empleado.DetalleFuncions?.map((f) => f.Funcion.id_funcion) || [],
+    id_sucursal: modoFormulario ? null : empleado.id_sucursal ?? null,
   });
 
   useEffect(() => {
     if (!modoFormulario) {
       setFormData({
         cotizacion: empleado.cotizacion || false,
-        funciones_ids:
-          empleado.DetalleFuncions?.map((f) => f.Funcion.id_funcion) || [],
+        funciones_ids: empleado.DetalleFuncions?.map((f) => f.Funcion.id_funcion) || [],
         id_sucursal: empleado.id_sucursal ?? null,
       });
     }
   }, [empleado, modoFormulario]);
 
-
-  /* =========================
-     CARGA FUNCIONES
-  ========================= */
   useEffect(() => {
-    const cargarDatos = async () => {
-      try {
-        const [funciones, listaSucursales] = await Promise.all([
-          getFunciones(),
-          getListaSucursales()   // 👈 se carga junto con funciones
-        ]);
-        setListaFunciones(funciones || []);
-        setSucursales(listaSucursales || []);
-      } catch (error) {
-        console.error("Error cargando datos:", error);
-      }
-    };
-    cargarDatos();
-  }, []);
+    if (!modoFormulario) setEditando(false);
+  }, [empleado?.id_empleado, modoFormulario]);
+
+  // 👆 useEffect de carga de funciones y sucursales eliminado
 
   /* =========================
      HELPERS
   ========================= */
-  const funcionesEmpleado = listaFunciones.filter((f) =>
+  const funcionesEmpleado = funciones.filter((f) =>
     formData.funciones_ids.includes(f.id_funcion)
   );
 
-  const funcionesDisponibles = listaFunciones.filter(
+  const funcionesDisponibles = funciones.filter(
     (f) => !formData.funciones_ids.includes(f.id_funcion)
   );
 
@@ -74,71 +59,43 @@ const LocalCard = ({ empleado,  modoFormulario = false, onChange, onSucursalChan
 
   const agregarFuncion = async (id) => {
     const nuevasFunciones = [...formData.funciones_ids, Number(id)];
-
     setFormData((prev) => ({ ...prev, funciones_ids: nuevasFunciones }));
-
-    // 🔥 AVISAR AL PADRE
-    if (modoFormulario && onChange) {
-      onChange("funciones_ids", nuevasFunciones);
-    }
-
+    if (modoFormulario && onChange) onChange("funciones_ids", nuevasFunciones);
     await syncFunciones(nuevasFunciones);
   };
 
   const eliminarFuncion = async (id) => {
     const nuevasFunciones = formData.funciones_ids.filter((f) => f !== id);
-
     setFormData((prev) => ({ ...prev, funciones_ids: nuevasFunciones }));
-
-    // 🔥 AVISAR AL PADRE
-    if (modoFormulario && onChange) {
-      onChange("funciones_ids", nuevasFunciones);
-    }
-
+    if (modoFormulario && onChange) onChange("funciones_ids", nuevasFunciones);
     await syncFunciones(nuevasFunciones);
   };
 
   const handleGuardar = async () => {
     if (modoFormulario) return;
     try {
-      // 🔹 1. Actualizar sucursal
       await putActualizarSucursalEmpleado(empleado.id_empleado, {
         id_sucursal: Number(formData.id_sucursal),
       });
-
-      // 🔹 2. Actualizar cotización
       await putCotizacion(empleado.id_empleado, {
         cotizacion: formData.cotizacion,
       });
-
-      setAlerta({
-        tipo: "success",
-        mensaje: "Datos de local guardados correctamente",
-      });
-
+      setAlerta({ tipo: "success", mensaje: "Datos de local guardados correctamente" });
       setEditando(false);
     } catch (error) {
-      setAlerta({
-        tipo: "danger",
-        mensaje: "Error al guardar datos de local",
-      });
+      setAlerta({ tipo: "danger", mensaje: "Error al guardar datos de local" });
     }
   };
 
   const handleCancelar = () => {
     setFormData({
       cotizacion: empleado.cotizacion || false,
-      funciones_ids:
-        empleado.DetalleFuncions?.map((f) => f.Funcion.id_funcion) || [],
+      funciones_ids: empleado.DetalleFuncions?.map((f) => f.Funcion.id_funcion) || [],
       id_sucursal: modoFormulario ? null : empleado.id_sucursal ?? null,
     });
     setEditando(false);
     setAlerta(null);
   };
-
-  useEffect(() => {
-    if (!modoFormulario) setEditando(false);
-  }, [empleado?.id_empleado, modoFormulario]);
 
   /* =========================
      RENDER
@@ -146,11 +103,7 @@ const LocalCard = ({ empleado,  modoFormulario = false, onChange, onSucursalChan
   return (
     <div className="card shadow-sm mb-4">
       {alerta && (
-        <Alerts
-          tipo={alerta.tipo}
-          mensaje={alerta.mensaje}
-          onClose={() => setAlerta(null)}
-        />
+        <Alerts tipo={alerta.tipo} mensaje={alerta.mensaje} onClose={() => setAlerta(null)} />
       )}
 
       <div className="card-header d-flex justify-content-between align-items-center">
@@ -160,24 +113,15 @@ const LocalCard = ({ empleado,  modoFormulario = false, onChange, onSucursalChan
 
         {!modoFormulario && (
           !editando ? (
-            <button
-              className="btn btn-outline-warning btn-sm"
-              onClick={() => setEditando(true)}
-            >
+            <button className="btn btn-outline-warning btn-sm" onClick={() => setEditando(true)}>
               <i className="bi bi-pencil me-1"></i> Editar
             </button>
           ) : (
             <div>
-              <button
-                className="btn btn-outline-secondary btn-sm me-2"
-                onClick={handleCancelar}
-              >
+              <button className="btn btn-outline-secondary btn-sm me-2" onClick={handleCancelar}>
                 <i className="bi bi-x-circle me-1"></i> Cancelar
               </button>
-              <button
-                className="btn btn-outline-success btn-sm"
-                onClick={handleGuardar}
-              >
+              <button className="btn btn-outline-success btn-sm" onClick={handleGuardar}>
                 <i className="bi bi-save me-1"></i> Guardar
               </button>
             </div>
@@ -186,32 +130,27 @@ const LocalCard = ({ empleado,  modoFormulario = false, onChange, onSucursalChan
       </div>
 
       <div className="card-body">
-      {/* ====== FILA 1: CONFIGURACIÓN GENERAL ====== */}
+        {/* ====== FILA 1: CONFIGURACIÓN GENERAL ====== */}
         <div className="row mb-3">
           {/* SUCURSAL */}
           <div className="col-md-6">
             <strong>Sucursal:</strong>
-            
+
             {editando ? (
               <>
                 <span className="text-danger">*</span>
                 <select
                   className="form-select form-select-sm mt-1"
-                  value={formData.id_sucursal ?? ""}   // ← React necesita "" si es null
+                  value={formData.id_sucursal ?? ""}
                   onChange={(e) => {
                     const id = e.target.value === "" ? null : Number(e.target.value);
-
                     setFormData((prev) => ({ ...prev, id_sucursal: id }));
-
                     if (modoFormulario && onSucursalChange && id !== null) {
                       onSucursalChange(id);
                     }
                   }}
                 >
-                  {modoFormulario && (
-                    <option value="">Seleccione sucursal</option>
-                  )}
-
+                  {modoFormulario && <option value="">Seleccione sucursal</option>}
                   {sucursales.map((s) => (
                     <option key={s.id_sucursal} value={s.id_sucursal}>
                       {s.nombre}
@@ -221,10 +160,7 @@ const LocalCard = ({ empleado,  modoFormulario = false, onChange, onSucursalChan
               </>
             ) : (
               <div className="mt-1">
-                {
-                  sucursales.find((s) => s.id_sucursal === formData.id_sucursal)
-                    ?.nombre || "—"
-                }
+                {sucursales.find((s) => s.id_sucursal === formData.id_sucursal)?.nombre || "—"}
               </div>
             )}
           </div>
@@ -234,20 +170,15 @@ const LocalCard = ({ empleado,  modoFormulario = false, onChange, onSucursalChan
             <strong>Cotización:</strong>
             <div className="mt-1">
               {editando ? (
-                
                 <ToggleSwitch
                   checked={formData.cotizacion}
                   onChange={(value) => {
                     setFormData((prev) => ({ ...prev, cotizacion: value }));
-                    if (modoFormulario && onChange) {
-                      onChange("cotizacion", value);
-                    }
+                    if (modoFormulario && onChange) onChange("cotizacion", value);
                   }}
                 />
               ) : (
-                <span>
-                  {formData.cotizacion ? "Sí" : "No"}
-                </span>
+                <span>{formData.cotizacion ? "Sí" : "No"}</span>
               )}
             </div>
           </div>
@@ -263,17 +194,11 @@ const LocalCard = ({ empleado,  modoFormulario = false, onChange, onSucursalChan
             funcionesEmpleado.length > 0 ? (
               <div className="d-flex flex-wrap gap-2 mt-2">
                 {funcionesEmpleado.map((f) => (
-                  <BadgeFuncion
-                    key={f.id_funcion}
-                    nombre={f.nombre}
-                    color={f.Color?.codigo_css}
-                  />
+                  <BadgeFuncion key={f.id_funcion} nombre={f.nombre} color={f.Color?.codigo_css} />
                 ))}
               </div>
             ) : (
-              <p className="text-muted small mt-1">
-                No tiene funciones asignadas.
-              </p>
+              <p className="text-muted small mt-1">No tiene funciones asignadas.</p>
             )
           ) : (
             <div className="d-flex flex-wrap gap-2 mt-2">
@@ -281,9 +206,7 @@ const LocalCard = ({ empleado,  modoFormulario = false, onChange, onSucursalChan
                 <span
                   key={f.id_funcion}
                   className="badge d-flex align-items-center gap-1"
-                  style={{
-                    backgroundColor: f.Color?.codigo_css || "#6c757d",
-                  }}
+                  style={{ backgroundColor: f.Color?.codigo_css || "#6c757d" }}
                 >
                   {f.nombre}
                   <i
@@ -307,7 +230,6 @@ const LocalCard = ({ empleado,  modoFormulario = false, onChange, onSucursalChan
           )}
         </div>
       </div>
-
     </div>
   );
 };

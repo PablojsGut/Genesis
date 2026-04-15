@@ -22,14 +22,12 @@ export const getSucursalesByCuenta = async () => {
 /* ===============================
    GET DETALLE EMPLEADOS
 ================================ */
-export const getDetalleEmpleados = async (id_sucursal) => {
+export const getDetalleEmpleados = async () => {
   try {
-    const response = await fetch(`${URL}/empleado/detalle/${id_sucursal}`, {
-      headers: getAuthHeaders()
+    const response = await fetch(`${URL}/empleado/detalle`, {
+      headers: getAuthHeaders(),
     });
-
     return await handleResponse(response, "Error al obtener empleados");
-
   } catch (error) {
     console.error("❌ Error en getDetalleEmpleados:", error);
     return [];

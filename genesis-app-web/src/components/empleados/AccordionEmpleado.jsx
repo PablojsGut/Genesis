@@ -2,13 +2,9 @@
 import React, { useState } from "react";
 import DatosEmpleado from "./DatosEmpleado";
 
-const EmpleadoAccordion = ({ detalle, sucursal, sucursalId, idx, sucursales }) => {
+const AccordionEmpleado = ({ detalle, sucursal, sucursalId, idx, sucursales, funciones, tiposDisponibilidad }) => {
   const [openKey, setOpenKey] = useState(0);
   const empleado = detalle;
-
-  const handleToggle = () => {
-    setOpenKey((k) => k + 1); // 👈 fuerza reinicio interno
-  };
 
   return (
     <div className="accordion-item">
@@ -19,15 +15,11 @@ const EmpleadoAccordion = ({ detalle, sucursal, sucursalId, idx, sucursales }) =
           data-bs-toggle="collapse"
           data-bs-target={`#collapse-${sucursalId}-${idx}`}
           aria-expanded="false"
-          aria-controls={`collapse-${sucursalId}-${idx}`}
-          onClick={handleToggle}
+          onClick={() => setOpenKey((k) => k + 1)}
         >
           <strong>
-            ID: {empleado.id_empleado}° | {empleado.nombre}{" "}
-            {empleado.ap_paterno}
-            {empleado.ap_materno
-              ? ` ${empleado.ap_materno.charAt(0)}.`
-              : ""}
+            ID: {empleado.id_empleado}° | {empleado.nombre} {empleado.ap_paterno}
+            {empleado.ap_materno ? ` ${empleado.ap_materno.charAt(0)}.` : ""}
           </strong>
         </button>
       </h2>
@@ -38,12 +30,13 @@ const EmpleadoAccordion = ({ detalle, sucursal, sucursalId, idx, sucursales }) =
         data-bs-parent={`#accordion-${sucursalId}`}
       >
         <div className="accordion-body">
-          {/* 👇 CLAVE: remount total */}
           <DatosEmpleado
             key={`${empleado.id_empleado}-${openKey}`}
             empleado={empleado}
             sucursal={sucursal}
             sucursales={sucursales}
+            funciones={funciones}
+            tiposDisponibilidad={tiposDisponibilidad}
           />
         </div>
       </div>
@@ -51,4 +44,4 @@ const EmpleadoAccordion = ({ detalle, sucursal, sucursalId, idx, sucursales }) =
   );
 };
 
-export default EmpleadoAccordion;
+export default AccordionEmpleado;

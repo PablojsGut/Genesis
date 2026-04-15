@@ -11,6 +11,7 @@ import NombreHuellero from "../models/NombreHuellero.js";
 import Funcion from "../models/Funcion.js";
 import Color from "../models/Color.js";
 import TipoDisponibilidad from "../models/TipoDisponibilidad.js";
+import DetalleCuentaSucursal from "../models/DetalleCuentaSucursal.js";
 
 import DireccionService from "./direccion.service.js";
 
@@ -43,57 +44,74 @@ export default class EmpleadoService {
     return await empleado.destroy();
   }
 
-  async getDetalleEmpleadosSucursal(id_sucursal) {
-    const empleados = await Empleado.findAll({
-      where: { id_sucursal },
+  async getDetalleEmpleadosSucursal(id_cuenta) {
+    // 1️⃣ Obtener todas las sucursales asociadas a la cuenta
+    const detalles = await DetalleCuentaSucursal.findAll({
+      where: { id_cuenta },
       include: [
         {
-          model: Direccion,
-          attributes: ["id_direccion", "calle", "num", "dpto", "id_comuna"],
-        },
-        {
           model: Sucursal,
-          attributes: ["nombre"],
-        },
-        {
-          model: DetalleFuncion,
           include: [
-            {
-              model: Funcion,
-              attributes: ["id_funcion", "nombre", "id_color"],
-              include: [{ model: Color, attributes: ["codigo_css"] }],
-            },
+            { model: Color, attributes: ["nombre", "codigo_css"] },
+            { model: Direccion, attributes: ["calle", "num", "dpto", "id_comuna"] },
           ],
         },
-        {
-          model: HistorialDisponibilidad,
-          attributes: ["registro", "fecha_inicio", "fecha_termino"],
-          include: [
-            {
-              model: TipoDisponibilidad,
-              attributes: ["id_tipo_disponibilidad", "tipo_disponibilidad"],
-            },
-          ],
-        },
-        {
-          model: NombreHuellero,
-          attributes: ["id_nombre_huellero", "nombre_empleado", "num"],
-          include: [
-            {
-              model: Sucursal,
-              attributes: ["nombre"],
-            },
-          ],
-        }
       ],
     });
 
-    if (!empleados || empleados.length === 0) {
-      throw new Error("No hay empleados para esta sucursal");
+    if (!detalles || detalles.length === 0) {
+      throw new Error("No hay sucursales asociadas a esta cuenta");
     }
 
-    // 🔹 Con los getters en el modelo, ya vienen normalizados
-    return empleados.map((emp) => emp.get({ plain: true }));
+    // 2️⃣ Para cada sucursal, traer el detalle de sus empleados
+    const resultado = await Promise.all(
+      detalles.map(async (detalle) => {
+        const sucursal = detalle.Sucursal.get({ plain: true });
+
+        const empleados = await Empleado.findAll({
+          where: { id_sucursal: sucursal.id_sucursal },
+          include: [
+            {
+              model: Direccion,
+              attributes: ["id_direccion", "calle", "num", "dpto", "id_comuna"],
+            },
+            {
+              model: DetalleFuncion,
+              include: [
+                {
+                  model: Funcion,
+                  attributes: ["id_funcion", "nombre", "id_color"],
+                  include: [{ model: Color, attributes: ["codigo_css"] }],
+                },
+              ],
+            },
+            {
+              model: HistorialDisponibilidad,
+              attributes: ["registro", "fecha_inicio", "fecha_termino"],
+              include: [
+                {
+                  model: TipoDisponibilidad,
+                  attributes: ["id_tipo_disponibilidad", "tipo_disponibilidad"],
+                },
+              ],
+            },
+            {
+              model: NombreHuellero,
+              attributes: ["id_nombre_huellero", "nombre_empleado", "num"],
+              include: [{ model: Sucursal, attributes: ["nombre"] }],
+            },
+          ],
+        });
+
+        return {
+          ...sucursal,
+          empleados_count: empleados.length,
+          empleados: empleados.map((emp) => emp.get({ plain: true })),
+        };
+      })
+    );
+
+    return resultado;
   }
 
   async updateDatosCard(id_empleado, data) {
@@ -300,10 +318,18 @@ export default class EmpleadoService {
 
     const include = [];
 
+    // ── Filtro disponibilidad: solo empleados disponibles (id_tipo_disponibilidad = 1) ──
+    include.push({
+      model: HistorialDisponibilidad,
+      required: true,  // INNER JOIN — excluye empleados sin disponibilidad activa
+      where: { id_tipo_disponibilidad: 1 },
+      attributes: []
+    });
+
     if (id_funcion) {
       include.push({
         model: DetalleFuncion,
-        required: true,           // INNER JOIN — solo empleados que tengan esa función
+        required: true,
         where: { id_funcion },
         attributes: []
       });

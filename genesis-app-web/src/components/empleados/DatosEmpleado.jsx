@@ -6,47 +6,31 @@ import LocalCard from "./LocalCard";
 import DisponibilidadCard from "./DisponibilidadCard";
 import HuelleroCard from "./HuelleroCard";
 
-const DatosEmpleado = ({ 
-  empleado, 
-  sucursal, 
-  sucursales,
-  mostrarExtras = true,  // 👈 nueva prop
-  onChange,
-  onSucursalChange
-}) => {
-  if (!empleado) {
-    return <p className="text-muted">No se encontraron datos del empleado.</p>;
-  }
+const DatosEmpleado = ({ empleado, sucursal, sucursales, mostrarExtras = true, funciones, tiposDisponibilidad, onChange, onSucursalChange }) => {
+  if (!empleado) return <p className="text-muted">No se encontraron datos del empleado.</p>;
 
   return (
     <div className="container">
-      <DatosCard 
-        empleado={empleado} 
-        modoFormulario={!mostrarExtras}
-        onChange={onChange}
-      />
+      <DatosCard empleado={empleado} modoFormulario={!mostrarExtras} onChange={onChange} />
 
-      <DireccionCard 
-        empleado={empleado} 
-        sucursal={sucursal} 
-        modoFormulario={!mostrarExtras}
-        onChange={onChange}
-      />
+      <DireccionCard empleado={empleado} sucursal={sucursal} modoFormulario={!mostrarExtras} onChange={onChange} />
 
-      <LocalCard 
-        empleado={empleado} 
-        sucursales={sucursales} 
+      <LocalCard
+        empleado={empleado}
+        sucursales={sucursales}
+        funciones={funciones}           // 👈 ya no fetchea
         modoFormulario={!mostrarExtras}
         onChange={onChange}
         onSucursalChange={onSucursalChange}
       />
 
-
-      {/* 👇 Se muestran solo si corresponde */}
-      {mostrarExtras && <DisponibilidadCard empleado={empleado} />}
       {mostrarExtras && (
-        <HuelleroCard empleado={empleado} sucursales={sucursales} />
+        <DisponibilidadCard
+          empleado={empleado}
+          tiposDisponibilidad={tiposDisponibilidad}  // 👈 ya no fetchea
+        />
       )}
+      {mostrarExtras && <HuelleroCard empleado={empleado} sucursales={sucursales} />}
     </div>
   );
 };

@@ -49,10 +49,11 @@ export const deleteEmpleado = async (req, res) => {
 
 export const getDetalleEmpleadosSucursal = async (req, res) => {
   try {
-    const data = await service.getDetalleEmpleadosSucursal(req.params.id);
+    const id_cuenta = req.user.id;
+    const data = await service.getDetalleEmpleadosSucursal(id_cuenta);
     res.json(data);
-  } catch (err) {
-    res.status(404).json({ error: err.message });
+  } catch (error) {
+    res.status(400).json({ message: error.message });
   }
 };
 

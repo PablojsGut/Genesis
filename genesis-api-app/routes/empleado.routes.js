@@ -18,7 +18,7 @@ const router = express.Router();
 //router.post("/", createEmpleado);
 //router.put("/:id", updateEmpleado);
 //router.delete("/:id", deleteEmpleado);
-router.get("/detalle/:id", authorizeRoles(1, 2), getDetalleEmpleadosSucursal);
+router.get("/detalle", authorizeRoles(1, 2), getDetalleEmpleadosSucursal);
 router.put("/datos_card/:id", authorizeRoles(1, 2), updateDatosCard);
 router.put("/direccion_card/:id", authorizeRoles(1, 2), updateDireccionCard);
 router.put("/cotizacion/:id", authorizeRoles(1, 2), updateCotizacion);
