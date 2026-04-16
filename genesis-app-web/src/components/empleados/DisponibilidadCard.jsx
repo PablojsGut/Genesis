@@ -3,20 +3,23 @@ import React, { useEffect, useMemo, useState } from "react";
 import BadgeDisponibilidad from "../BadgeDisponibilidad";
 import Alerts from "../Alerts.jsx";
 import HistorialDisponibilidadTable from "./HistorialDisponibilidadTable";
-import { getDisponibilidadEmpleadoPorFecha } from "../../utils/apis/api-app/get.js";
 import { postHistorialDisponibilidad } from "../../utils/apis/api-app/post.js";
 import { deleteHistorialDisponibilidad } from "../../utils/apis/api-app/delete.js";
 import { validarDisponibilidad } from "../../utils/validators/disponibilidad.js";
 import { date_fromInputToDisplay } from "../../utils/normalizers/fecha.js";
 
-// 👆 getDisponibilidades eliminado — ahora viene como prop
+// 👆 getDisponibilidadEmpleadoPorFecha eliminado — ya no se necesita
 
 const DisponibilidadCard = ({ empleado, tiposDisponibilidad = [] }) => {
   const [editando, setEditando] = useState(false);
   const [alerta, setAlerta] = useState(null);
-  const [disponibilidadActual, setDisponibilidadActual] = useState(null);
   const [historialOriginal, setHistorialOriginal] = useState([]);
   const [historialEditado, setHistorialEditado] = useState([]);
+
+  // 🔹 Estado actual derivado directo del empleado, sin llamada a la API
+  const [estadoActual, setEstadoActual] = useState(
+    empleado.estado_disponibilidad ?? "SIN REGISTRO"
+  );
 
   const [formData, setFormData] = useState({
     id_tipo_disponibilidad: "",
@@ -26,7 +29,7 @@ const DisponibilidadCard = ({ empleado, tiposDisponibilidad = [] }) => {
 
   const hoy = new Date().toISOString().split("T")[0];
 
-  // 🔹 Normalizar historial usando tiposDisponibilidad (prop)
+  // 🔹 Normalizar historial
   const normalizarHistorial = (historial = []) =>
     historial.map((h, i) => {
       const tipoTexto = h.TipoDisponibilidad?.tipo_disponibilidad || "—";
@@ -43,7 +46,7 @@ const DisponibilidadCard = ({ empleado, tiposDisponibilidad = [] }) => {
       };
     });
 
-  // 🔹 Inicializar historial cuando llega el empleado (tiposDisponibilidad ya disponible)
+  // 🔹 Inicializar historial
   useEffect(() => {
     if (tiposDisponibilidad.length && empleado.HistorialDisponibilidads) {
       const normalizado = normalizarHistorial(empleado.HistorialDisponibilidads);
@@ -52,53 +55,23 @@ const DisponibilidadCard = ({ empleado, tiposDisponibilidad = [] }) => {
     }
   }, [tiposDisponibilidad, empleado.HistorialDisponibilidads]);
 
-  // 🔹 Cargar disponibilidad actual del empleado para hoy (sigue siendo por empleado)
+  // 🔹 Sincronizar estadoActual si cambia el empleado
   useEffect(() => {
-    const cargarDisponibilidadActual = async () => {
-      try {
-        const data = await getDisponibilidadEmpleadoPorFecha(empleado.id_empleado, hoy);
-        setDisponibilidadActual(data);
-      } catch (err) {
-        console.error("Error obteniendo disponibilidad", err);
-      }
-    };
-
-    if (empleado?.id_empleado) cargarDisponibilidadActual();
+    setEstadoActual(empleado.estado_disponibilidad ?? "SIN REGISTRO");
   }, [empleado.id_empleado]);
 
-  // 🔹 Sincronizar formData cuando cambia la disponibilidad actual
-  useEffect(() => {
-    if (disponibilidadActual) {
-      setFormData({
-        id_tipo_disponibilidad: disponibilidadActual.id_tipo_disponibilidad || "",
-        fecha_inicio: disponibilidadActual.fecha_inicio || "",
-        fecha_termino: disponibilidadActual.fecha_termino || "",
-      });
-    }
-  }, [disponibilidadActual]);
-
   const disponibilidadSeleccionadaObj = tiposDisponibilidad.find(
-    (d) => d.id_tipo_disponibilidad === formData.id_tipo_disponibilidad
+    (d) => d.tipo_disponibilidad === estadoActual
   );
 
   const fechasDeshabilitadas =
-    disponibilidadSeleccionadaObj?.tipo_disponibilidad === "DISPONIBLE" ||
-    disponibilidadSeleccionadaObj?.tipo_disponibilidad === "NO DISPONIBLE";
+    estadoActual === "DISPONIBLE" || estadoActual === "NO DISPONIBLE";
 
-  // 🔹 Limpiar fechas si el tipo seleccionado no las necesita
   useEffect(() => {
     if (fechasDeshabilitadas) {
       setFormData((prev) => ({ ...prev, fecha_inicio: "", fecha_termino: "" }));
     }
   }, [formData.id_tipo_disponibilidad]);
-
-  const disponibilidadSeleccionada = useMemo(
-    () =>
-      tiposDisponibilidad.find(
-        (d) => d.tipo_disponibilidad === disponibilidadActual?.tipo_disponibilidad
-      ),
-    [tiposDisponibilidad, disponibilidadActual]
-  );
 
   /* ===============================
      HANDLERS
@@ -130,12 +103,13 @@ const DisponibilidadCard = ({ empleado, tiposDisponibilidad = [] }) => {
         formData.fecha_termino || null
       );
 
-      const dataActualizada = await getDisponibilidadEmpleadoPorFecha(empleado.id_empleado, hoy);
-      setDisponibilidadActual(dataActualizada);
-
       const tipoTexto =
-        tiposDisponibilidad.find((d) => d.id_tipo_disponibilidad === id_tipo_disponibilidad)
-          ?.tipo_disponibilidad || "—";
+        tiposDisponibilidad.find(
+          (d) => d.id_tipo_disponibilidad === id_tipo_disponibilidad
+        )?.tipo_disponibilidad || "—";
+
+      // 🔹 Actualizar estado local sin llamar a la API
+      setEstadoActual(tipoTexto);
 
       setHistorialEditado((prev) => [
         ...prev,
@@ -149,6 +123,7 @@ const DisponibilidadCard = ({ empleado, tiposDisponibilidad = [] }) => {
         },
       ]);
 
+      setFormData({ id_tipo_disponibilidad: "", fecha_inicio: "", fecha_termino: "" });
       setAlerta({ tipo: "success", mensaje: "Disponibilidad registrada correctamente" });
       setEditando(false);
     } catch (error) {
@@ -157,13 +132,7 @@ const DisponibilidadCard = ({ empleado, tiposDisponibilidad = [] }) => {
   };
 
   const handleCancelar = () => {
-    if (disponibilidadActual) {
-      setFormData({
-        id_tipo_disponibilidad: disponibilidadActual.id_tipo_disponibilidad || "",
-        fecha_inicio: disponibilidadActual.fecha_inicio || "",
-        fecha_termino: disponibilidadActual.fecha_termino || "",
-      });
-    }
+    setFormData({ id_tipo_disponibilidad: "", fecha_inicio: "", fecha_termino: "" });
     setHistorialEditado(historialOriginal);
     setEditando(false);
     setAlerta(null);
@@ -189,8 +158,20 @@ const DisponibilidadCard = ({ empleado, tiposDisponibilidad = [] }) => {
       setHistorialOriginal(filtrar);
       setHistorialEditado(filtrar);
 
-      const dataActualizada = await getDisponibilidadEmpleadoPorFecha(empleado.id_empleado, hoy);
-      setDisponibilidadActual(dataActualizada);
+      // 🔹 Recalcular estado desde el historial actualizado sin llamar a la API
+      const historialActualizado = historialEditado.filter(
+        (h) =>
+          !(
+            h.id_tipo_disponibilidad === registro.id_tipo_disponibilidad &&
+            h.registro === registro.registro
+          )
+      );
+
+      const ultimoRegistro = [...historialActualizado]
+        .filter((h) => h.registro <= hoy)
+        .sort((a, b) => (a.registro > b.registro ? -1 : 1))[0];
+
+      setEstadoActual(ultimoRegistro?.disponibilidad ?? "SIN REGISTRO");
 
       setEditando(false);
       setAlerta({ tipo: "success", mensaje: "Registro eliminado y cambios guardados" });
@@ -288,11 +269,22 @@ const DisponibilidadCard = ({ empleado, tiposDisponibilidad = [] }) => {
         ) : (
           <>
             <div className="mt-2">
-              <BadgeDisponibilidad disponibilidad={disponibilidadSeleccionada?.tipo_disponibilidad} />
+              {/* 🔹 Usa estadoActual directo, sin depender de disponibilidadActual */}
+              <BadgeDisponibilidad disponibilidad={estadoActual} />
             </div>
             <div className="text-muted small mt-1">
-              <div>Inicio: {formData.fecha_inicio ? date_fromInputToDisplay(formData.fecha_inicio) : "—"}</div>
-              <div>Término: {formData.fecha_termino ? date_fromInputToDisplay(formData.fecha_termino) : "—"}</div>
+              <div>
+                Inicio:{" "}
+                {formData.fecha_inicio
+                  ? date_fromInputToDisplay(formData.fecha_inicio)
+                  : "—"}
+              </div>
+              <div>
+                Término:{" "}
+                {formData.fecha_termino
+                  ? date_fromInputToDisplay(formData.fecha_termino)
+                  : "—"}
+              </div>
             </div>
           </>
         )}

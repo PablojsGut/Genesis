@@ -6,7 +6,7 @@ import LocalCard from "./LocalCard";
 import DisponibilidadCard from "./DisponibilidadCard";
 import HuelleroCard from "./HuelleroCard";
 
-const DatosEmpleado = ({ empleado, sucursal, sucursales, mostrarExtras = true, funciones, tiposDisponibilidad, onChange, onSucursalChange }) => {
+const DatosEmpleado = ({ empleado, sucursal, sucursales, mostrarExtras = true, funciones, tiposDisponibilidad, jornadas, onChange, onSucursalChange }) => {
   if (!empleado) return <p className="text-muted">No se encontraron datos del empleado.</p>;
 
   return (
@@ -18,7 +18,8 @@ const DatosEmpleado = ({ empleado, sucursal, sucursales, mostrarExtras = true, f
       <LocalCard
         empleado={empleado}
         sucursales={sucursales}
-        funciones={funciones}           // 👈 ya no fetchea
+        funciones={funciones}
+        jornadas={jornadas}   // 👈
         modoFormulario={!mostrarExtras}
         onChange={onChange}
         onSucursalChange={onSucursalChange}

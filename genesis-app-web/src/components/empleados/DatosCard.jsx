@@ -15,6 +15,7 @@ const DatosCard = ({ empleado, modoFormulario = false, onChange }) => {
     nombre: empleado.nombre || "",
     ap_paterno: empleado.ap_paterno || "",
     ap_materno: empleado.ap_materno || "",
+    apodo: empleado.apodo || "",
     nacimiento: empleado.nacimiento || "", 
     fono: empleado.fono || "",
     mail: empleado.mail || "",
@@ -26,6 +27,7 @@ const DatosCard = ({ empleado, modoFormulario = false, onChange }) => {
       nombre: empleado.nombre || "",
       ap_paterno: empleado.ap_paterno || "",
       ap_materno: empleado.ap_materno || "",
+      apodo: empleado.apodo || "",
       nacimiento: empleado.nacimiento || "",
       fono: empleado.fono || "",
       mail: empleado.mail || "",
@@ -55,6 +57,7 @@ const DatosCard = ({ empleado, modoFormulario = false, onChange }) => {
       nombre: empleado.nombre || "",
       ap_paterno: empleado.ap_paterno || "",
       ap_materno: empleado.ap_materno || "",
+      apodo: empleado.apodo || "",
       nacimiento: empleado.nacimiento || "",
       fono: empleado.fono || "",
       mail: empleado.mail || "",
@@ -184,6 +187,15 @@ const DatosCard = ({ empleado, modoFormulario = false, onChange }) => {
               <input className="form-control form-control-sm mt-1" name="ap_materno" value={formData.ap_materno} onChange={handleChange} />
             ) : (
               <span> {formData.ap_materno || "—"} </span>
+            )}
+          </div>
+
+          <div className="col-md-6 mb-2">
+            <strong>Apodo:</strong>
+            {editando ? (
+              <input className="form-control form-control-sm mt-1" name="apodo" value={formData.apodo} onChange={handleChange} />
+            ) : (
+              <span> {formData.apodo || "—"} </span>
             )}
           </div>
 

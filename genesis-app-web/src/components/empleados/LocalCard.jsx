@@ -7,18 +7,15 @@ import Alerts from "../Alerts.jsx";
 import { postFuncionesEmpleado } from "../../utils/apis/api-app/post.js";
 import { putCotizacion, putActualizarSucursalEmpleado } from "../../utils/apis/api-app/put.js";
 
-// 👆 getFunciones y getListaSucursales eliminados — ahora vienen como props
-
-const LocalCard = ({ empleado, sucursales = [], funciones = [], modoFormulario = false, onChange, onSucursalChange }) => {
+const LocalCard = ({ empleado, sucursales = [], funciones = [], jornadas = [], modoFormulario = false, onChange, onSucursalChange }) => {
   const [editando, setEditando] = useState(modoFormulario);
   const [alerta, setAlerta] = useState(null);
-
-  // 👆 listaFunciones y sucursales como estado local eliminados
 
   const [formData, setFormData] = useState({
     cotizacion: empleado.cotizacion || false,
     funciones_ids: empleado.DetalleFuncions?.map((f) => f.Funcion.id_funcion) || [],
     id_sucursal: modoFormulario ? null : empleado.id_sucursal ?? null,
+    id_jornada: empleado.id_jornada ?? null,  // 👈
   });
 
   useEffect(() => {
@@ -27,6 +24,7 @@ const LocalCard = ({ empleado, sucursales = [], funciones = [], modoFormulario =
         cotizacion: empleado.cotizacion || false,
         funciones_ids: empleado.DetalleFuncions?.map((f) => f.Funcion.id_funcion) || [],
         id_sucursal: empleado.id_sucursal ?? null,
+        id_jornada: empleado.id_jornada ?? null,  // 👈
       });
     }
   }, [empleado, modoFormulario]);
@@ -34,8 +32,6 @@ const LocalCard = ({ empleado, sucursales = [], funciones = [], modoFormulario =
   useEffect(() => {
     if (!modoFormulario) setEditando(false);
   }, [empleado?.id_empleado, modoFormulario]);
-
-  // 👆 useEffect de carga de funciones y sucursales eliminado
 
   /* =========================
      HELPERS
@@ -47,6 +43,8 @@ const LocalCard = ({ empleado, sucursales = [], funciones = [], modoFormulario =
   const funcionesDisponibles = funciones.filter(
     (f) => !formData.funciones_ids.includes(f.id_funcion)
   );
+
+  const jornadaActual = jornadas.find((j) => j.id_jornada === formData.id_jornada);
 
   const syncFunciones = async (nuevasFunciones) => {
     if (modoFormulario) return;
@@ -92,6 +90,7 @@ const LocalCard = ({ empleado, sucursales = [], funciones = [], modoFormulario =
       cotizacion: empleado.cotizacion || false,
       funciones_ids: empleado.DetalleFuncions?.map((f) => f.Funcion.id_funcion) || [],
       id_sucursal: modoFormulario ? null : empleado.id_sucursal ?? null,
+      id_jornada: empleado.id_jornada ?? null,  // 👈
     });
     setEditando(false);
     setAlerta(null);
@@ -130,12 +129,11 @@ const LocalCard = ({ empleado, sucursales = [], funciones = [], modoFormulario =
       </div>
 
       <div className="card-body">
-        {/* ====== FILA 1: CONFIGURACIÓN GENERAL ====== */}
+        {/* ====== FILA 1: SUCURSAL + COTIZACIÓN ====== */}
         <div className="row mb-3">
           {/* SUCURSAL */}
           <div className="col-md-6">
             <strong>Sucursal:</strong>
-
             {editando ? (
               <>
                 <span className="text-danger">*</span>
@@ -186,7 +184,55 @@ const LocalCard = ({ empleado, sucursales = [], funciones = [], modoFormulario =
 
         <hr />
 
-        {/* ====== FILA 2: FUNCIONES ====== */}
+        {/* ====== FILA 2: JORNADA ====== */}
+        <div className="mb-3">
+          <strong>Jornada:</strong>
+
+          {editando ? (
+            <div className="d-flex flex-wrap gap-2 mt-2">
+              {jornadas.map((j) => {
+                const seleccionada = formData.id_jornada === j.id_jornada;
+                return (
+                  <button
+                    key={j.id_jornada}
+                    type="button"
+                    className={`btn btn-sm ${seleccionada ? "btn-primary" : "btn-outline-secondary"}`}
+                    onClick={() => {
+                      setFormData((prev) => ({ ...prev, id_jornada: j.id_jornada }));
+                      if (modoFormulario && onChange) onChange("id_jornada", j.id_jornada);
+                    }}
+                  >
+                    {j.texto}
+                  </button>
+                );
+              })}
+
+              {/* Opción sin jornada */}
+              <button
+                type="button"
+                className={`btn btn-sm ${formData.id_jornada === null ? "btn-primary" : "btn-outline-secondary"}`}
+                onClick={() => {
+                  setFormData((prev) => ({ ...prev, id_jornada: null }));
+                  if (modoFormulario && onChange) onChange("id_jornada", null);
+                }}
+              >
+                Sin jornada
+              </button>
+            </div>
+          ) : (
+            <div className="mt-1">
+              {jornadaActual ? (
+                <span className="badge bg-secondary fs-6">{jornadaActual.texto}</span>
+              ) : (
+                <span className="text-muted">—</span>
+              )}
+            </div>
+          )}
+        </div>
+
+        <hr />
+
+        {/* ====== FILA 3: FUNCIONES ====== */}
         <div>
           <strong>Funciones:</strong>
 

@@ -198,3 +198,17 @@ export const getHorasLibro = async (mes_inicio, anio_inicio, mes_fin, anio_fin) 
     return [];
   }
 };
+
+export const getCombosEmpleados = async () => {
+  try {
+    const response = await fetch(`${URL}/combo/pantalla-empleados`, {
+      headers: getAuthHeaders()
+    });
+
+    return await handleResponse(response, "Error al obtener combos para la pantalla de empleados");
+
+  } catch (error) {
+    console.error("❌ Error en getCombosEmpleados:", error);
+    return [];
+  }
+};

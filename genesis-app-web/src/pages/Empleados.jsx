@@ -1,30 +1,48 @@
 // src/pages/Empleados.jsx
 import React, { useEffect, useState } from "react";
-import { getDetalleEmpleados, getFunciones, getDisponibilidades } from "../utils/apis/api-app/get";
+import { getDetalleEmpleados, getCombosEmpleados } from "../utils/apis/api-app/get";
 import AccordionEmpleado from "../components/empleados/AccordionEmpleado";
 
 function Empleados() {
-  const [sucursales, setSucursales] = useState([]);
+  const [sucursales, setSucursales] = useState([]);       // detalle con empleados
+  const [sucursalesCbo, setSucursalesCbo] = useState([]); // lista plana para LocalCard
   const [funciones, setFunciones] = useState([]);
   const [tiposDisponibilidad, setTiposDisponibilidad] = useState([]);
   const [activeTab, setActiveTab] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [jornadas, setJornadas] = useState([]);
 
   const sucursalActiva = sucursales.find((s) => s.id_sucursal === activeTab);
 
   useEffect(() => {
     const cargar = async () => {
       try {
-        // 🔥 Las 3 llamadas en paralelo, una sola vez
-        const [data, listaFunciones, listaDisponibilidades] = await Promise.all([
+        const [data, combos] = await Promise.all([
           getDetalleEmpleados(),
-          getFunciones(),
-          getDisponibilidades(),
+          getCombosEmpleados(),
         ]);
 
         setSucursales(data);
-        setFunciones(listaFunciones);
-        setTiposDisponibilidad(listaDisponibilidades);
+
+        // 🔹 Lista plana de sucursales para LocalCard (select de sucursal)
+        setSucursalesCbo(combos.sucursales ?? []);
+        setJornadas(combos.jornadas ?? []);
+
+        // 🔹 LocalCard espera f.Color.codigo_css — adaptamos la forma
+        setFunciones(
+          (combos.funciones ?? []).map((f) => ({
+            ...f,
+            Color: { codigo_css: f.codigo_css },
+          }))
+        );
+
+        // 🔹 DisponibilidadCard espera d.tipo_disponibilidad — adaptamos el campo
+        setTiposDisponibilidad(
+          (combos.disponibilidades ?? []).map((d) => ({
+            ...d,
+            tipo_disponibilidad: d.nombre,
+          }))
+        );
 
         if (data.length > 0) setActiveTab(data[0].id_sucursal);
       } catch (error) {
@@ -35,7 +53,7 @@ function Empleados() {
     };
 
     cargar();
-  }, []); // 👈 solo al montar la página
+  }, []);
 
   if (loading) {
     return (
@@ -73,9 +91,10 @@ function Empleados() {
               sucursal={sucursalActiva}
               sucursalId={activeTab}
               idx={idx}
-              sucursales={sucursales}
-              funciones={funciones}               // 👇 bajan como props
+              sucursales={sucursalesCbo}       // 👈 lista plana del combo para LocalCard
+              funciones={funciones}
               tiposDisponibilidad={tiposDisponibilidad}
+              jornadas={jornadas}
             />
           ))
         ) : (

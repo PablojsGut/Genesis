@@ -17,6 +17,30 @@ import DireccionService from "./direccion.service.js";
 
 const direccionService = new DireccionService();
 
+// Determina el estado de disponibilidad de un empleado para una fecha dada
+function calcularEstadoDisponibilidad(historial = [], fechaHoy) {
+  if (!historial.length) return "SIN REGISTRO";
+
+  // 1️⃣ Buscar si hay un registro con rango de fechas que cubra hoy
+  const registroPeriodo = historial.find((h) => {
+    if (!h.fecha_inicio || !h.fecha_termino) return false;
+    return fechaHoy >= h.fecha_inicio && fechaHoy <= h.fecha_termino;
+  });
+
+  if (registroPeriodo) {
+    return registroPeriodo.TipoDisponibilidad?.tipo_disponibilidad ?? "SIN REGISTRO";
+  }
+
+  // 2️⃣ Si no hay periodo activo, tomar el registro más reciente hasta hoy
+  const registrosPasados = historial
+    .filter((h) => h.registro <= fechaHoy)
+    .sort((a, b) => (a.registro > b.registro ? -1 : 1)); // desc
+
+  if (!registrosPasados.length) return "SIN REGISTRO";
+
+  return registrosPasados[0].TipoDisponibilidad?.tipo_disponibilidad ?? "SIN REGISTRO";
+}
+
 export default class EmpleadoService {
   constructor() {}
 
@@ -45,7 +69,8 @@ export default class EmpleadoService {
   }
 
   async getDetalleEmpleadosSucursal(id_cuenta) {
-    // 1️⃣ Obtener todas las sucursales asociadas a la cuenta
+    const hoy = new Date().toISOString().split("T")[0];
+    // 1️⃣ Traer sucursales asociadas a la cuenta
     const detalles = await DetalleCuentaSucursal.findAll({
       where: { id_cuenta },
       include: [
@@ -106,7 +131,17 @@ export default class EmpleadoService {
         return {
           ...sucursal,
           empleados_count: empleados.length,
-          empleados: empleados.map((emp) => emp.get({ plain: true })),
+          empleados: empleados.map((emp) => {
+            const plain = emp.get({ plain: true });
+
+            return {
+              ...plain,
+              estado_disponibilidad: calcularEstadoDisponibilidad(
+                plain.HistorialDisponibilidads,
+                hoy
+              ),
+            };
+          }),
         };
       })
     );
@@ -123,7 +158,7 @@ export default class EmpleadoService {
     }
 
     // Solo permitimos estos campos
-    const camposActualizables = ["nombre", "ap_paterno", "ap_materno", "nacimiento", "fono", "mail", "rut"];
+    const camposActualizables = ["nombre", "ap_paterno", "ap_materno", "apodo", "nacimiento", "fono", "mail", "rut"];
     const dataFiltrada = {};
     camposActualizables.forEach((campo) => {
       if (campo in data) dataFiltrada[campo] = data[campo];
