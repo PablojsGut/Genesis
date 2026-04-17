@@ -12,7 +12,8 @@ import Funcion from "../models/Funcion.js";
 import Color from "../models/Color.js";
 import TipoDisponibilidad from "../models/TipoDisponibilidad.js";
 import DetalleCuentaSucursal from "../models/DetalleCuentaSucursal.js";
-
+import DetalleJornada from "../models/DetalleJornada.js";
+import TipoJornada from "../models/TipoJornada.js";
 import DireccionService from "./direccion.service.js";
 
 const direccionService = new DireccionService();
@@ -70,7 +71,7 @@ export default class EmpleadoService {
 
   async getDetalleEmpleadosSucursal(id_cuenta) {
     const hoy = new Date().toISOString().split("T")[0];
-    // 1️⃣ Traer sucursales asociadas a la cuenta
+
     const detalles = await DetalleCuentaSucursal.findAll({
       where: { id_cuenta },
       include: [
@@ -88,7 +89,6 @@ export default class EmpleadoService {
       throw new Error("No hay sucursales asociadas a esta cuenta");
     }
 
-    // 2️⃣ Para cada sucursal, traer el detalle de sus empleados
     const resultado = await Promise.all(
       detalles.map(async (detalle) => {
         const sucursal = detalle.Sucursal.get({ plain: true });
@@ -125,6 +125,19 @@ export default class EmpleadoService {
               attributes: ["id_nombre_huellero", "nombre_empleado", "num"],
               include: [{ model: Sucursal, attributes: ["nombre"] }],
             },
+            {
+              // 👇 Traer todas las jornadas ordenadas desc para quedarnos con la última
+              model: DetalleJornada,
+              attributes: ["id_jornada", "registro"],
+              include: [
+                {
+                  model: TipoJornada,
+                  attributes: ["id_jornada", "jornada", "cant_horas"],
+                },
+              ],
+              order: [["registro", "DESC"]],
+              separate: true, // 👈 necesario para que el ORDER BY funcione en hasMany
+            },
           ],
         });
 
@@ -134,12 +147,26 @@ export default class EmpleadoService {
           empleados: empleados.map((emp) => {
             const plain = emp.get({ plain: true });
 
+            // 🔹 Tomar la jornada con el registro más reciente
+            const jornadaReciente = (plain.DetalleJornadas ?? [])
+              .sort((a, b) => (a.registro > b.registro ? -1 : 1))[0] ?? null;
+
             return {
               ...plain,
               estado_disponibilidad: calcularEstadoDisponibilidad(
                 plain.HistorialDisponibilidads,
                 hoy
               ),
+              // 🔹 Campos planos para que LocalCard los use directo
+              id_jornada: jornadaReciente?.TipoJornada?.id_jornada ?? null,
+              jornada_actual: jornadaReciente
+                ? {
+                    id_jornada: jornadaReciente.TipoJornada.id_jornada,
+                    jornada:    jornadaReciente.TipoJornada.jornada,
+                    cant_horas: jornadaReciente.TipoJornada.cant_horas,
+                    registro:   jornadaReciente.registro,
+                  }
+                : null,
             };
           }),
         };
@@ -234,54 +261,79 @@ export default class EmpleadoService {
     const t = await sequelize.transaction();
 
     try {
-      const { direccion, funciones, ...datosEmpleado } = data;
+      const { direccion, funciones, id_jornada, ...datosEmpleado } = data;
 
-      // ✅ Validar sucursal
+      // ── Validaciones previas ──────────────────────────────────────────
       const sucursal = await Sucursal.findByPk(datosEmpleado.id_sucursal, { transaction: t });
       if (!sucursal) throw new Error("Sucursal no existe");
 
-      // 🔹 Crear empleado
+      if (!Array.isArray(funciones) || funciones.length === 0) {
+        throw new Error("El empleado debe tener al menos una función asignada");
+      }
+
+      if (!id_jornada) {
+        throw new Error("La jornada es obligatoria");
+      }
+
+      // ── Crear empleado ────────────────────────────────────────────────
       const empleado = await Empleado.create(datosEmpleado, { transaction: t });
 
-      // 🏠 Dirección opcional
-      if (direccion && Object.values(direccion).some(v => v !== null && v !== "")) {
+      // ── Dirección opcional ────────────────────────────────────────────
+      if (direccion && Object.values(direccion).some((v) => v !== null && v !== "")) {
         let direccionExistente = await direccionService.findByData(direccion, t);
-
         if (!direccionExistente) {
           direccionExistente = await Direccion.create(direccion, { transaction: t });
         }
-
         await empleado.update(
           { id_direccion: direccionExistente.id_direccion },
           { transaction: t }
         );
       }
 
-      // 🧩 Funciones opcionales
-      if (Array.isArray(funciones) && funciones.length > 0) {
-        const funcionesUnicas = [...new Set(funciones)];
+      // ── Funciones ─────────────────────────────────────────────────────
+      const funcionesUnicas = [...new Set(funciones)];
+      const funcionesDB = await Funcion.findAll({
+        where: { id_funcion: funcionesUnicas },
+        attributes: ["id_funcion"],
+        transaction: t,
+      });
 
-        const funcionesDB = await Funcion.findAll({
-          where: { id_funcion: funcionesUnicas },
-          attributes: ["id_funcion"],
-          transaction: t
-        });
+      const idsValidos   = funcionesDB.map((f) => f.id_funcion);
+      const idsInvalidos = funcionesUnicas.filter((id) => !idsValidos.includes(id));
+      if (idsInvalidos.length > 0) {
+        throw new Error(`Funciones no existen: ${idsInvalidos.join(", ")}`);
+      }
 
-        const idsValidos = funcionesDB.map(f => f.id_funcion);
-        const idsInvalidos = funcionesUnicas.filter(id => !idsValidos.includes(id));
-
-        if (idsInvalidos.length > 0) {
-          throw new Error(`Funciones no existen: ${idsInvalidos.join(", ")}`);
-        }
-
-        const detalles = idsValidos.map(id_funcion => ({
+      await DetalleFuncion.bulkCreate(
+        idsValidos.map((id_funcion) => ({
           id_empleado: empleado.id_empleado,
           id_funcion,
           registro: new Date(),
-        }));
+        })),
+        { transaction: t }
+      );
 
-        await DetalleFuncion.bulkCreate(detalles, { transaction: t });
-      }
+      // ── Jornada ───────────────────────────────────────────────────────
+      await DetalleJornada.create(
+        {
+          id_empleado: empleado.id_empleado,
+          id_jornada,
+          registro: new Date(),
+        },
+        { transaction: t }
+      );
+
+      // ── Disponibilidad inicial: siempre DISPONIBLE ────────────────────
+      await HistorialDisponibilidad.create(
+        {
+          id_empleado:            empleado.id_empleado,
+          id_tipo_disponibilidad: 1, // DISPONIBLE
+          registro:               new Date().toISOString().split("T")[0],
+          fecha_inicio:           null,
+          fecha_termino:          null,
+        },
+        { transaction: t }
+      );
 
       await t.commit();
       return await this.getById(empleado.id_empleado);
@@ -381,5 +433,73 @@ export default class EmpleadoService {
       id_empleado: e.id_empleado,
       nombre: `${e.nombre} ${e.ap_paterno}`
     }));
+  }
+
+  // empleado.service.js — agregar método
+  async updateLocalCard(id_empleado, { id_sucursal, cotizacion, arreglo_funciones, id_jornada }) {
+    const empleado = await this.getById(id_empleado);
+
+    // ── 1. Actualizar sucursal y cotización en Empleado ──────────────────
+    await empleado.update({ id_sucursal, cotizacion });
+
+    // ── 2. Sync funciones ────────────────────────────────────────────────
+    if (!arreglo_funciones || arreglo_funciones.length === 0) {
+      throw new Error("El empleado debe tener al menos una función asignada");
+    }
+
+    const registro = new Date();
+
+    // Funciones actuales
+    const funcionesActuales = await DetalleFuncion.findAll({
+      where: { id_empleado },
+    });
+
+    const idsActuales = funcionesActuales.map((f) => f.id_funcion);
+    const idsNuevas   = arreglo_funciones.map(Number);
+
+    // Eliminar las que ya no están
+    const idsEliminar = idsActuales.filter((id) => !idsNuevas.includes(id));
+    if (idsEliminar.length > 0) {
+      await DetalleFuncion.destroy({
+        where: { id_empleado, id_funcion: idsEliminar },
+      });
+    }
+
+    // Agregar las nuevas con fecha de registro
+    const idsAgregar = idsNuevas.filter((id) => !idsActuales.includes(id));
+    for (const id_funcion of idsAgregar) {
+      await DetalleFuncion.create({ id_empleado, id_funcion, registro });
+    }
+
+    // ── 3. Jornada ───────────────────────────────────────────────────────
+    if (id_jornada !== undefined && id_jornada !== null) {
+
+      // Obtener el registro de jornada más reciente del empleado
+      const jornadaActual = await DetalleJornada.findOne({
+        where: { id_empleado },
+        order: [["registro", "DESC"]],
+      });
+
+      if (jornadaActual) {
+        const hoy      = new Date();
+        const regAntes = new Date(jornadaActual.registro);
+
+        // Diferencia en meses
+        const diffMeses =
+          (hoy.getFullYear() - regAntes.getFullYear()) * 12 +
+          (hoy.getMonth() - regAntes.getMonth());
+
+        if (diffMeses < 1) {
+          throw new Error(
+            "No se puede cambiar la jornada hasta que haya pasado al menos un mes desde el último cambio"
+          );
+        }
+      }
+
+      // Crear nuevo registro de jornada
+      await DetalleJornada.create({ id_empleado, id_jornada, registro });
+    }
+
+    return { message: "Datos de local actualizados correctamente" };
   }
 }

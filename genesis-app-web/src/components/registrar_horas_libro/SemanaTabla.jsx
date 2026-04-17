@@ -21,11 +21,10 @@ const calcularTotalSemana = (dias) => {
   return `${h}h ${m > 0 ? m + "m" : ""}`.trim();
 };
 
-// "HH:MM" → minutos
 const toMin = (hora) => {
   if (!hora) return 0;
-  const [h, m] = hora.split(":").map(Number);
-  return h * 60 + m;
+  const partes = hora.split(":").map(Number);
+  return partes[0] * 60 + (partes[1] ?? 0);
 };
 
 const calcularTotal = (entrada, salida) => {
@@ -37,16 +36,16 @@ const calcularTotal = (entrada, salida) => {
   return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:00`;
 };
 
-function SemanaTabla({ semana, idEmpleado, horasLibro = [], onGuardar }) {
-  const [data, setData]       = useState([]);
-  const [editando, setEditando] = useState(false);
-  const [snapshot, setSnapshot] = useState([]);
-  const [alerta, setAlerta]   = useState(null);
+function SemanaTabla({ semana, idEmpleado, horasLibro = [], cantHoras = null, onGuardar }) {
+  const [data, setData]           = useState([]);
+  const [editando, setEditando]   = useState(false);
+  const [snapshot, setSnapshot]   = useState([]);
+  const [alerta, setAlerta]       = useState(null);
   const [guardando, setGuardando] = useState(false);
 
   useEffect(() => {
     if (!semana?.dias) return;
-    if (editando) return; // 👈 no sobreescribir si el usuario está editando
+    if (editando) return;
 
     const nuevaData = semana.dias.map(dia => {
       const [dd, mm, yyyy] = dia.fecha.split("/");
@@ -67,13 +66,13 @@ function SemanaTabla({ semana, idEmpleado, horasLibro = [], onGuardar }) {
     });
 
     setData(nuevaData);
-  }, [semana, horasLibro, editando]); // 👈 agrega editando a las dependencias
+  }, [semana, horasLibro, editando]);
 
-  // ── Detectar si la semana tiene días de múltiples meses ──
-  const mesesEnSemana = [...new Set(data.map(d => `${d.anio}-${d.mes}`))];
+  // ── Detectar semana con múltiples meses ──
+  const mesesEnSemana    = [...new Set(data.map(d => `${d.anio}-${d.mes}`))];
   const esSemanaMultiple = mesesEnSemana.length > 1;
 
-  // ── Calcular totales por mes ──
+  // ── Totales por mes ──
   const totalesPorMes = {};
   mesesEnSemana.forEach(key => {
     const diasDelMes = data.filter(d => `${d.anio}-${d.mes}` === key && d.total_hora);
@@ -89,7 +88,6 @@ function SemanaTabla({ semana, idEmpleado, horasLibro = [], onGuardar }) {
 
   const totalSemana = calcularTotalSemana(data.filter(d => d.total_hora));
 
-  // Obtener nombre del mes desde key "YYYY-MM"
   const nombreMes = (key) => {
     const [yyyy, mm] = key.split("-");
     return new Date(parseInt(yyyy), parseInt(mm) - 1, 1)
@@ -97,8 +95,17 @@ function SemanaTabla({ semana, idEmpleado, horasLibro = [], onGuardar }) {
       .replace(/^\w/, c => c.toUpperCase());
   };
 
+  // ── Horas extra de la semana ──
+  const limiteMin   = toMin(cantHoras);
+  const totalMinNum = data.reduce((acc, d) => acc + (d.total_hora ? toMin(d.total_hora) : 0), 0);
+  const extraMin    = limiteMin > 0 && totalMinNum > limiteMin ? totalMinNum - limiteMin : 0;
+  const horasExtra  = extraMin > 0
+    ? `${Math.floor(extraMin / 60)}h ${extraMin % 60 > 0 ? (extraMin % 60) + "m" : ""}`.trim()
+    : "—";
+
+  // ── Handlers ──
   const handleEditar = () => {
-    setSnapshot(data.map(d => ({ ...d }))); // copia para cancelar
+    setSnapshot(data.map(d => ({ ...d })));
     setEditando(true);
     setAlerta(null);
   };
@@ -113,7 +120,6 @@ function SemanaTabla({ semana, idEmpleado, horasLibro = [], onGuardar }) {
     setData(prev => prev.map(d => {
       if (d.fechaApi !== fechaApi) return d;
       const nuevo = { ...d, [campo]: valor };
-      // Recalcula total en tiempo real
       nuevo.total_hora = calcularTotal(nuevo.hora_entrada, nuevo.hora_salida);
       return nuevo;
     }));
@@ -126,29 +132,24 @@ function SemanaTabla({ semana, idEmpleado, horasLibro = [], onGuardar }) {
       for (const dia of data) {
         const tieneEntrada = !!dia.hora_entrada;
         const tieneSalida  = !!dia.hora_salida;
-        const snap = snapshot.find(s => s.fechaApi === dia.fechaApi);
+        const snap         = snapshot.find(s => s.fechaApi === dia.fechaApi);
 
-        // ── Ambos vacíos y existía → eliminar ──
         if (!tieneEntrada && !tieneSalida && dia.existeEnBD) {
           await deleteHorasLibro(idEmpleado, dia.fechaApi);
           continue;
         }
 
-        // ── Ambos vacíos y no existía → nada ──
         if (!tieneEntrada && !tieneSalida) continue;
 
-        // ── Validar que ambos estén completos ──
         if (tieneEntrada !== tieneSalida) {
           setAlerta({ tipo: "warning", mensaje: `El día ${dia.texto} tiene solo entrada o solo salida.` });
           setGuardando(false);
           return;
         }
 
-        // ── Cambió algo ──
         const cambioEntrada = dia.hora_entrada !== snap?.hora_entrada;
         const cambioSalida  = dia.hora_salida  !== snap?.hora_salida;
-
-        if (!cambioEntrada && !cambioSalida) continue; // sin cambios
+        if (!cambioEntrada && !cambioSalida) continue;
 
         if (dia.existeEnBD) {
           await putHorasLibro({
@@ -166,7 +167,7 @@ function SemanaTabla({ semana, idEmpleado, horasLibro = [], onGuardar }) {
           });
         }
       }
-      // 👈 Notifica al padre con los datos actualizados
+
       const horasActualizadas = data
         .filter(d => d.hora_entrada && d.hora_salida)
         .map(d => ({
@@ -200,11 +201,7 @@ function SemanaTabla({ semana, idEmpleado, horasLibro = [], onGuardar }) {
           </button>
         ) : (
           <>
-            <button
-              className="btn btn-success btn-sm"
-              onClick={handleGuardar}
-              disabled={guardando}
-            >
+            <button className="btn btn-success btn-sm" onClick={handleGuardar} disabled={guardando}>
               <i className="bi bi-save me-1"></i> {guardando ? "Guardando..." : "Guardar"}
             </button>
             <button className="btn btn-secondary btn-sm" onClick={handleCancelar}>
@@ -222,13 +219,16 @@ function SemanaTabla({ semana, idEmpleado, horasLibro = [], onGuardar }) {
               {data.map(dia => (
                 <th key={dia.fechaApi}>{dia.texto}</th>
               ))}
-              {/* Columnas de totales por mes si hay semana múltiple */}
               {esSemanaMultiple && mesesEnSemana.map(key => (
                 <th key={key} className="table-secondary" style={{ fontSize: "0.8rem", minWidth: 80 }}>
                   Total {nombreMes(key)}
                 </th>
               ))}
               <th className="fw-bold">TOTAL SEMANA</th>
+              {/* 👇 Solo mostrar columna si hay jornada con límite */}
+              {limiteMin > 0 && (
+                <th className="fw-bold text-danger">HORAS EXTRA</th>
+              )}
             </tr>
           </thead>
           <tbody>
@@ -256,6 +256,12 @@ function SemanaTabla({ semana, idEmpleado, horasLibro = [], onGuardar }) {
                 </td>
               ))}
               <td rowSpan="3" className="fw-bold align-middle fs-6">{totalSemana}</td>
+              {/* 👇 Horas extra con rowSpan 3 */}
+              {limiteMin > 0 && (
+                <td rowSpan="3" className="fw-bold align-middle fs-6 text-danger">
+                  {horasExtra}
+                </td>
+              )}
             </tr>
 
             {/* SALIDA */}

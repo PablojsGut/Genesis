@@ -154,7 +154,7 @@ const DatosCard = ({ empleado, modoFormulario = false, onChange }) => {
       </div>
 
       <div className="card-body">
-        <div className="row">
+        <div className="row mt-2">
           <div className="col-md-6 mb-2">
             <strong>Nombre:</strong>
             {editando ? (
@@ -180,7 +180,7 @@ const DatosCard = ({ empleado, modoFormulario = false, onChange }) => {
           </div>
         </div>
 
-        <div className="row">
+        <div className="row mt-2">
           <div className="col-md-6 mb-2">
             <strong>Apellido Materno:</strong>
             {editando ? (
@@ -196,6 +196,19 @@ const DatosCard = ({ empleado, modoFormulario = false, onChange }) => {
               <input className="form-control form-control-sm mt-1" name="apodo" value={formData.apodo} onChange={handleChange} />
             ) : (
               <span> {formData.apodo || "—"} </span>
+            )}
+          </div>
+
+          
+        </div>
+
+        <div className="row mt-2">
+          <div className="col-md-6 mb-2">
+            <strong>RUT:</strong>
+            {editando ? (
+              <input className="form-control form-control-sm mt-1" name="rut" value={unformatRut(formData.rut)} onChange={handleChange} />
+            ) : (
+              <span>{formData.rut || "—"}</span>
             )}
           </div>
 
@@ -266,17 +279,7 @@ const DatosCard = ({ empleado, modoFormulario = false, onChange }) => {
           </div>
         </div>
 
-        {/* RUT como último campo */}
-        <div className="row mt-2">
-          <div className="col-md-6 mb-2">
-            <strong>RUT:</strong>
-            {editando ? (
-              <input className="form-control form-control-sm mt-1" name="rut" value={unformatRut(formData.rut)} onChange={handleChange} />
-            ) : (
-              <span>{formData.rut || "—"}</span>
-            )}
-          </div>
-        </div>
+        
 
       </div>
     </div>

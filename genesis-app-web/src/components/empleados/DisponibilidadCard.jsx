@@ -46,6 +46,21 @@ const DisponibilidadCard = ({ empleado, tiposDisponibilidad = [] }) => {
       };
     });
 
+  const periodoActual = useMemo(() => {
+    if (!historialEditado.length) return null;
+
+    const ordenado = [...historialEditado].sort(
+      (a, b) => new Date(b.registro) - new Date(a.registro)
+    );
+
+    // Buscar el registro más reciente que tenga fecha_inicio (licencia/vacaciones activa)
+    const conPeriodo = ordenado.find(
+      (h) => h.fecha_inicio && h.fecha_termino && h.fecha_termino >= hoy
+    );
+
+    return conPeriodo ?? null;
+  }, [historialEditado, hoy]);
+
   // 🔹 Inicializar historial
   useEffect(() => {
     if (tiposDisponibilidad.length && empleado.HistorialDisponibilidads) {
@@ -64,14 +79,14 @@ const DisponibilidadCard = ({ empleado, tiposDisponibilidad = [] }) => {
     (d) => d.tipo_disponibilidad === estadoActual
   );
 
-  const fechasDeshabilitadas =
-    estadoActual === "DISPONIBLE" || estadoActual === "NO DISPONIBLE";
+  const tipoSeleccionadoTexto = tiposDisponibilidad.find(
+    (d) => d.id_tipo_disponibilidad === formData.id_tipo_disponibilidad
+  )?.tipo_disponibilidad;
 
-  useEffect(() => {
-    if (fechasDeshabilitadas) {
-      setFormData((prev) => ({ ...prev, fecha_inicio: "", fecha_termino: "" }));
-    }
-  }, [formData.id_tipo_disponibilidad]);
+  const fechasDeshabilitadas =
+    !tipoSeleccionadoTexto ||
+    tipoSeleccionadoTexto === "DISPONIBLE" ||
+    tipoSeleccionadoTexto === "NO DISPONIBLE";
 
   /* ===============================
      HANDLERS
@@ -214,58 +229,66 @@ const DisponibilidadCard = ({ empleado, tiposDisponibilidad = [] }) => {
         <strong>Disponibilidad:</strong>
 
         {editando ? (
-          <>
-            <select
-              className="form-select form-select-sm mt-2"
-              value={formData.id_tipo_disponibilidad || ""}
-              onChange={(e) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  id_tipo_disponibilidad: Number(e.target.value),
-                }))
-              }
-            >
-              <option value="">Seleccione</option>
-              {tiposDisponibilidad.map((d) => (
-                <option key={d.id_tipo_disponibilidad} value={d.id_tipo_disponibilidad}>
-                  {d.tipo_disponibilidad}
-                </option>
-              ))}
-            </select>
+        <>
+          <select
+            className="form-select form-select-sm mt-2"
+            value={formData.id_tipo_disponibilidad || ""}
+            onChange={(e) =>
+              setFormData((prev) => ({
+                ...prev,
+                id_tipo_disponibilidad: Number(e.target.value),
+                fecha_inicio: "",   // 👈 resetear fechas al cambiar tipo
+                fecha_termino: "",
+              }))
+            }
+          >
+            <option value="">Seleccione</option>
+            {tiposDisponibilidad.map((d) => (
+              <option key={d.id_tipo_disponibilidad} value={d.id_tipo_disponibilidad}>
+                {d.tipo_disponibilidad}
+              </option>
+            ))}
+          </select>
 
-            <div className="row mt-2">
-              <div className="col-6">
-                <small>Inicio</small>
-                <input
-                  type="date"
-                  className="form-control form-control-sm"
-                  value={formData.fecha_inicio}
-                  min={hoy}
-                  onChange={(e) =>
-                    setFormData((prev) => ({
-                      ...prev,
-                      fecha_inicio: e.target.value,
-                      fecha_termino: "",
-                    }))
-                  }
-                  disabled={fechasDeshabilitadas}
-                />
-              </div>
-              <div className="col-6">
-                <small>Término</small>
-                <input
-                  type="date"
-                  className="form-control form-control-sm"
-                  value={formData.fecha_termino}
-                  min={formData.fecha_inicio || hoy}
-                  onChange={(e) =>
-                    setFormData((prev) => ({ ...prev, fecha_termino: e.target.value }))
-                  }
-                  disabled={fechasDeshabilitadas || !formData.fecha_inicio}
-                />
-              </div>
+          <div className="row mt-2">
+            <div className="col-6">
+              <small>Inicio</small>
+              <input
+                type="date"
+                className="form-control form-control-sm"
+                value={formData.fecha_inicio}
+                min={hoy}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    fecha_inicio: e.target.value,
+                    fecha_termino: "", // resetear término si cambia inicio
+                  }))
+                }
+                disabled={fechasDeshabilitadas}
+              />
             </div>
-          </>
+            <div className="col-6">
+              <small>Término</small>
+              <input
+                type="date"
+                className="form-control form-control-sm"
+                value={formData.fecha_termino}
+                min={
+                  formData.fecha_inicio
+                    ? new Date(new Date(formData.fecha_inicio).getTime() + 86400000)
+                        .toISOString()
+                        .split("T")[0]
+                    : hoy
+                }
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, fecha_termino: e.target.value }))
+                }
+                disabled={fechasDeshabilitadas || !formData.fecha_inicio}
+              />
+            </div>
+          </div>
+        </>
         ) : (
           <>
             <div className="mt-2">
@@ -275,14 +298,14 @@ const DisponibilidadCard = ({ empleado, tiposDisponibilidad = [] }) => {
             <div className="text-muted small mt-1">
               <div>
                 Inicio:{" "}
-                {formData.fecha_inicio
-                  ? date_fromInputToDisplay(formData.fecha_inicio)
+                {periodoActual?.fecha_inicio
+                  ? date_fromInputToDisplay(periodoActual.fecha_inicio)
                   : "—"}
               </div>
               <div>
                 Término:{" "}
-                {formData.fecha_termino
-                  ? date_fromInputToDisplay(formData.fecha_termino)
+                {periodoActual?.fecha_termino
+                  ? date_fromInputToDisplay(periodoActual.fecha_termino)
                   : "—"}
               </div>
             </div>

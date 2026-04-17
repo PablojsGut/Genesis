@@ -2,49 +2,65 @@
 import React from "react";
 import SemanaTabla from "./SemanaTabla";
 
-// Días del mes actual en las semanas + si es domingo
-const calcularResumen = (semanas, horasLibro, mes, anio) => {
-  let totalMin = 0;
+// Convierte "HH:MM:SS" o "HH:MM" a minutos
+const toMin = (hora) => {
+  if (!hora) return 0;
+  const partes = hora.split(":").map(Number);
+  return partes[0] * 60 + (partes[1] ?? 0);
+};
+
+const formatMin = (min) => {
+  if (min <= 0) return "—";
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return `${h}h ${m > 0 ? m + "m" : ""}`.trim();
+};
+
+const calcularResumen = (semanas, horasLibro, mes, anio, cantHoras) => {
+  let totalMin         = 0;
   let totalDomingosMin = 0;
+  let totalExtrasMin   = 0;
+  const limiteMin      = toMin(cantHoras); // 0 si es null (por hora)
 
   semanas.forEach(semana => {
+    let semanaMin = 0;
+
     semana.dias.forEach((dia, idx) => {
       const [dd, mm, yyyy] = dia.fecha.split("/");
-      // Solo días del mes actual
       if (parseInt(mm) !== mes || parseInt(yyyy) !== anio) return;
 
-      const fechaApi = `${yyyy}-${mm}-${dd}`;
-      const registro = horasLibro.find(r => r.fecha === fechaApi);
+      const fechaApi  = `${yyyy}-${mm}-${dd}`;
+      const registro  = horasLibro.find(r => r.fecha === fechaApi);
       if (!registro?.total_hora) return;
 
-      const [h, m] = registro.total_hora.split(":").map(Number);
-      const min = h * 60 + m;
-      totalMin += min;
+      const min = toMin(registro.total_hora);
+      totalMin  += min;
+      semanaMin += min;
 
-      // idx 6 = domingo (LUN=0 ... DOM=6)
       if (idx === 6) totalDomingosMin += min;
     });
-  });
 
-  const formatMin = (min) => {
-    if (min === 0) return "—";
-    const h = Math.floor(min / 60);
-    const m = min % 60;
-    return `${h}h ${m > 0 ? m + "m" : ""}`.trim();
-  };
+    // 🔹 Horas extra de esta semana
+    if (limiteMin > 0 && semanaMin > limiteMin) {
+      totalExtrasMin += semanaMin - limiteMin;
+    }
+  });
 
   return {
     totalMes:      formatMin(totalMin),
-    totalDomingos: formatMin(totalDomingosMin)
+    totalDomingos: formatMin(totalDomingosMin),
+    totalExtras:   formatMin(totalExtrasMin),
   };
 };
 
-function TablasSemanas({ semanas, idEmpleado, horasLibro = [], onGuardar, mes, anio }) {
+function TablasSemanas({ semanas, idEmpleado, horasLibro = [], cantHoras = null, onGuardar, mes, anio }) {
   if (!semanas || semanas.length === 0) {
     return <p className="mt-3">No hay semanas disponibles.</p>;
   }
 
-  const { totalMes, totalDomingos } = calcularResumen(semanas, horasLibro, mes, anio);
+  const { totalMes, totalDomingos, totalExtras } = calcularResumen(
+    semanas, horasLibro, mes, anio, cantHoras
+  );
 
   return (
     <div>
@@ -76,6 +92,7 @@ function TablasSemanas({ semanas, idEmpleado, horasLibro = [], onGuardar, mes, a
                     semana={semana}
                     idEmpleado={idEmpleado}
                     horasLibro={horasLibro}
+                    cantHoras={cantHoras}   // 👈
                     onGuardar={onGuardar}
                   />
                 </div>
@@ -92,12 +109,14 @@ function TablasSemanas({ semanas, idEmpleado, horasLibro = [], onGuardar, mes, a
             <tr>
               <th>Total MES</th>
               <th>Total DOMINGOS</th>
+              <th>Total HORAS EXTRA</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td className="fw-bold fs-6">{totalMes}</td>
               <td className="fw-bold fs-6">{totalDomingos}</td>
+              <td className="fw-bold fs-6 text-danger">{totalExtras}</td>
             </tr>
           </tbody>
         </table>

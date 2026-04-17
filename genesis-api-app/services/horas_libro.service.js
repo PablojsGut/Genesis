@@ -5,6 +5,8 @@ import Empleado from "../models/Empleado.js";
 import Sucursal from "../models/Sucursal.js";
 import Color from "../models/Color.js";
 import DetalleCuentaSucursal from "../models/DetalleCuentaSucursal.js";
+import DetalleJornada from "../models/DetalleJornada.js";
+import TipoJornada from "../models/TipoJornada.js";
 
 // ── Helper: calcula total_hora (maneja turno nocturno) ──
 const calcularTotalHora = (hora_entrada, hora_salida) => {
@@ -29,23 +31,18 @@ export default class HorasLibroService {
       throw new Error("id_cuenta, mes_inicio, anio_inicio, mes_fin y anio_fin son requeridos");
     }
 
-    // ── 1. Sucursales asignadas a la cuenta ──
     const detalles = await DetalleCuentaSucursal.findAll({
       where: { id_cuenta },
       attributes: ["id_sucursal"]
     });
 
-    if (!detalles.length) {
-      throw new Error("La cuenta no tiene sucursales asignadas");
-    }
+    if (!detalles.length) throw new Error("La cuenta no tiene sucursales asignadas");
 
     const idsSucursales = detalles.map(d => d.id_sucursal);
 
-    // ── 2. Rango de fechas ──
     const fechaInicio = `${anio_inicio}-${String(mes_inicio).padStart(2, "0")}-01`;
-    const fechaFin    = new Date(anio_fin, mes_fin, 0).toISOString().split("T")[0]; // último día del mes final
+    const fechaFin    = new Date(anio_fin, mes_fin, 0).toISOString().split("T")[0];
 
-    // ── 3. Empleados con sus HorasLibro en el rango ──
     const empleados = await Empleado.findAll({
       where: { id_sucursal: { [Op.in]: idsSucursales } },
       attributes: ["id_empleado", "nombre", "ap_paterno", "ap_materno", "apodo", "id_sucursal"],
@@ -58,10 +55,21 @@ export default class HorasLibroService {
         {
           model: HorasLibro,
           attributes: ["fecha", "hora_entrada", "hora_salida", "total_hora"],
-          where: {
-            fecha: { [Op.between]: [fechaInicio, fechaFin] }
-          },
+          where: { fecha: { [Op.between]: [fechaInicio, fechaFin] } },
           required: false
+        },
+        {
+          // 👇 Jornada más reciente del empleado
+          model: DetalleJornada,
+          attributes: ["id_jornada", "registro"],
+          include: [
+            {
+              model: TipoJornada,
+              attributes: ["jornada", "cant_horas"],
+            }
+          ],
+          separate: true,              // necesario para ORDER BY en hasMany
+          order: [["registro", "DESC"]]
         }
       ],
       order: [
@@ -72,7 +80,6 @@ export default class HorasLibroService {
       ]
     });
 
-    // ── 4. Agrupar por sucursal ──
     const mapaSucursal = {};
 
     empleados.forEach(emp => {
@@ -88,12 +95,17 @@ export default class HorasLibroService {
         };
       }
 
+      // 🔹 Tomar la jornada con el registro más reciente (primer elemento tras ORDER DESC)
+      const jornadaReciente = (plain.DetalleJornadas ?? [])[0] ?? null;
+
       mapaSucursal[idS].empleados.push({
         id_empleado:  plain.id_empleado,
         nombre:       plain.nombre,
         ap_paterno:   plain.ap_paterno,
         ap_materno:   plain.ap_materno ?? null,
         apodo:        plain.apodo ?? null,
+        jornada:      jornadaReciente?.TipoJornada?.jornada ?? null,    // 👈
+        cant_horas:   jornadaReciente?.TipoJornada?.cant_horas ?? null, // 👈
         horas_libro:  plain.HorasLibros.map(h => ({
           fecha:        h.fecha,
           hora_entrada: h.hora_entrada,

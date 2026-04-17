@@ -7,7 +7,8 @@ import {
   updateSucursal,
   createEmpleadoCompleto,
   getCumpleaniosMes,
-  getEmpleadoFiltroTurno
+  getEmpleadoFiltroTurno,
+  updateLocalCard
 } from "../controllers/empleado.controller.js";
 import { authorizeRoles } from "../middleware/roles.js";
 
@@ -26,5 +27,6 @@ router.put("/sucursal/:id", authorizeRoles(1, 2), updateSucursal);
 router.post("/", authorizeRoles(1, 2), createEmpleadoCompleto);
 router.get('/cumpleanios/:mes', authorizeRoles(1, 2), getCumpleaniosMes);
 router.get("/filtro-turno", authorizeRoles(1, 2), getEmpleadoFiltroTurno);
+router.put("/local_card/:id", authorizeRoles(1, 2), updateLocalCard);
 
 export default router;

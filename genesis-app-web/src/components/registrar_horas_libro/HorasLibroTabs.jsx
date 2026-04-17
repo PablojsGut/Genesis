@@ -143,6 +143,7 @@ function HorasLibroTabs({ semanas, mes, anio, idSucursal, mesInicio, anioInicio,
                 semanas={semanasFiltradas}
                 idEmpleado={emp.id_empleado}
                 horasLibro={emp.horas_libro}
+                cantHoras={emp.cant_horas}   // 👈
                 onGuardar={handleGuardarHoras}
                 mes={mes}
                 anio={anio}

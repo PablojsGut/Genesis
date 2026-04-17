@@ -12,17 +12,17 @@ export const parseEncryptedJson = async (response) => {
   return decrypted;
 };
 
-export const handleResponse = async (response, customErrorMessage) => {
+export const handleResponse = async (response, mensajeFallback) => {
   if (!response.ok) {
-    if (response.status === 401) throw new Error("No autenticado");
-    if (response.status === 403) throw new Error("No autorizado");
-    throw new Error(customErrorMessage);
+    // 🔹 Intentar leer el mensaje real del backend
+    try {
+      const body = await response.json();
+      throw new Error(body.error || body.message || mensajeFallback);
+    } catch (e) {
+      throw new Error(e.message || mensajeFallback);
+    }
   }
-
-  // Por si algún endpoint devuelve 204
-  if (response.status === 204) return null;
-
-  return await response.json();
+  return response.json();
 };
 
 export const getAuthHeaders = () => {

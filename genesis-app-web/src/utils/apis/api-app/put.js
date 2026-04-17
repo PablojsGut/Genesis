@@ -106,3 +106,17 @@ export const putHorasLibro = async (data) => {
     throw error;
   }
 };
+
+export const putLocalCard = async (id_empleado, data) => {
+  try {
+    const response = await fetch(`${URL}/empleado/local_card/${id_empleado}`, {
+      method: "PUT",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return await handleResponse(response, "Error al guardar datos de local");
+  } catch (error) {
+    console.error("❌ Error en putLocalCard:", error);
+    throw error;
+  }
+};

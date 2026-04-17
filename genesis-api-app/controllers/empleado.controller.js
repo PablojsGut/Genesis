@@ -176,3 +176,21 @@ export const getEmpleadoFiltroTurno = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+
+export const updateLocalCard = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { id_sucursal, cotizacion, arreglo_funciones, id_jornada } = req.body;
+
+    const data = await service.updateLocalCard(id, {
+      id_sucursal,
+      cotizacion,
+      arreglo_funciones,
+      id_jornada,
+    });
+
+    res.json(data);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};

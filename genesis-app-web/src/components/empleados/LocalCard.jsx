@@ -4,27 +4,29 @@ import BadgeFuncion from "../BadgeFuncion";
 import AddSelectCircle from "../AddSelectCircle";
 import ToggleSwitch from "../ToggleSwitch";
 import Alerts from "../Alerts.jsx";
-import { postFuncionesEmpleado } from "../../utils/apis/api-app/post.js";
-import { putCotizacion, putActualizarSucursalEmpleado } from "../../utils/apis/api-app/put.js";
+import { putLocalCard } from "../../utils/apis/api-app/put.js";
+
+// 👆 putCotizacion, putActualizarSucursalEmpleado, postFuncionesEmpleado eliminados
+//    todo se manda en una sola llamada con putLocalCard
 
 const LocalCard = ({ empleado, sucursales = [], funciones = [], jornadas = [], modoFormulario = false, onChange, onSucursalChange }) => {
   const [editando, setEditando] = useState(modoFormulario);
   const [alerta, setAlerta] = useState(null);
 
   const [formData, setFormData] = useState({
-    cotizacion: empleado.cotizacion || false,
+    cotizacion:    empleado.cotizacion || false,
     funciones_ids: empleado.DetalleFuncions?.map((f) => f.Funcion.id_funcion) || [],
-    id_sucursal: modoFormulario ? null : empleado.id_sucursal ?? null,
-    id_jornada: empleado.id_jornada ?? null,  // 👈
+    id_sucursal:   modoFormulario ? null : empleado.id_sucursal ?? null,
+    id_jornada:    empleado.id_jornada ?? null,
   });
 
   useEffect(() => {
     if (!modoFormulario) {
       setFormData({
-        cotizacion: empleado.cotizacion || false,
+        cotizacion:    empleado.cotizacion || false,
         funciones_ids: empleado.DetalleFuncions?.map((f) => f.Funcion.id_funcion) || [],
-        id_sucursal: empleado.id_sucursal ?? null,
-        id_jornada: empleado.id_jornada ?? null,  // 👈
+        id_sucursal:   empleado.id_sucursal ?? null,
+        id_jornada:    empleado.id_jornada ?? null,
       });
     }
   }, [empleado, modoFormulario]);
@@ -46,51 +48,61 @@ const LocalCard = ({ empleado, sucursales = [], funciones = [], jornadas = [], m
 
   const jornadaActual = jornadas.find((j) => j.id_jornada === formData.id_jornada);
 
-  const syncFunciones = async (nuevasFunciones) => {
-    if (modoFormulario) return;
-    try {
-      await postFuncionesEmpleado(empleado.id_empleado, nuevasFunciones);
-    } catch (error) {
-      console.error("Error sincronizando funciones:", error);
-    }
-  };
+  // 🔹 Ya no hay syncFunciones — las funciones se guardan solo al presionar Guardar
 
-  const agregarFuncion = async (id) => {
+  const agregarFuncion = (id) => {
     const nuevasFunciones = [...formData.funciones_ids, Number(id)];
     setFormData((prev) => ({ ...prev, funciones_ids: nuevasFunciones }));
     if (modoFormulario && onChange) onChange("funciones_ids", nuevasFunciones);
-    await syncFunciones(nuevasFunciones);
   };
 
-  const eliminarFuncion = async (id) => {
+  const eliminarFuncion = (id) => {
     const nuevasFunciones = formData.funciones_ids.filter((f) => f !== id);
     setFormData((prev) => ({ ...prev, funciones_ids: nuevasFunciones }));
     if (modoFormulario && onChange) onChange("funciones_ids", nuevasFunciones);
-    await syncFunciones(nuevasFunciones);
   };
 
   const handleGuardar = async () => {
     if (modoFormulario) return;
+
+    console.log("📦 Enviando:", {         // 👈
+      id_sucursal: Number(formData.id_sucursal),
+      cotizacion: formData.cotizacion,
+      arreglo_funciones: formData.funciones_ids,
+      id_jornada: formData.id_jornada,
+    });
+
+    if (!formData.id_sucursal) {
+      setAlerta({ tipo: "danger", mensaje: "Debe seleccionar una sucursal" });
+      return;
+    }
+    // Validación mínimo una función
+    if (formData.funciones_ids.length === 0) {
+      setAlerta({ tipo: "danger", mensaje: "El empleado debe tener al menos una función asignada" });
+      return;
+    }
+
     try {
-      await putActualizarSucursalEmpleado(empleado.id_empleado, {
-        id_sucursal: Number(formData.id_sucursal),
+      await putLocalCard(empleado.id_empleado, {
+        id_sucursal:      Number(formData.id_sucursal),
+        cotizacion:       formData.cotizacion,
+        arreglo_funciones: formData.funciones_ids,
+        id_jornada:       formData.id_jornada,
       });
-      await putCotizacion(empleado.id_empleado, {
-        cotizacion: formData.cotizacion,
-      });
+
       setAlerta({ tipo: "success", mensaje: "Datos de local guardados correctamente" });
       setEditando(false);
     } catch (error) {
-      setAlerta({ tipo: "danger", mensaje: "Error al guardar datos de local" });
+      setAlerta({ tipo: "danger", mensaje: error.message });
     }
   };
 
   const handleCancelar = () => {
     setFormData({
-      cotizacion: empleado.cotizacion || false,
+      cotizacion:    empleado.cotizacion || false,
       funciones_ids: empleado.DetalleFuncions?.map((f) => f.Funcion.id_funcion) || [],
-      id_sucursal: modoFormulario ? null : empleado.id_sucursal ?? null,
-      id_jornada: empleado.id_jornada ?? null,  // 👈
+      id_sucursal:   modoFormulario ? null : empleado.id_sucursal ?? null,
+      id_jornada:    empleado.id_jornada ?? null,
     });
     setEditando(false);
     setAlerta(null);
@@ -131,7 +143,6 @@ const LocalCard = ({ empleado, sucursales = [], funciones = [], jornadas = [], m
       <div className="card-body">
         {/* ====== FILA 1: SUCURSAL + COTIZACIÓN ====== */}
         <div className="row mb-3">
-          {/* SUCURSAL */}
           <div className="col-md-6">
             <strong>Sucursal:</strong>
             {editando ? (
@@ -143,9 +154,7 @@ const LocalCard = ({ empleado, sucursales = [], funciones = [], jornadas = [], m
                   onChange={(e) => {
                     const id = e.target.value === "" ? null : Number(e.target.value);
                     setFormData((prev) => ({ ...prev, id_sucursal: id }));
-                    if (modoFormulario && onSucursalChange && id !== null) {
-                      onSucursalChange(id);
-                    }
+                    if (modoFormulario && onSucursalChange && id !== null) onSucursalChange(id);
                   }}
                 >
                   {modoFormulario && <option value="">Seleccione sucursal</option>}
@@ -163,7 +172,6 @@ const LocalCard = ({ empleado, sucursales = [], funciones = [], jornadas = [], m
             )}
           </div>
 
-          {/* COTIZACIÓN */}
           <div className="col-md-6">
             <strong>Cotización:</strong>
             <div className="mt-1">
@@ -187,7 +195,7 @@ const LocalCard = ({ empleado, sucursales = [], funciones = [], jornadas = [], m
         {/* ====== FILA 2: JORNADA ====== */}
         <div className="mb-3">
           <strong>Jornada:</strong>
-
+          {modoFormulario && <span className="text-danger">*</span>}
           {editando ? (
             <div className="d-flex flex-wrap gap-2 mt-2">
               {jornadas.map((j) => {
@@ -206,18 +214,6 @@ const LocalCard = ({ empleado, sucursales = [], funciones = [], jornadas = [], m
                   </button>
                 );
               })}
-
-              {/* Opción sin jornada */}
-              <button
-                type="button"
-                className={`btn btn-sm ${formData.id_jornada === null ? "btn-primary" : "btn-outline-secondary"}`}
-                onClick={() => {
-                  setFormData((prev) => ({ ...prev, id_jornada: null }));
-                  if (modoFormulario && onChange) onChange("id_jornada", null);
-                }}
-              >
-                Sin jornada
-              </button>
             </div>
           ) : (
             <div className="mt-1">
@@ -235,7 +231,7 @@ const LocalCard = ({ empleado, sucursales = [], funciones = [], jornadas = [], m
         {/* ====== FILA 3: FUNCIONES ====== */}
         <div>
           <strong>Funciones:</strong>
-
+          {modoFormulario && <span className="text-danger">*</span>}
           {!editando ? (
             funcionesEmpleado.length > 0 ? (
               <div className="d-flex flex-wrap gap-2 mt-2">
