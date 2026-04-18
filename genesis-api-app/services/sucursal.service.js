@@ -1,4 +1,5 @@
 import { Op, fn, col } from "sequelize";
+import { sequelize } from "../config/database.js";
 
 import Sucursal from "../models/Sucursal.js";
 import Color from "../models/Color.js";
@@ -193,5 +194,73 @@ export default class SucursalService {
     }
 
     return { message: "Sucursal actualizada correctamente" };
+  }
+
+  async createSucursal({ nombre, id_color, direccion, id_local }) {
+    // ── Validaciones ──────────────────────────────────────────────────
+    if (!nombre || !id_color || !id_local) {
+      throw new Error("Nombre, color y local son obligatorios");
+    }
+
+    const { calle, num, dpto, id_comuna } = direccion ?? {};
+    if (!calle || !num || !id_comuna) {
+      throw new Error("Calle, número y comuna son obligatorios en la dirección");
+    }
+
+    // ── Nombre único ──────────────────────────────────────────────────
+    const nombreOcupado = await Sucursal.findOne({ where: { nombre } });
+    if (nombreOcupado) throw new Error("Ya existe una sucursal con ese nombre");
+
+    // ── Color válido y único ──────────────────────────────────────────
+    const color = await Color.findByPk(id_color);
+    if (!color) throw new Error("Color no encontrado");
+
+    const colorOcupado = await Sucursal.findOne({ where: { id_color } });
+    if (colorOcupado) {
+      throw new Error(`El color ya está asignado a la sucursal "${colorOcupado.nombre}"`);
+    }
+
+    // ── Local válido ──────────────────────────────────────────────────
+    const local = await Local.findByPk(id_local);
+    if (!local) throw new Error("Local no encontrado");
+
+    // ── Transacción: crear Direccion → crear Sucursal ─────────────────
+    const t = await sequelize.transaction();
+    try {
+      const nuevaDireccion = await Direccion.create(
+        { calle, num, dpto: dpto ?? null, id_comuna },
+        { transaction: t }
+      );
+
+      const nuevaSucursal = await Sucursal.create(
+        {
+          nombre,
+          id_color,
+          id_local,
+          id_direccion: nuevaDireccion.id_direccion,
+        },
+        { transaction: t }
+      );
+
+      await t.commit();
+
+      return {
+        id_sucursal: nuevaSucursal.id_sucursal,
+        nombre:      nuevaSucursal.nombre,
+        Color: {
+          nombre:     color.nombre,
+          codigo_css: color.codigo_css,
+        },
+        Direccion: {
+          calle,
+          num,
+          dpto:      dpto ?? null,
+          id_comuna,
+        },
+      };
+    } catch (error) {
+      await t.rollback();
+      throw error;
+    }
   }
 }

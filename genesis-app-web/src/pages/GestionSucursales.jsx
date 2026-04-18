@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import L from "leaflet";
 import { getSucursalesByLocal } from "../utils/apis/api-app/get";
 import TarjetaSucursal from "../components/sucursales/TarjetaSucursal.jsx";
+import FormCrearSucursal from "../components/sucursales/FormCrearSucursal.jsx";
 
 delete L.Icon.Default.prototype._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -11,8 +12,9 @@ L.Icon.Default.mergeOptions({
 });
 
 function GestionSucursales() {
-  const [data, setData]       = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [data, setData]           = useState(null);
+  const [loading, setLoading]     = useState(true);
+  const [creando, setCreando]     = useState(false);
 
   useEffect(() => {
     const cargar = async () => {
@@ -27,6 +29,15 @@ function GestionSucursales() {
     };
     cargar();
   }, []);
+
+  const handleCreado = (nuevaSucursal) => {
+    setData((prev) => ({
+      ...prev,
+      sucursales: [...prev.sucursales, nuevaSucursal]
+        .sort((a, b) => a.nombre.localeCompare(b.nombre)),
+    }));
+    setCreando(false);
+  };
 
   if (loading) {
     return (
@@ -47,18 +58,39 @@ function GestionSucursales() {
 
   return (
     <div className="container mt-4">
+      {/* Cabecera */}
       <p className="text-muted mb-1">
         <i className="bi bi-building me-1"></i>
         {data.nombre_local}
       </p>
-      <h3 className="mb-4">Sucursales</h3>
+      <div className="d-flex justify-content-between align-items-center mb-4">
+        <h3 className="mb-0">Sucursales</h3>
+        {!creando && (
+          <button
+            className="btn btn-primary btn-sm"
+            onClick={() => setCreando(true)}
+          >
+            <i className="bi bi-plus-circle me-1"></i> Nueva Sucursal
+          </button>
+        )}
+      </div>
 
+      {/* Formulario de creación */}
+      {creando && (
+        <FormCrearSucursal
+          colores={data.colores}
+          onCreado={handleCreado}
+          onCancelar={() => setCreando(false)}
+        />
+      )}
+
+      {/* Lista de sucursales */}
       <div className="row">
         {data.sucursales.map((suc) => (
           <div className="col-md-6 col-lg-4" key={suc.id_sucursal}>
             <TarjetaSucursal
               sucursal={suc}
-              colores={data.colores}  // 👈 paleta completa baja como prop
+              colores={data.colores}
             />
           </div>
         ))}

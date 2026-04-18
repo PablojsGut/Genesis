@@ -3,7 +3,8 @@ import {
   getSucursalesByCuenta,
   getListaSucursales,
   getSucursalesByLocal,
-  updateSucursal
+  updateSucursal,
+  createSucursal
 } from "../controllers/sucursal.controller.js";
 import { authorizeRoles } from "../middleware/roles.js";
 
@@ -13,5 +14,6 @@ router.get("/", authorizeRoles(1, 2), getSucursalesByCuenta);
 router.get("/lista/", authorizeRoles(1, 2), getListaSucursales);
 router.get("/por-local", authorizeRoles(1, 2), getSucursalesByLocal);
 router.put("/:id", authorizeRoles(1), updateSucursal);
+router.post("/", authorizeRoles(1), createSucursal);
 
 export default router;

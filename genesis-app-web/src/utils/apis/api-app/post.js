@@ -121,3 +121,17 @@ export const postHorasLibro = async (data) => {
     throw error;
   }
 };
+
+export const postSucursal = async (data) => {
+  try {
+    const response = await fetch(`${URL}/sucursal`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return await handleResponse(response, "Error al crear sucursal");
+  } catch (error) {
+    console.error("❌ Error en postSucursal:", error);
+    throw error;
+  }
+};

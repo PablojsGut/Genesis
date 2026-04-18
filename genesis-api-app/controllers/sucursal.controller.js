@@ -46,3 +46,15 @@ export const updateSucursal = async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 };
+
+export const createSucursal = async (req, res) => {
+  try {
+    const id_local = req.user.local; // 👈 viene del JWT
+    const { nombre, id_color, direccion } = req.body;
+
+    const data = await service.createSucursal({ nombre, id_color, direccion, id_local });
+    res.status(201).json(data);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
