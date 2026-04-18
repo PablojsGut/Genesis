@@ -120,3 +120,17 @@ export const putLocalCard = async (id_empleado, data) => {
     throw error;
   }
 };
+
+export const putSucursal = async (id_sucursal, data) => {
+  try {
+    const response = await fetch(`${URL}/sucursal/${id_sucursal}`, {
+      method: "PUT",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return await handleResponse(response, "Error al actualizar sucursal");
+  } catch (error) {
+    console.error("❌ Error en putSucursal:", error);
+    throw error;
+  }
+};

@@ -1,4 +1,4 @@
-import { fn, col } from "sequelize";
+import { Op, fn, col } from "sequelize";
 
 import Sucursal from "../models/Sucursal.js";
 import Color from "../models/Color.js";
@@ -6,7 +6,7 @@ import Direccion from "../models/Direccion.js";
 import Empleado from "../models/Empleado.js";
 import Cuenta from "../models/Cuenta.js";
 import Local from "../models/Local.js";
-
+import DireccionService from "./direccion.service.js";
 const direccionService = new DireccionService();
 
 export default class SucursalService {
