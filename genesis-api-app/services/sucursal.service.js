@@ -5,6 +5,9 @@ import Color from "../models/Color.js";
 import Direccion from "../models/Direccion.js";
 import Empleado from "../models/Empleado.js";
 import Cuenta from "../models/Cuenta.js";
+import Local from "../models/Local.js";
+
+const direccionService = new DireccionService();
 
 export default class SucursalService {
   constructor() {}
@@ -76,5 +79,119 @@ export default class SucursalService {
         codigo_css: plain.Color?.codigo_css ?? null
       };
     });
+  }
+
+  async getSucursalesByLocal(id_local) {
+    if (!id_local) throw new Error("id_local es requerido");
+
+    // 🔹 Las tres consultas en paralelo
+    const [local, sucursales, colores] = await Promise.all([
+      Local.findByPk(id_local, {
+        attributes: ["id_local", "nombre_local"],
+      }),
+      Sucursal.findAll({
+        where: { id_local },
+        attributes: ["id_sucursal", "nombre"],
+        include: [
+          { model: Color,     attributes: ["nombre", "codigo_css"] },
+          { model: Direccion, attributes: ["calle", "num", "dpto", "id_comuna"] },
+        ],
+        order: [["nombre", "ASC"]],
+      }),
+      Color.findAll({
+        attributes: ["id_color", "nombre", "codigo_css"],
+        order: [["nombre", "ASC"]],
+      }),
+    ]);
+
+    if (!local) throw new Error("Local no encontrado");
+
+    return {
+      id_local:     local.id_local,
+      nombre_local: local.nombre_local,
+      colores:      colores.map((c) => ({       // 👈 va antes de sucursales
+        id_color:   c.id_color,
+        nombre:     c.nombre,
+        codigo_css: c.codigo_css,
+      })),
+      sucursales: sucursales.map((s) => {
+        const plain = s.get({ plain: true });
+        return {
+          id_sucursal: plain.id_sucursal,
+          nombre:      plain.nombre,
+          Color: {
+            nombre:     plain.Color?.nombre ?? null,
+            codigo_css: plain.Color?.codigo_css ?? null,
+          },
+          Direccion: {
+            calle:     plain.Direccion?.calle ?? null,
+            num:       plain.Direccion?.num ?? null,
+            dpto:      plain.Direccion?.dpto ?? null,
+            id_comuna: plain.Direccion?.id_comuna ?? null,
+          },
+        };
+      }),
+    };
+  }
+
+  async updateSucursal(id_sucursal, { nombre, id_color, direccion }) {
+    // ── 1. Validar que la sucursal existe ──
+    const sucursal = await Sucursal.findByPk(id_sucursal, {
+      include: [{ model: Direccion }]
+    });
+    if (!sucursal) throw new Error("Sucursal no encontrada");
+
+    // ── 2. Validar nombre único (excluir la propia sucursal) ──
+    if (nombre) {
+      const nombreOcupado = await Sucursal.findOne({
+        where: {
+          nombre,
+          id_sucursal: { [Op.ne]: id_sucursal },
+        },
+      });
+      if (nombreOcupado) throw new Error("Ya existe una sucursal con ese nombre");
+    }
+
+    // ── 3. Validar color ──
+    if (id_color) {
+      const color = await Color.findByPk(id_color);
+      if (!color) throw new Error("Color no encontrado");
+
+      // Color único entre sucursales (excluir la propia)
+      const colorOcupado = await Sucursal.findOne({
+        where: {
+          id_color,
+          id_sucursal: { [Op.ne]: id_sucursal },
+        },
+      });
+      if (colorOcupado) throw new Error(`El color ya está asignado a la sucursal "${colorOcupado.nombre}"`);
+    }
+
+    // ── 4. Actualizar dirección en su propia fila ──
+    if (direccion) {
+      const { calle, num, dpto, id_comuna } = direccion;
+
+      if (!calle || !num || !id_comuna) {
+        throw new Error("Calle, número y comuna son obligatorios en la dirección");
+      }
+
+      await direccionService.update(sucursal.id_direccion, {
+        calle,
+        num,
+        dpto: dpto ?? null,
+        id_comuna,
+      });
+    }
+
+    // ── 5. Actualizar sucursal ──
+    const camposActualizar = {};
+    if (nombre)   camposActualizar.nombre   = nombre;
+    if (id_color) camposActualizar.id_color = id_color;
+
+    if (Object.keys(camposActualizar).length > 0) {
+      await sucursal.update(camposActualizar);
+    }
+
+    return { message: "Sucursal actualizada correctamente" };
   }
 }

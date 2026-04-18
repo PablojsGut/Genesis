@@ -13,6 +13,7 @@ import TurnosDia from './pages/TurnosDia';
 import SeleccionarSemana from './pages/SeleccionarSemana';
 import VerHorarios from './pages/VerHorarios';
 import ProtectedRoute from "./components/ProtectedRoute";
+import GestionSucursales from "./pages/GestionSucursales";
 
 import "leaflet/dist/leaflet.css";
 
@@ -136,6 +137,15 @@ function AppContent() {
             element={
               <ProtectedRoute>
                 <CalendarioMes modo="libro" />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/sucursales"
+            element={
+              <ProtectedRoute>
+                <GestionSucursales />
               </ProtectedRoute>
             }
           />

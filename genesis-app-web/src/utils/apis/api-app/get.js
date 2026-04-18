@@ -212,3 +212,15 @@ export const getCombosEmpleados = async () => {
     return [];
   }
 };
+
+export const getSucursalesByLocal = async () => {
+  try {
+    const response = await fetch(`${URL}/sucursal/por-local`, {
+      headers: getAuthHeaders(),
+    });
+    return await handleResponse(response, "Error al obtener sucursales del local");
+  } catch (error) {
+    console.error("❌ Error en getSucursalesByLocal:", error);
+    return null;
+  }
+};

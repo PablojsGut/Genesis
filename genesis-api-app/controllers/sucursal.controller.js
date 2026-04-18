@@ -24,3 +24,25 @@ export const getListaSucursales = async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 };
+
+export const getSucursalesByLocal = async (req, res) => {
+  try {
+    const id_local = req.user.local; // 👈 viene del JWT
+    const data = await service.getSucursalesByLocal(id_local);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+export const updateSucursal = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { nombre, id_color, direccion } = req.body;
+
+    const data = await service.updateSucursal(id, { nombre, id_color, direccion });
+    res.json(data);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
