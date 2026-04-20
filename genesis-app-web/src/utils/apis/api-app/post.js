@@ -76,13 +76,16 @@ export const postLogin = async (mail, password) => {
   const response = await fetch(`${URL}/cuenta/login`, {
     method: "POST",
     headers: {
-      "Content-Type": "application/json"
+      "Content-Type": "application/json",
+      "x-api-key": KEY,          // 👈 agrega la api key
     },
-    body: JSON.stringify({ mail, password })
+    body: JSON.stringify({ mail, password }),
   });
 
-  if (!response.ok)
-    throw new Error("Credenciales inválidas");
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.error || body.message || "Credenciales inválidas");
+  }
 
   const data = await response.json();
 

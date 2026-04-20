@@ -17,6 +17,47 @@
 /*M!100616 SET @OLD_NOTE_VERBOSITY=@@NOTE_VERBOSITY, NOTE_VERBOSITY=0 */;
 
 --
+-- Table structure for table `Cobro`
+--
+
+DROP TABLE IF EXISTS `Cobro`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Cobro` (
+  `id_cobro` int(11) NOT NULL AUTO_INCREMENT,
+  `id_local` int(11) NOT NULL,
+  `anio` smallint(4) NOT NULL,
+  `mes` tinyint(2) NOT NULL,
+  `total_cobro` decimal(10,2) NOT NULL,
+  `generado_en` datetime NOT NULL DEFAULT current_timestamp(),
+  `fecha_vence` date NOT NULL,
+  `fecha_pago` datetime DEFAULT NULL,
+  `descuento` decimal(10,2) NOT NULL,
+  `subtotal` decimal(10,2) NOT NULL,
+  `iva_porcentaje` decimal(5,2) NOT NULL,
+  `iva_monto` decimal(10,2) NOT NULL,
+  `id_tipo_pago` tinyint(4) NOT NULL,
+  PRIMARY KEY (`id_cobro`),
+  UNIQUE KEY `ResumenCobro_UNIQUE` (`id_local`,`anio`,`mes`),
+  KEY `Cobro_TipoPago_FK` (`id_tipo_pago`),
+  CONSTRAINT `Cobro_TipoPago_FK` FOREIGN KEY (`id_tipo_pago`) REFERENCES `TipoPago` (`id_tipo_pago`),
+  CONSTRAINT `ResumenCobro_Local_FK` FOREIGN KEY (`id_local`) REFERENCES `Local` (`id_local`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Cobro`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `Cobro` WRITE;
+/*!40000 ALTER TABLE `Cobro` DISABLE KEYS */;
+/*!40000 ALTER TABLE `Cobro` ENABLE KEYS */;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
 -- Table structure for table `Color`
 --
 
@@ -92,8 +133,39 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `Cuenta` WRITE;
 /*!40000 ALTER TABLE `Cuenta` DISABLE KEYS */;
 INSERT INTO `Cuenta` VALUES
-(1,'Pablo','Gutiérrez','pablojgut03@gmail.com','$argon2id$v=19$m=65536,t=3,p=1$CbPiEknIjYhPfYt9RtJLNg$8UlVX12nXPZYQ4KJaHwWlMNP0JNHOwts9gVLwr5eUwE',1,2,1,0,0,NULL);
+(1,'Pablo','Gutiérrez','pablojgut03@gmail.com','$argon2id$v=19$m=65536,t=3,p=1$CbPiEknIjYhPfYt9RtJLNg$8UlVX12nXPZYQ4KJaHwWlMNP0JNHOwts9gVLwr5eUwE',1,1,1,0,0,NULL);
 /*!40000 ALTER TABLE `Cuenta` ENABLE KEYS */;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
+-- Table structure for table `DetalleCobro`
+--
+
+DROP TABLE IF EXISTS `DetalleCobro`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DetalleCobro` (
+  `id_cobro` int(11) NOT NULL,
+  `id_cuenta` int(11) NOT NULL,
+  `tipo_cuenta` varchar(15) NOT NULL,
+  `precio` decimal(10,2) NOT NULL,
+  PRIMARY KEY (`id_cobro`,`id_cuenta`),
+  KEY `DetalleCobro_Cuenta_FK` (`id_cuenta`),
+  CONSTRAINT `DetalleCobro_Cobro_FK` FOREIGN KEY (`id_cobro`) REFERENCES `Cobro` (`id_cobro`),
+  CONSTRAINT `DetalleCobro_Cuenta_FK` FOREIGN KEY (`id_cuenta`) REFERENCES `Cuenta` (`id_cuenta`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `DetalleCobro`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `DetalleCobro` WRITE;
+/*!40000 ALTER TABLE `DetalleCobro` DISABLE KEYS */;
+/*!40000 ALTER TABLE `DetalleCobro` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
@@ -126,7 +198,8 @@ LOCK TABLES `DetalleCuentaSucursal` WRITE;
 INSERT INTO `DetalleCuentaSucursal` VALUES
 (1,1,'2026-03-03 00:00:00'),
 (1,2,'2026-03-03 00:00:00'),
-(1,3,'2026-03-03 00:00:00');
+(1,3,'2026-03-03 00:00:00'),
+(1,4,'2026-03-03 00:00:00');
 /*!40000 ALTER TABLE `DetalleCuentaSucursal` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -160,12 +233,20 @@ LOCK TABLES `DetalleFuncion` WRITE;
 INSERT INTO `DetalleFuncion` VALUES
 (1,1,'2025-10-21 08:35:43'),
 (1,2,'2026-03-04 08:10:54'),
+(2,2,'2026-04-17 00:48:51'),
+(3,1,'2026-04-17 00:49:38'),
+(3,3,'2026-04-17 00:49:38'),
 (4,1,'2026-01-25 04:17:31'),
 (4,2,'2026-01-21 03:25:31'),
 (4,3,'2026-01-25 04:17:29'),
 (5,3,'2026-01-22 11:05:46'),
+(6,2,'2026-04-17 00:54:33'),
 (9,1,'2026-01-30 09:28:28'),
-(9,3,'2026-01-30 09:28:28');
+(9,3,'2026-01-30 09:28:28'),
+(10,1,'2026-04-17 00:54:45'),
+(11,3,'2026-04-16 23:57:05'),
+(12,2,'2026-04-17 02:11:15'),
+(12,3,'2026-04-17 02:11:15');
 /*!40000 ALTER TABLE `DetalleFuncion` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -196,6 +277,17 @@ CREATE TABLE `DetalleJornada` (
 SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `DetalleJornada` WRITE;
 /*!40000 ALTER TABLE `DetalleJornada` DISABLE KEYS */;
+INSERT INTO `DetalleJornada` VALUES
+(1,3,'2026-04-17 00:47:57'),
+(2,1,'2026-04-17 00:48:51'),
+(3,1,'2026-04-17 00:49:38'),
+(4,1,'2026-04-17 00:48:40'),
+(5,3,'2026-04-17 00:48:07'),
+(6,1,'2026-04-17 00:54:33'),
+(9,3,'2026-04-17 00:48:18'),
+(10,1,'2026-04-17 00:54:45'),
+(11,2,'2026-04-16 23:57:05'),
+(12,1,'2026-04-17 02:11:15');
 /*!40000 ALTER TABLE `DetalleJornada` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -251,7 +343,7 @@ CREATE TABLE `Direccion` (
   `dpto` varchar(10) DEFAULT NULL,
   `id_comuna` varchar(10) NOT NULL,
   PRIMARY KEY (`id_direccion`)
-) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -269,9 +361,9 @@ INSERT INTO `Direccion` VALUES
 (6,'San Eugenio','1065','13-D','13120'),
 (7,'Av. Libertador','123','4B','13101'),
 (8,'Eduardo de La Barra','1436',NULL,'13123'),
-(9,'Sadwsaws','1065','13-D','13120'),
 (10,'San Eugenio','1080','13-D','13120'),
-(13,'Los Leones','123','45B','13101');
+(13,'Los Leones','123','45B','13101'),
+(15,'San Eugenio','1065',NULL,'13120');
 /*!40000 ALTER TABLE `Direccion` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -302,7 +394,7 @@ CREATE TABLE `Empleado` (
   KEY `Empleado_Direccion_FK` (`id_direccion`),
   CONSTRAINT `Empleado_Direccion_FK` FOREIGN KEY (`id_direccion`) REFERENCES `Direccion` (`id_direccion`),
   CONSTRAINT `Empleado_Sucursal_FK` FOREIGN KEY (`id_sucursal`) REFERENCES `Sucursal` (`id_sucursal`)
-) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -316,12 +408,13 @@ INSERT INTO `Empleado` VALUES
 (1,'Pablo','Gutiérrez','Urquhart','2001-07-03','933516105',NULL,2,NULL,1,NULL,NULL),
 (2,'Carlos','Toro',NULL,'2001-09-18',NULL,NULL,3,NULL,1,NULL,NULL),
 (3,'Fernando','Pacheco',NULL,NULL,NULL,NULL,3,NULL,0,NULL,NULL),
-(4,'Jhon','Doe',NULL,NULL,'912345678','jhon.doe@example.com',3,10,0,NULL,'Jhon Doe'),
+(4,'Jhon','Doe',NULL,NULL,'912345678','jhon.doe@example.com',3,10,0,NULL,'Mol'),
 (5,'Francisco','Gutiérrez','Urquhart','2005-02-02',NULL,NULL,2,NULL,1,NULL,NULL),
 (6,'Luckas','Reyes',NULL,NULL,NULL,NULL,4,NULL,1,NULL,NULL),
 (9,'Diego','Soto','Rojas','1998-05-12','912345678','diego@mail.com',2,13,1,'12123378-9',NULL),
 (10,'Jordy','Wild','Tercero',NULL,NULL,NULL,4,NULL,0,NULL,NULL),
-(11,'Peter','Parker',NULL,NULL,NULL,NULL,1,NULL,0,NULL,NULL);
+(11,'Peter','Parker',NULL,NULL,NULL,NULL,1,NULL,0,NULL,'Spidy'),
+(12,'Briyexi','Rodriguez',NULL,NULL,NULL,NULL,2,6,0,NULL,'Briyi');
 /*!40000 ALTER TABLE `Empleado` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -425,20 +518,19 @@ LOCK TABLES `HistorialDisponibilidad` WRITE;
 INSERT INTO `HistorialDisponibilidad` VALUES
 (1,1,'2026-01-20',NULL,NULL),
 (1,1,'2026-01-22',NULL,NULL),
-(1,1,'2026-01-23',NULL,NULL),
-(1,1,'2026-01-24',NULL,NULL),
-(1,1,'2026-01-25',NULL,NULL),
-(1,1,'2026-01-26',NULL,NULL),
-(1,1,'2026-01-27',NULL,NULL),
-(1,1,'2026-01-28',NULL,NULL),
-(1,1,'2026-01-29',NULL,NULL),
 (1,2,'2026-01-21','2026-01-20','2026-01-21'),
 (2,1,'2025-07-25',NULL,NULL),
 (3,1,'2025-07-25',NULL,NULL),
-(4,1,'2025-08-22',NULL,NULL),
+(4,1,'2025-07-22',NULL,NULL),
+(4,1,'2026-04-17',NULL,NULL),
+(4,2,'2025-07-26','2025-07-26','2026-04-16'),
 (5,1,'2025-09-26',NULL,NULL),
 (6,1,'2025-10-15',NULL,NULL),
-(9,1,'2026-01-30',NULL,NULL);
+(9,1,'2026-01-30',NULL,NULL),
+(10,1,'2026-01-30',NULL,NULL),
+(11,1,'2026-01-30',NULL,NULL),
+(11,2,'2026-04-17','2026-04-17','2026-04-18'),
+(12,1,'2026-04-17',NULL,NULL);
 /*!40000 ALTER TABLE `HistorialDisponibilidad` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -529,7 +621,13 @@ INSERT INTO `HorasLibro` VALUES
 (11,'2026-04-01','11:00:00','18:00:00','07:00:00'),
 (11,'2026-04-02','11:00:00','18:00:00','07:00:00'),
 (11,'2026-04-03','11:00:00','02:30:00','15:30:00'),
-(11,'2026-04-05','11:00:00','18:00:00','07:00:00');
+(11,'2026-04-05','11:00:00','18:00:00','07:00:00'),
+(11,'2026-04-06','11:00:00','18:00:00','07:00:00'),
+(11,'2026-04-07','11:00:00','18:00:00','07:00:00'),
+(11,'2026-04-08','11:00:00','18:00:00','07:00:00'),
+(11,'2026-04-09','11:00:00','18:00:00','07:00:00'),
+(11,'2026-04-10','11:00:00','18:00:00','07:00:00'),
+(11,'2026-04-11','11:00:00','17:00:00','06:00:00');
 /*!40000 ALTER TABLE `HorasLibro` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -692,7 +790,7 @@ CREATE TABLE `Sucursal` (
   CONSTRAINT `Sucursal_Color_FK` FOREIGN KEY (`id_color`) REFERENCES `Color` (`id_color`),
   CONSTRAINT `Sucursal_Direccion_FK` FOREIGN KEY (`id_direccion`) REFERENCES `Direccion` (`id_direccion`),
   CONSTRAINT `Sucursal_Local_FK` FOREIGN KEY (`id_local`) REFERENCES `Local` (`id_local`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -706,7 +804,8 @@ INSERT INTO `Sucursal` VALUES
 (1,'Centro',1,8,1),
 (2,'Providencia',2,1,1),
 (3,'La Reina',3,3,1),
-(4,'San Miguel',4,4,1);
+(4,'San Miguel',4,4,1),
+(5,'Ñuñoa',15,5,1);
 /*!40000 ALTER TABLE `Sucursal` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -722,6 +821,7 @@ DROP TABLE IF EXISTS `TipoCuenta`;
 CREATE TABLE `TipoCuenta` (
   `id_tipo_cuenta` tinyint(4) NOT NULL AUTO_INCREMENT,
   `tipo_cuenta` varchar(15) NOT NULL,
+  `precio` decimal(10,2) NOT NULL,
   PRIMARY KEY (`id_tipo_cuenta`),
   UNIQUE KEY `TipoCuenta_UNIQUE` (`tipo_cuenta`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -735,8 +835,8 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `TipoCuenta` WRITE;
 /*!40000 ALTER TABLE `TipoCuenta` DISABLE KEYS */;
 INSERT INTO `TipoCuenta` VALUES
-(1,'admin'),
-(2,'supervisor');
+(1,'admin',12990.00),
+(2,'supervisor',7990.00);
 /*!40000 ALTER TABLE `TipoCuenta` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -804,6 +904,33 @@ INSERT INTO `TipoJornada` VALUES
 (4,'full time','42:00:00','2026-04-26'),
 (5,'full time','40:00:00','2028-04-26');
 /*!40000 ALTER TABLE `TipoJornada` ENABLE KEYS */;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
+-- Table structure for table `TipoPago`
+--
+
+DROP TABLE IF EXISTS `TipoPago`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `TipoPago` (
+  `id_tipo_pago` tinyint(4) NOT NULL AUTO_INCREMENT,
+  `tipo_pago` varchar(30) NOT NULL,
+  PRIMARY KEY (`id_tipo_pago`),
+  UNIQUE KEY `TipoPago_UNIQUE` (`tipo_pago`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `TipoPago`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `TipoPago` WRITE;
+/*!40000 ALTER TABLE `TipoPago` DISABLE KEYS */;
+/*!40000 ALTER TABLE `TipoPago` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
@@ -928,4 +1055,4 @@ SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*M!100616 SET NOTE_VERBOSITY=@OLD_NOTE_VERBOSITY */;
 
--- Dump completed on 2026-04-15  4:06:16
+-- Dump completed on 2026-04-20  6:28:41

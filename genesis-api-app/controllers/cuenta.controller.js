@@ -15,6 +15,17 @@ export const crearCuenta = async (req, res) => {
   }
 };
 
+export const getCuentasByLocal = async (req, res) => {
+  try {
+    const id_local         = req.user.local;
+    const id_cuenta_propia = req.user.id;   // 👈 cuenta logueada
+    const data = await service.getCuentasByLocal(id_local, id_cuenta_propia);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
 export const login = async (req, res) => {
   try {
 

@@ -91,7 +91,7 @@ app.use("/horario", checkApiKey, authenticateToken, horarioRoutes);
 app.use("/horas-libro", checkApiKey, authenticateToken, horasLibroRoutes);
 app.use("/combo", checkApiKey, authenticateToken, comboRoutes);
 // Rutas públicas
-app.use("/cuenta", cuentaRoutes);
+app.use("/cuenta", checkApiKey, cuentaRoutes);
 
 app.use((err, req, res, next) => {
   console.error(err);

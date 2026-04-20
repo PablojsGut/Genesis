@@ -14,6 +14,7 @@ import SeleccionarSemana from './pages/SeleccionarSemana';
 import VerHorarios from './pages/VerHorarios';
 import ProtectedRoute from "./components/ProtectedRoute";
 import GestionSucursales from "./pages/GestionSucursales";
+import GestionCuentas from "./pages/GestionCuentas";
 
 import "leaflet/dist/leaflet.css";
 
@@ -146,6 +147,15 @@ function AppContent() {
             element={
               <ProtectedRoute>
                 <GestionSucursales />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/cuentas"
+            element={
+              <ProtectedRoute>
+                <GestionCuentas />
               </ProtectedRoute>
             }
           />

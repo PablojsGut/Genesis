@@ -224,3 +224,15 @@ export const getSucursalesByLocal = async () => {
     return null;
   }
 };
+
+export const getCuentasByLocal = async () => {
+  try {
+    const response = await fetch(`${URL}/cuenta`, {
+      headers: getAuthHeaders(),
+    });
+    return await handleResponse(response, "Error al obtener cuentas");
+  } catch (error) {
+    console.error("❌ Error en getCuentasByLocal:", error);
+    return null;
+  }
+};
