@@ -3,6 +3,7 @@ import Dia from '../models/Dia.js';
 import Semana from '../models/Semana.js';
 import Mes from '../models/Mes.js';
 import { obtenerHolidaysDelYear } from '../config/holidays.js';
+import { obtenerCambiosHoraDelYear } from '../config/cambioHora.js';
 
 
 // ================================
@@ -45,18 +46,33 @@ export async function obtenerCalendarioMes(year, mesNumero) {
 
 
   // ===============================
-  // ⭐ Cargar feriados necesarios
+  // ⭐ Cargar datos necesarios
   // ===============================
   const yearsNecesarios = new Set([
     inicioSemana.getFullYear(),
     finSemana.getFullYear()
   ]);
 
-  let feriados = [];
+  let feriados    = [];
+  let cambiosHora = [];
 
   for (const y of yearsNecesarios) {
     const f = await obtenerHolidaysDelYear(y);
     feriados = feriados.concat(f);
+
+    // obtenerCambiosHoraDelYear es síncrono (usa Intl, no requiere API)
+    cambiosHora = cambiosHora.concat(obtenerCambiosHoraDelYear(y));
+  }
+
+  // Mapa fecha → cambio_hora para lookup O(1)
+  const mapaCambiosHora = {};
+  for (const c of cambiosHora) {
+    mapaCambiosHora[c.fecha] = {
+      tipo:     c.tipo,       // "adelantar" | "atrasar"
+      estacion: c.estacion,   // "verano"    | "invierno"
+      offset_anterior: c.offset_anterior,
+      offset_nuevo:    c.offset_nuevo
+    };
   }
 
 
@@ -73,23 +89,25 @@ export async function obtenerCalendarioMes(year, mesNumero) {
     for (let i=0;i<7;i++) {
 
       const fechaActual = new Date(cursor);
+      const fechaStr    = formatearFecha(fechaActual);
 
       const diaModel = await Dia.crearDesdeFecha(fechaActual, feriados);
 
       diasSemana.push({
-        numero: fechaActual.getDate(),
-        nombre: diaModel.nombre,
-        abreviacion: diaModel.abreviacion,
-        es_feriado: diaModel.es_feriado,
-        nombre_feriado: diaModel.nombre_feriado,
-        fecha: formatearFecha(fechaActual),
-        pertenece_mes: fechaActual.getMonth() === (mesNumero-1)
+        numero:          fechaActual.getDate(),
+        nombre:          diaModel.nombre,
+        abreviacion:     diaModel.abreviacion,
+        es_feriado:      diaModel.es_feriado,
+        nombre_feriado:  diaModel.nombre_feriado,
+        fecha:           fechaStr,
+        pertenece_mes:   fechaActual.getMonth() === (mesNumero-1),
+        cambio_hora:     mapaCambiosHora[fechaStr] ?? null
       });
 
       cursor.setDate(cursor.getDate()+1);
     }
 
-    const fechaInicioSemana = diasSemana[0].fecha;
+    const fechaInicioSemana  = diasSemana[0].fecha;
     const fechaTerminoSemana = diasSemana[6].fecha;
 
     const fechaInicioReal = new Date(cursor);
