@@ -3,7 +3,8 @@ import express from "express";
 import {
   crearCuenta,
   login,
-  getCuentasByLocal
+  getCuentasByLocal,
+  crearCuentaPorAdmin
 } from "../controllers/cuenta.controller.js";
 import { authenticateToken } from "../middleware/auth.js";
 import { authorizeRoles } from "../middleware/roles.js";
@@ -18,5 +19,6 @@ router.post(
   crearCuenta
 );
 router.get("/", authenticateToken, authorizeRoles(1), getCuentasByLocal);
+router.post("/admin", authenticateToken, authorizeRoles(1), crearCuentaPorAdmin);
 
 export default router;

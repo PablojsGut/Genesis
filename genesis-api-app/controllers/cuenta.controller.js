@@ -76,3 +76,23 @@ export const login = async (req, res) => {
     });
   }
 };
+
+export const crearCuentaPorAdmin = async (req, res) => {
+  try {
+    const id_local = req.user.local;
+    const { nombre, apellido, mail, id_tipo_cuenta, sucursales } = req.body;
+
+    const data = await service.crearCuentaPorAdmin({
+      nombre,
+      apellido,
+      mail,
+      id_tipo_cuenta,
+      sucursales: sucursales ?? [],
+      id_local,
+    });
+
+    res.status(201).json(data);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};

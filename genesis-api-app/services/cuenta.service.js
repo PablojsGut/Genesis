@@ -6,6 +6,8 @@ import Color from "../models/Color.js";
 import Local from "../models/Local.js";
 import argon2 from "argon2";
 
+import { sequelize } from "../config/database.js";
+
 const MAX_INTENTOS = 5;
 
 export default class CuentaService {
@@ -92,31 +94,48 @@ export default class CuentaService {
   async getCuentasByLocal(id_local, id_cuenta_propia) {
     if (!id_local) throw new Error("id_local es requerido");
 
-    const cuentas = await Cuenta.findAll({
-      where: { id_local },
-      attributes: ["id_cuenta", "nombre", "apellido", "mail", "bloqueada", "fecha_bloqueo", "activada"],
-      include: [
-        {
-          model: TipoCuenta,
-          as: "rol",
-          attributes: ["tipo_cuenta"],
-        },
-        {
-          model: DetalleCuentaSucursal,
-          attributes: ["id_sucursal", "registro"],
-          include: [
-            {
-              model: Sucursal,
-              attributes: ["nombre"],
-              include: [
-                { model: Color, attributes: ["codigo_css"] },
-              ],
-            },
-          ],
-        },
-      ],
-      order: [["apellido", "ASC"], ["nombre", "ASC"]],
-    });
+    // 🔹 Las tres consultas en paralelo
+    const [cuentas, sucursalesLocal, tiposCuenta] = await Promise.all([
+
+      Cuenta.findAll({
+        where: { id_local },
+        attributes: ["id_cuenta", "nombre", "apellido", "mail", "bloqueada", "fecha_bloqueo", "activada"],
+        include: [
+          {
+            model: TipoCuenta,
+            as: "rol",
+            attributes: ["tipo_cuenta"],
+          },
+          {
+            model: DetalleCuentaSucursal,
+            attributes: ["id_sucursal", "registro"],
+            include: [
+              {
+                model: Sucursal,
+                attributes: ["nombre"],
+                include: [{ model: Color, attributes: ["codigo_css"] }],
+              },
+            ],
+          },
+        ],
+        order: [["apellido", "ASC"], ["nombre", "ASC"]],
+      }),
+
+      // 🔹 Sucursales del local para el formulario de creación
+      Sucursal.findAll({
+        where: { id_local },
+        attributes: ["id_sucursal", "nombre"],
+        include: [{ model: Color, attributes: ["codigo_css"] }],
+        order: [["nombre", "ASC"]],
+      }),
+
+      // 🔹 Tipos de cuenta con precio para el formulario de creación
+      TipoCuenta.findAll({
+        attributes: ["id_tipo_cuenta", "tipo_cuenta", "precio"],
+        order: [["id_tipo_cuenta", "ASC"]],
+      }),
+
+    ]);
 
     const mapear = (c) => {
       const plain = c.get({ plain: true });
@@ -144,6 +163,95 @@ export default class CuentaService {
     return {
       mi_cuenta: mi_cuenta ? mapear(mi_cuenta) : null,
       cuentas:   otras.map(mapear),
+
+      // 🔹 Datos de apoyo para los formularios del frontend
+      sucursales_local: sucursalesLocal.map((s) => {
+        const p = s.get({ plain: true });
+        return {
+          id_sucursal: p.id_sucursal,
+          nombre:      p.nombre,
+          codigo_css:  p.Color?.codigo_css ?? null,
+        };
+      }),
+
+      tipos_cuenta: tiposCuenta.map((t) => ({
+        id_tipo_cuenta: t.id_tipo_cuenta,
+        tipo_cuenta:    t.tipo_cuenta,
+        precio:         parseFloat(t.precio), // DECIMAL viene como string desde MySQL
+      })),
     };
+  }
+
+  async crearCuentaPorAdmin({ nombre, apellido, mail, id_tipo_cuenta, sucursales = [], id_local }) {
+    // ── Validaciones ──────────────────────────────────────────────────
+    if (!nombre || !apellido || !mail || !id_tipo_cuenta || !id_local) {
+      throw new Error("Nombre, apellido, mail, tipo de cuenta y local son obligatorios");
+    }
+
+    const existe = await Cuenta.findOne({ where: { mail } });
+    if (existe) throw new Error("Ya existe una cuenta con ese correo");
+
+    const tipoCuenta = await TipoCuenta.findByPk(id_tipo_cuenta);
+    if (!tipoCuenta) throw new Error("Tipo de cuenta no válido");
+
+    // Validar que todas las sucursales pertenezcan al local
+    if (sucursales.length > 0) {
+      const sucursalesDB = await Sucursal.findAll({
+        where: { id_sucursal: sucursales, id_local },
+      });
+      if (sucursalesDB.length !== sucursales.length) {
+        throw new Error("Una o más sucursales no pertenecen al local");
+      }
+    }
+
+    const t = await sequelize.transaction();
+    try {
+      const ahora = new Date();
+
+      // ── Crear cuenta bloqueada sin contraseña ─────────────────────
+      const nuevaCuenta = await Cuenta.create(
+        {
+          nombre,
+          apellido,
+          mail,
+          psw:               null,   // el usuario la define al activar su cuenta
+          id_local,
+          id_tipo_cuenta,
+          activada:          false,  // inactiva hasta que el usuario configure su psw
+          intentos_fallidos: 0,
+          bloqueada:         true,
+          fecha_bloqueo:     ahora,  // bloqueada desde el momento de creación
+        },
+        { transaction: t }
+      );
+
+      // ── Asignar sucursales ────────────────────────────────────────
+      if (sucursales.length > 0) {
+        const detalles = sucursales.map((id_sucursal) => ({
+          id_cuenta:   nuevaCuenta.id_cuenta,
+          id_sucursal,
+          registro:    ahora,
+        }));
+
+        await DetalleCuentaSucursal.bulkCreate(detalles, { transaction: t });
+      }
+
+      await t.commit();
+
+      return {
+        id_cuenta:     nuevaCuenta.id_cuenta,
+        nombre:        nuevaCuenta.nombre,
+        apellido:      nuevaCuenta.apellido,
+        mail:          nuevaCuenta.mail,
+        tipo_cuenta:   tipoCuenta.tipo_cuenta,
+        activada:      false,
+        bloqueada:     true,
+        fecha_bloqueo: ahora,
+        sucursales:    sucursales.map((id_sucursal) => ({ id_sucursal, registro: ahora })),
+      };
+    } catch (error) {
+      await t.rollback();
+      throw error;
+    }
   }
 }

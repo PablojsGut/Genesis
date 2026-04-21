@@ -138,3 +138,17 @@ export const postSucursal = async (data) => {
     throw error;
   }
 };
+
+export const postCuentaAdmin = async (data) => {
+  try {
+    const response = await fetch(`${URL}/cuenta/admin`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return await handleResponse(response, "Error al crear cuenta");
+  } catch (error) {
+    console.error("❌ Error en postCuentaAdmin:", error);
+    throw error;
+  }
+};
