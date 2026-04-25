@@ -54,3 +54,16 @@ export const deleteHorasLibro = async (id_empleado, fecha) => {
     throw error;
   }
 };
+
+export const deleteNombreHuellero = async (id) => {
+  try {
+    const response = await fetch(`${URL}/nombre-huellero/${id}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+    });
+    return await handleResponse(response, "Error al eliminar nombre huellero");
+  } catch (error) {
+    console.error("❌ Error en deleteNombreHuellero:", error);
+    throw error;
+  }
+};

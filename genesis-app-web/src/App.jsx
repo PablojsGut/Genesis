@@ -16,6 +16,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import GestionSucursales from "./pages/GestionSucursales";
 import GestionCuentas from "./pages/GestionCuentas";
 import MiCuenta from "./pages/MiCuenta";
+import ImportarRegistros from "./pages/ImportarRegistros";
 
 import "leaflet/dist/leaflet.css";
 
@@ -166,6 +167,15 @@ function AppContent() {
             element={
               <ProtectedRoute>
                 <MiCuenta />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/importar+registros"
+            element={
+              <ProtectedRoute>
+                <ImportarRegistros />
               </ProtectedRoute>
             }
           />

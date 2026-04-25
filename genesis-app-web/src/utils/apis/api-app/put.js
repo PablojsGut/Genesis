@@ -148,3 +148,17 @@ export const putMiCuenta = async (data) => {
     throw error;
   }
 };
+
+export const updateNombreHuellero = async (id, data) => {
+  try {
+    const response = await fetch(`${URL}/nombre-huellero/${id}`, {
+      method: "PUT",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return await handleResponse(response, "Error al actualizar nombre huellero");
+  } catch (error) {
+    console.error("❌ Error en updateNombreHuellero:", error);
+    throw error;
+  }
+}

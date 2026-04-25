@@ -40,7 +40,7 @@ export const updateNombreHuellero = async (req, res) => {
 export const deleteNombreHuellero = async (req, res) => {
   try {
     await service.delete(req.params.id);
-    res.status(204).send();
+    res.json({ mensaje: "Huellero eliminado correctamente" });
   } catch (err) {
     res.status(400).json({ error: err.message });
   }

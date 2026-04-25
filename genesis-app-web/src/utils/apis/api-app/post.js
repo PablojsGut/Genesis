@@ -166,3 +166,17 @@ export const postRecuperarContrasena = async (mail) => {
     throw error;
   }
 };
+
+export const createNombreHuellero = async (data) => {
+  try {
+    const response = await fetch(`${URL}/nombre-huellero/`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return await handleResponse(response, "Error al crear nombre huellero");
+  } catch (error) {
+    console.error("❌ Error en createNombreHuellero:", error);
+    throw error;
+  }
+};

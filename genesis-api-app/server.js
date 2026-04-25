@@ -21,6 +21,7 @@ import tipoTurnoRoutes from "./routes/tipo_turno.routes.js";
 import horarioRoutes from "./routes/horario.routes.js";
 import horasLibroRoutes from "./routes/horas_libro.routes.js";
 import comboRoutes from "./routes/combo.routes.js";
+import nombreHuelleroRoutes from "./routes/nombre_huellero.routes.js";
 
 import "./models/index.js";
 
@@ -90,6 +91,7 @@ app.use("/tipo-turno", checkApiKey, authenticateToken, tipoTurnoRoutes);
 app.use("/horario", checkApiKey, authenticateToken, horarioRoutes);
 app.use("/horas-libro", checkApiKey, authenticateToken, horasLibroRoutes);
 app.use("/combo", checkApiKey, authenticateToken, comboRoutes);
+app.use("/nombre-huellero", checkApiKey, authenticateToken, nombreHuelleroRoutes);
 // Rutas públicas
 app.use("/cuenta", checkApiKey, cuentaRoutes);
 
