@@ -4,7 +4,10 @@ import {
   crearCuenta,
   login,
   getCuentasByLocal,
-  crearCuentaPorAdmin
+  crearCuentaPorAdmin,
+  recuperarContrasena,
+  getMiCuenta,
+  updateMiCuenta
 } from "../controllers/cuenta.controller.js";
 import { authenticateToken } from "../middleware/auth.js";
 import { authorizeRoles } from "../middleware/roles.js";
@@ -12,6 +15,7 @@ import { authorizeRoles } from "../middleware/roles.js";
 const router = express.Router();
 
 router.post("/login", login); // 🔓 pública
+router.post("/recuperar", recuperarContrasena);
 router.post(
   "/",
   authenticateToken,
@@ -20,5 +24,7 @@ router.post(
 );
 router.get("/", authenticateToken, authorizeRoles(1), getCuentasByLocal);
 router.post("/admin", authenticateToken, authorizeRoles(1), crearCuentaPorAdmin);
+router.get( "/me", authenticateToken, getMiCuenta);
+router.put( "/me", authenticateToken, updateMiCuenta);
 
 export default router;

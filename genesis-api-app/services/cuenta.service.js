@@ -5,6 +5,8 @@ import Sucursal from "../models/Sucursal.js";
 import Color from "../models/Color.js";
 import Local from "../models/Local.js";
 import argon2 from "argon2";
+import crypto from "crypto";
+import nodemailer from "nodemailer";
 
 import { sequelize } from "../config/database.js";
 
@@ -14,6 +16,21 @@ export default class CuentaService {
 
   getPepper() {
     return process.env.PEPPER;
+  }
+
+  getMailer() {
+    return nodemailer.createTransport({
+      host:   process.env.MAIL_HOST,
+      port:   Number(process.env.MAIL_PORT), // 465
+      secure: true,   // 👈 true para 465, false para 587
+      auth: {
+        user: process.env.MAIL_USER,
+        pass: process.env.MAIL_PASS,
+      },
+      tls: {
+        rejectUnauthorized: false, // 👈 necesario para servidores cPanel con cert propio
+      },
+    });
   }
 
   async crearCuenta(data) {
@@ -253,5 +270,131 @@ export default class CuentaService {
       await t.rollback();
       throw error;
     }
+  }
+
+  async recuperarContrasena(mail) {
+    const cuenta = await Cuenta.findOne({ where: { mail } });
+
+    // Respuesta genérica siempre
+    if (!cuenta) return { message: "Si el correo existe, recibirás las instrucciones." };
+
+    const tempPsw = crypto.randomBytes(4).toString("hex").toUpperCase();
+
+    const hash = await argon2.hash(tempPsw + this.getPepper(), {
+      type:        argon2.argon2id,
+      memoryCost:  2 ** 16,
+      timeCost:    3,
+      parallelism: 1,
+      hashLength:  32,
+    });
+
+    // ── Guardar estado anterior por si falla el correo ────────────────
+    const estadoAnterior = {
+      psw:               cuenta.psw,
+      bloqueada:         cuenta.bloqueada,
+      activada:          cuenta.activada,
+      intentos_fallidos: cuenta.intentos_fallidos,
+      fecha_bloqueo:     cuenta.fecha_bloqueo,
+    };
+
+    // ── Actualizar cuenta ─────────────────────────────────────────────
+    await cuenta.update({
+      psw:               hash,
+      bloqueada:         false,
+      activada:          true,
+      intentos_fallidos: 0,
+      fecha_bloqueo:     null,
+    });
+
+    // ── Intentar enviar correo — revertir si falla ────────────────────
+    try {
+      const mailer = this.getMailer();
+
+      // Verificar conexión antes de enviar
+      await mailer.verify();
+
+      await mailer.sendMail({
+        from:    process.env.MAIL_FROM,
+        to:      mail,
+        subject: "Génesis — Contraseña temporal",
+        html: `
+          <div style="font-family:sans-serif;max-width:480px;margin:0 auto">
+            <h2 style="color:#0d6efd">Génesis</h2>
+            <p>Hola <strong>${cuenta.nombre}</strong>,</p>
+            <p>Tu contraseña temporal es:</p>
+            <div style="font-size:28px;font-weight:bold;letter-spacing:4px;
+                        background:#f0f4ff;padding:16px;border-radius:8px;
+                        text-align:center;color:#0d6efd">
+              ${tempPsw}
+            </div>
+            <p style="margin-top:16px;color:#6c757d;font-size:13px">
+              Por seguridad, cambia tu contraseña después de iniciar sesión.
+              Si no solicitaste esto, ignora este correo.
+            </p>
+          </div>
+        `,
+      });
+
+    } catch (mailError) {
+      // 🔹 Revertir cambios en la cuenta si el correo falló
+      console.error("❌ Error enviando correo, revirtiendo cambios:", mailError.message);
+      await cuenta.update(estadoAnterior);
+      throw new Error("No se pudo enviar el correo. Intenta más tarde.");
+    }
+
+    return { message: "Si el correo existe, recibirás las instrucciones." };
+  }
+
+  async getMiCuenta(id_cuenta) {
+    const cuenta = await Cuenta.findByPk(id_cuenta, {
+      attributes: ["id_cuenta", "nombre", "apellido", "mail"],
+      include: [{ model: TipoCuenta, as: "rol", attributes: ["tipo_cuenta"] }],
+    });
+    if (!cuenta) throw new Error("Cuenta no encontrada");
+    const plain = cuenta.get({ plain: true });
+    return {
+      id_cuenta: plain.id_cuenta,
+      nombre:    plain.nombre,
+      apellido:  plain.apellido,
+      mail:      plain.mail,
+      tipo_cuenta: plain.rol?.tipo_cuenta ?? null,
+    };
+  }
+
+  async updateMiCuenta(id_cuenta, { nombre, apellido, psw_actual, psw_nueva }) {
+    const cuenta = await Cuenta.findByPk(id_cuenta);
+    if (!cuenta) throw new Error("Cuenta no encontrada");
+
+    const camposActualizar = {};
+
+    if (nombre)   camposActualizar.nombre   = nombre;
+    if (apellido) camposActualizar.apellido = apellido;
+
+    // ── Cambio de contraseña ──────────────────────────────────────────
+    if (psw_nueva) {
+      if (!psw_actual) throw new Error("Debes ingresar tu contraseña actual");
+
+      const valido = await argon2.verify(cuenta.psw, psw_actual + this.getPepper());
+      if (!valido) throw new Error("La contraseña actual es incorrecta");
+
+      if (psw_nueva.length < 8 || psw_nueva.length > 15) {
+        throw new Error("La nueva contraseña debe tener entre 8 y 15 caracteres");
+      }
+
+      camposActualizar.psw = await argon2.hash(psw_nueva + this.getPepper(), {
+        type:        argon2.argon2id,
+        memoryCost:  2 ** 16,
+        timeCost:    3,
+        parallelism: 1,
+        hashLength:  32,
+      });
+    }
+
+    if (Object.keys(camposActualizar).length === 0) {
+      throw new Error("No hay datos para actualizar");
+    }
+
+    await cuenta.update(camposActualizar);
+    return { message: "Datos actualizados correctamente" };
   }
 }

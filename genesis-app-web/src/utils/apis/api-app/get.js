@@ -236,3 +236,13 @@ export const getCuentasByLocal = async () => {
     return null;
   }
 };
+
+export const getMiCuenta = async () => {
+  try {
+    const response = await fetch(`${URL}/cuenta/me`, { headers: getAuthHeaders() });
+    return await handleResponse(response, "Error al obtener cuenta");
+  } catch (error) {
+    console.error("❌ Error en getMiCuenta:", error);
+    throw error;
+  }
+};

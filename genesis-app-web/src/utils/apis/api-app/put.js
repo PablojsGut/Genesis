@@ -134,3 +134,17 @@ export const putSucursal = async (id_sucursal, data) => {
     throw error;
   }
 };
+
+export const putMiCuenta = async (data) => {
+  try {
+    const response = await fetch(`${URL}/cuenta/me`, {
+      method: "PUT",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data),
+    });
+    return await handleResponse(response, "Error al actualizar cuenta");
+  } catch (error) {
+    console.error("❌ Error en putMiCuenta:", error);
+    throw error;
+  }
+};

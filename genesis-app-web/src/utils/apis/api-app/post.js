@@ -152,3 +152,17 @@ export const postCuentaAdmin = async (data) => {
     throw error;
   }
 };
+
+export const postRecuperarContrasena = async (mail) => {
+  try {
+    const response = await fetch(`${URL}/cuenta/recuperar`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-api-key": KEY },
+      body: JSON.stringify({ mail }),
+    });
+    return await handleResponse(response, "Error al enviar solicitud");
+  } catch (error) {
+    console.error("❌ Error en postRecuperarContrasena:", error);
+    throw error;
+  }
+};

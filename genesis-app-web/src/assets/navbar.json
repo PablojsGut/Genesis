@@ -4,17 +4,16 @@
         "dropdown": true,
         "items": [
             { "label": "Crear Horarios", "href": "/crear+horarios" },
-            { "label": "Ver Horarios", "href": "/ver+horarios" },
-            { "label": "Registrar Horas Libro", "href": "/horas+libro" }
+            { "label": "Ver Horarios", "href": "/ver+horarios" }
         ],
         "active": true
     },
     {
-        "label": "Registros Huellero",
+        "label": "Gestión Asistencias",
         "dropdown": true,
         "items": [
-            { "label": "Importar Registros", "href": "/importar+registros" },
-            { "label": "Ver Registros", "href": "/ayuda" }
+            { "label": "Registrar Asistencias Huellero", "href": "/importar+registros" },
+            { "label": "Registrar Horas Libro", "href": "/horas+libro" }
         ]
     },
     {

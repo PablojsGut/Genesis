@@ -91,42 +91,39 @@ const Navbar = ({ menu = navbarData }) => {
 
           {/* 👤 CUENTA DERECHA */}
           {user && (
-            <ul className="navbar-nav ms-auto">
-              <li className="nav-item dropdown">
+            <ul className="navbar-nav ms-auto d-flex flex-row align-items-center gap-2">
 
+              {/* 👤 Perfil */}
+              <li className="nav-item dropdown">
                 <a
                   className="nav-link dropdown-toggle d-flex align-items-center"
                   href="#"
                   role="button"
                   data-bs-toggle="dropdown"
-                  title={`${user.nombre} ${user.apellido}`} // 👈 hover
+                  title={`${user.nombre} ${user.apellido}`}
                 >
                   <i className="bi bi-person-circle fs-4"></i>
                 </a>
 
                 <ul className="dropdown-menu dropdown-menu-end">
                   <li className="dropdown-item-text">
-                    <div className="fw-bold">
-                      {user.nombre} {user.apellido}
-                    </div>
-                    <small className="text-muted text-capitalize">
-                      {user.rol_nombre}
-                    </small>
+                    <div className="fw-bold">{user.nombre} {user.apellido}</div>
+                    <small className="text-muted text-capitalize">{user.rol_nombre}</small>
                   </li>
-
                   <li><hr className="dropdown-divider" /></li>
-
                   <li>
-                    <button
-                      className="dropdown-item text-danger"
-                      onClick={handleLogout}
-                    >
-                      Cerrar sesión
+                    <a className="dropdown-item" href="/mi-cuenta">
+                      <i className="bi bi-gear me-2"></i>Mi cuenta
+                    </a>
+                  </li>
+                  <li>
+                    <button className="dropdown-item text-danger" onClick={handleLogout}>
+                      <i className="bi bi-box-arrow-right me-2"></i>Cerrar sesión
                     </button>
                   </li>
                 </ul>
-
               </li>
+
             </ul>
           )}
 

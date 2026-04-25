@@ -96,3 +96,35 @@ export const crearCuentaPorAdmin = async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 };
+
+export const recuperarContrasena = async (req, res) => {
+  try {
+    const { mail } = req.body;
+    if (!mail) return res.status(400).json({ error: "El correo es requerido" });
+
+    const data = await service.recuperarContrasena(mail);
+    res.json(data);
+  } catch (err) {
+    console.error("ERROR recuperar contraseña:", err.message);
+    res.status(500).json({ error: "No se pudo procesar la solicitud" });
+  }
+};
+
+export const getMiCuenta = async (req, res) => {
+  try {
+    const data = await service.getMiCuenta(req.user.id);
+    res.json(data);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+};
+
+export const updateMiCuenta = async (req, res) => {
+  try {
+    const { nombre, apellido, psw_actual, psw_nueva } = req.body;
+    const data = await service.updateMiCuenta(req.user.id, { nombre, apellido, psw_actual, psw_nueva });
+    res.json(data);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};

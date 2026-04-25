@@ -15,6 +15,7 @@ import VerHorarios from './pages/VerHorarios';
 import ProtectedRoute from "./components/ProtectedRoute";
 import GestionSucursales from "./pages/GestionSucursales";
 import GestionCuentas from "./pages/GestionCuentas";
+import MiCuenta from "./pages/MiCuenta";
 
 import "leaflet/dist/leaflet.css";
 
@@ -156,6 +157,15 @@ function AppContent() {
             element={
               <ProtectedRoute>
                 <GestionCuentas />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/mi-cuenta"
+            element={
+              <ProtectedRoute>
+                <MiCuenta />
               </ProtectedRoute>
             }
           />
