@@ -1,5 +1,5 @@
 // src/utils/normalizers/excel_huellero.js
-import * as XLSX from "xlsx"; 
+import * as XLSX from "xlsx";
 
 /**
  * Convierte índice de columna a letra (1=A, 2=B...)
@@ -37,57 +37,92 @@ export function getMonthName(monthIndex) {
 }
 
 /**
+ * Descompone una dirección de celda (ej: "C3") en { col: "C", row: 3 }
+ */
+function parseCellAddress(address) {
+  if (!address || typeof address !== "string") {
+    throw new Error(`Dirección de celda inválida: ${address}`);
+  }
+  const colMatch = address.match(/[A-Z]+/);
+  const rowMatch = address.match(/\d+/);
+  if (!colMatch || !rowMatch) {
+    throw new Error(`Dirección de celda mal formada: ${address}`);
+  }
+  return { col: colMatch[0], row: parseInt(rowMatch[0], 10) };
+}
+
+/**
+ * Lee el valor de una celda como string limpio
+ */
+function readCellAsString(worksheet, cellAddress) {
+  const cell = worksheet[cellAddress];
+  if (!cell || cell.v === undefined || cell.v === null) return undefined;
+  return String(cell.v).trim();
+}
+
+/**
  * Extrae registros de empleados desde el worksheet
  */
 export function extractEmployeeRecords(
-  worksheet, startNameCellAddress, employeeBlockHeight,
-  startDayColLetter, endDayColLetter, maxEmployeeBlocksToScan
+  worksheet,
+  employeeIdStartCellAddress,
+  employeeNameStartCellAddress,
+  employeeBlockHeight,
+  startDayColLetter,
+  endDayColLetter,
+  maxEmployeeBlocksToScan
 ) {
   const employeeRecords = [];
 
-  const nameColLetter = startNameCellAddress.match(/[A-Z]+/)[0];
-  let baseRow = parseInt(startNameCellAddress.match(/\d+/)[0]);
-
-  const idColLetter = String.fromCharCode(nameColLetter.charCodeAt(0) - 3);
-  const departColLetter = String.fromCharCode(nameColLetter.charCodeAt(0) + 5);
+  const idAnchor = parseCellAddress(employeeIdStartCellAddress);
+  const nameAnchor = parseCellAddress(employeeNameStartCellAddress);
 
   const startColNum = colLetterToNumber(startDayColLetter);
   const endColNum = colLetterToNumber(endDayColLetter);
 
   for (let i = 0; i < maxEmployeeBlocksToScan; i++) {
-    const currentNameRow = baseRow + (i * employeeBlockHeight);
-    const nameCell = worksheet[`${nameColLetter}${currentNameRow}`];
-    const employeeName = nameCell ? String(nameCell.v).trim() : undefined;
-    if (!employeeName) break;
+    const offset = i * employeeBlockHeight;
 
-    const idCell = worksheet[`${idColLetter}${currentNameRow}`];
-    const employeeID = idCell ? String(idCell.v).trim() : undefined;
+    const idAddress = `${idAnchor.col}${idAnchor.row + offset}`;
+    const nameAddress = `${nameAnchor.col}${nameAnchor.row + offset}`;
 
-    const departCell = worksheet[`${departColLetter}${currentNameRow}`];
-    const employeeDepart = departCell ? String(departCell.v).trim() : undefined;
+    const employeeID = readCellAsString(worksheet, idAddress);
+    const employeeName = readCellAsString(worksheet, nameAddress);
+
+    // Cortamos si NO hay ID (es el dato canónico que esperas tener)
+    if (!employeeID) break;
+
+    // Las filas de días/horas se anclan al bloque del nombre
+    const nameRow = nameAnchor.row + offset;
+    const dayNumberRow = nameRow + 1;
+    const dayNameRow = nameRow + 2;
+    const hourRow = nameRow + 3;
 
     const attendance = [];
 
-    const dayNumberRow = currentNameRow + 1;
-    const dayNameRow = currentNameRow + 2;
-    const hourRow = currentNameRow + 3;
-
     for (let colNum = startColNum; colNum <= endColNum; colNum++) {
       const colLetter = colNumberToLetter(colNum);
-      const dayNumberCell = worksheet[`${colLetter}${dayNumberRow}`];
-      const dayNameCell = worksheet[`${colLetter}${dayNameRow}`];
-      const hourCell = worksheet[`${colLetter}${hourRow}`];
 
-      const dayNumber = dayNumberCell ? parseInt(dayNumberCell.v) : undefined;
-      const dayName = dayNameCell ? String(dayNameCell.v).trim() : undefined;
-      const hourValue = hourCell ? String(hourCell.v).trim() : '';
+      const dayNumberRaw = readCellAsString(worksheet, `${colLetter}${dayNumberRow}`);
+      const dayName = readCellAsString(worksheet, `${colLetter}${dayNameRow}`);
+      const hourValue = readCellAsString(worksheet, `${colLetter}${hourRow}`) || '';
+
+      const dayNumber = dayNumberRaw ? parseInt(dayNumberRaw, 10) : undefined;
 
       if (!dayNumber || !dayName) break;
 
-      attendance.push({ numeroDia: dayNumber, nombreDia: dayName, horas: hourValue ? [hourValue] : [] });
+      attendance.push({
+        numeroDia: dayNumber,
+        nombreDia: dayName,
+        horas: hourValue ? [hourValue] : []
+      });
     }
 
-    employeeRecords.push({ id: employeeID, nombre: employeeName, departamento: employeeDepart, asistencia: attendance });
+    employeeRecords.push({
+      id: employeeID,
+      nombre: employeeName,
+      asistencia: attendance
+    });
   }
 
   return employeeRecords;
@@ -103,14 +138,19 @@ export async function procesarExcelAJson(file, config) {
       try {
         const data = new Uint8Array(e.target.result);
         const workbook = XLSX.read(data, { type: "array" });
+
         const worksheet = typeof config.sheetNameOrIndex === "number"
           ? workbook.Sheets[workbook.SheetNames[config.sheetNameOrIndex]]
           : workbook.Sheets[config.sheetNameOrIndex];
 
-        if (!worksheet) return reject(new Error("La hoja especificada no se encontró"));
+        if (!worksheet) {
+          return reject(new Error(`La hoja "${config.sheetNameOrIndex}" no se encontró`));
+        }
 
         const dateCell = worksheet[config.dateCellAddress];
-        if (!dateCell || !dateCell.v) return reject(new Error("La celda de fechas está vacía o mal formada"));
+        if (!dateCell || dateCell.v === undefined || dateCell.v === null) {
+          return reject(new Error(`La celda ${config.dateCellAddress} de fechas está vacía o mal formada`));
+        }
 
         const [fechaInicioStr, fechaTerminoStr] = String(dateCell.v).split("~").map(s => s.trim());
         const [year, month] = fechaInicioStr.split("-").map(Number);
@@ -118,21 +158,20 @@ export async function procesarExcelAJson(file, config) {
 
         const empleados = extractEmployeeRecords(
           worksheet,
-          config.employeeStartNameCellAddress,
+          config.employeeIdStartCellAddress,
+          config.employeeNameStartCellAddress,
           config.employeeBlockHeight,
           config.dayDataStartCol,
           config.dayDataEndCol,
           config.maxEmployeeBlocksToScan
         );
 
-        const outputJson = {
+        resolve({
           registro,
           fechaInicio: fechaInicioStr,
           fechaTermino: fechaTerminoStr,
           empleados
-        };
-
-        resolve(outputJson);
+        });
       } catch (err) {
         reject(err);
       }

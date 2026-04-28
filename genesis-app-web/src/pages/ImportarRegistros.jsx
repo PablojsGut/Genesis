@@ -5,7 +5,8 @@ import { procesarExcelAJson } from "../utils/normalizers/excel_huellero";
 const CONFIG = {
   sheetNameOrIndex: "Registros de asistencia",
   dateCellAddress: "C2",
-  employeeStartNameCellAddress: "L3",
+  employeeIdStartCellAddress: "C3",      // ID del empleado: C3, C7, C11...
+  employeeNameStartCellAddress: "L3",    // Nombre del empleado: L3, L7, L11...
   dayDataStartCol: "A",
   dayDataEndCol: "AE",
   employeeBlockHeight: 4,
@@ -27,13 +28,14 @@ function ImportarRegistros() {
       const resultado = await procesarExcelAJson(file, CONFIG);
       setJsonData(resultado);
 
-      // Descargar automáticamente
-      const blob = new Blob([JSON.stringify([resultado], null, 2)], { type: "application/json" });
+      const blob = new Blob(
+        [JSON.stringify([resultado], null, 2)],
+        { type: "application/json" }
+      );
       const link = document.createElement("a");
       link.href = URL.createObjectURL(blob);
       link.download = `informe_asistencia.json`;
       link.click();
-
     } catch (err) {
       console.error(err);
       setError(err.message);
@@ -43,7 +45,12 @@ function ImportarRegistros() {
   return (
     <div className="container mt-4">
       <h3>Importar Registros de Excel</h3>
-      <input type="file" accept=".xls,.xlsx" className="form-control my-3" onChange={handleFileChange} />
+      <input
+        type="file"
+        accept=".xls,.xlsx"
+        className="form-control my-3"
+        onChange={handleFileChange}
+      />
       {error && <div className="alert alert-danger">{error}</div>}
       {jsonData && (
         <div className="alert alert-success">
