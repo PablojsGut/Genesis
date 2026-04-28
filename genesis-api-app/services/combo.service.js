@@ -125,19 +125,30 @@ export default class CombosService {
   async getJornadasCombo(id_local) {
     if (!id_local) throw new Error("id_local es requerido");
 
-    const hoy = new Date().toISOString().split("T")[0]; // "2026-04-16"
+    const hoy = new Date().toISOString().split("T")[0];
 
     const detalles = await DetalleJornadaLocal.findAll({
       where: { id_local },
       include: [
         {
           model: TipoJornada,
-          attributes: ["id_jornada", "jornada", "cant_horas", "fecha_aplicarse"],
+          attributes: ["id_jornada", "jornada", "cant_horas", "fecha_aplicarse", "fecha_termino"],
           where: {
-            // 🔹 Mostrar solo si fecha_aplicarse es null o ya llegó
-            [Op.or]: [
-              { fecha_aplicarse: null },
-              { fecha_aplicarse: { [Op.lte]: hoy } },
+            // Ya empezó a aplicar (o no tiene inicio definido)
+            [Op.and]: [
+              {
+                [Op.or]: [
+                  { fecha_aplicarse: null },
+                  { fecha_aplicarse: { [Op.lte]: hoy } },
+                ],
+              },
+              // Aún no termina (o no tiene término definido)
+              {
+                [Op.or]: [
+                  { fecha_termino: null },
+                  { fecha_termino: { [Op.gte]: hoy } },
+                ],
+              },
             ],
           },
         },
@@ -146,19 +157,15 @@ export default class CombosService {
 
     return detalles.map((d) => {
       const j = d.TipoJornada;
-
-      // 🔹 Extraer horas del formato TIME "45:00:00" → "45"
       const horas = j.cant_horas ? j.cant_horas.split(":")[0] : null;
-
-      // 🔹 Construir texto display
       const texto = horas
         ? `${j.jornada.toUpperCase()} (${horas} hrs.)`
         : j.jornada.toUpperCase();
 
       return {
-        id_jornada:  j.id_jornada,
-        jornada:     j.jornada,
-        cant_horas:  j.cant_horas,
+        id_jornada: j.id_jornada,
+        jornada: j.jornada,
+        cant_horas: j.cant_horas,
         texto,
       };
     });

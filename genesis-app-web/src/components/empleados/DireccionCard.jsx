@@ -115,6 +115,15 @@ const DireccionCard = ({ empleado, sucursal, modoFormulario = false, onChange })
 
         const coms = await getComunasPorRegion(region);
         setComunas(coms || []);
+      } else {
+        // Reset cuando llega un empleado sin dirección (ej. después de crear)
+        setFormData({ calle: "", num: "", dpto: "", id_comuna: "" });
+        setNombreComuna("");
+        setNombreRegion("");
+        setRegionSeleccionada("");
+        setComunas([]);
+        setCoordsEmpleado(null);
+        setCoordsSucursal(null);
       }
     };
 

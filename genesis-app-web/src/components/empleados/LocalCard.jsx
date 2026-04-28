@@ -21,14 +21,14 @@ const LocalCard = ({ empleado, sucursales = [], funciones = [], jornadas = [], m
   });
 
   useEffect(() => {
-    if (!modoFormulario) {
-      setFormData({
-        cotizacion:    empleado.cotizacion || false,
-        funciones_ids: empleado.DetalleFuncions?.map((f) => f.Funcion.id_funcion) || [],
-        id_sucursal:   empleado.id_sucursal ?? null,
-        id_jornada:    empleado.id_jornada ?? null,
-      });
-    }
+    setFormData({
+      cotizacion:    empleado.cotizacion || false,
+      funciones_ids: empleado.DetalleFuncions
+        ? empleado.DetalleFuncions.map((f) => f.Funcion.id_funcion)
+        : empleado.funciones_ids || [],
+      id_sucursal:   empleado.id_sucursal ?? null,
+      id_jornada:    empleado.id_jornada ?? null,
+    });
   }, [empleado, modoFormulario]);
 
   useEffect(() => {

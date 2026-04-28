@@ -435,7 +435,6 @@ export default class EmpleadoService {
     }));
   }
 
-  // empleado.service.js — agregar método
   async updateLocalCard(id_empleado, { id_sucursal, cotizacion, arreglo_funciones, id_jornada }) {
     const empleado = await this.getById(id_empleado);
 
@@ -449,7 +448,6 @@ export default class EmpleadoService {
 
     const registro = new Date();
 
-    // Funciones actuales
     const funcionesActuales = await DetalleFuncion.findAll({
       where: { id_empleado },
     });
@@ -457,7 +455,6 @@ export default class EmpleadoService {
     const idsActuales = funcionesActuales.map((f) => f.id_funcion);
     const idsNuevas   = arreglo_funciones.map(Number);
 
-    // Eliminar las que ya no están
     const idsEliminar = idsActuales.filter((id) => !idsNuevas.includes(id));
     if (idsEliminar.length > 0) {
       await DetalleFuncion.destroy({
@@ -465,39 +462,41 @@ export default class EmpleadoService {
       });
     }
 
-    // Agregar las nuevas con fecha de registro
     const idsAgregar = idsNuevas.filter((id) => !idsActuales.includes(id));
     for (const id_funcion of idsAgregar) {
       await DetalleFuncion.create({ id_empleado, id_funcion, registro });
     }
 
-    // ── 3. Jornada ───────────────────────────────────────────────────────
+    // ── 3. Jornada (solo si cambió) ──────────────────────────────────────
     if (id_jornada !== undefined && id_jornada !== null) {
-
-      // Obtener el registro de jornada más reciente del empleado
       const jornadaActual = await DetalleJornada.findOne({
         where: { id_empleado },
         order: [["registro", "DESC"]],
       });
 
-      if (jornadaActual) {
-        const hoy      = new Date();
-        const regAntes = new Date(jornadaActual.registro);
+      // Solo procesar si efectivamente cambió la jornada
+      const jornadaCambio =
+        !jornadaActual || jornadaActual.id_jornada !== Number(id_jornada);
 
-        // Diferencia en meses
-        const diffMeses =
-          (hoy.getFullYear() - regAntes.getFullYear()) * 12 +
-          (hoy.getMonth() - regAntes.getMonth());
+      if (jornadaCambio) {
+        // Validar mes solo cuando hay cambio real
+        if (jornadaActual) {
+          const hoy      = new Date();
+          const regAntes = new Date(jornadaActual.registro);
 
-        if (diffMeses < 1) {
-          throw new Error(
-            "No se puede cambiar la jornada hasta que haya pasado al menos un mes desde el último cambio"
-          );
+          const diffMeses =
+            (hoy.getFullYear() - regAntes.getFullYear()) * 12 +
+            (hoy.getMonth() - regAntes.getMonth());
+
+          if (diffMeses < 1) {
+            throw new Error(
+              "No se puede cambiar la jornada hasta que haya pasado al menos un mes desde el último cambio"
+            );
+          }
         }
-      }
 
-      // Crear nuevo registro de jornada
-      await DetalleJornada.create({ id_empleado, id_jornada, registro });
+        await DetalleJornada.create({ id_empleado, id_jornada, registro });
+      }
     }
 
     return { message: "Datos de local actualizados correctamente" };

@@ -15,7 +15,6 @@ function FormularioEmpleado() {
   const [jornadas, setJornadas] = useState([]);
   const [sucursal, setSucursal] = useState(null);
   const [alerta, setAlerta] = useState(null);
-  const [mostrarModal, setMostrarModal] = useState(false);
 
   const [empleado, setEmpleado] = useState({
     nombre: "",
@@ -70,6 +69,7 @@ function FormularioEmpleado() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setAlerta(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
 
     // ── Preparar y normalizar ─────────────────────────────────────────
     let dataParaValidar = {
@@ -109,7 +109,6 @@ function FormularioEmpleado() {
 
     if (Object.keys(todosLosErrores).length > 0) {
       setAlerta({ tipo: "danger", mensaje: Object.values(todosLosErrores).join("\n") });
-      window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
 
@@ -143,10 +142,10 @@ function FormularioEmpleado() {
         cotizacion:  empleado.cotizacion,
         direccion:   direccionParaEnviar,
         funciones:   empleado.funciones_ids,
-        id_jornada:  empleado.id_jornada,   // 👈
+        id_jornada:  empleado.id_jornada,
       });
 
-      setMostrarModal(true);
+      setAlerta({ tipo: "success", mensaje: "Empleado creado correctamente." });
 
       setEmpleado({
         nombre: "", ap_paterno: "", ap_materno: "", apodo: "",
@@ -155,9 +154,9 @@ function FormularioEmpleado() {
         nacimiento: "", rut: "", mail: "",
         Direccion: { calle: "", num: "", dpto: "", id_comuna: "" },
       });
+      setSucursal(null);
     } catch (error) {
       setAlerta({ tipo: "danger", mensaje: error.message });
-      window.scrollTo({ top: 0, behavior: "smooth" });
     }
   };
 
@@ -185,26 +184,6 @@ function FormularioEmpleado() {
           Guardar empleado
         </button>
       </form>
-
-      {mostrarModal && (
-        <div className="modal fade show d-block" tabIndex="-1">
-          <div className="modal-dialog">
-            <div className="modal-content">
-              <div className="modal-header bg-success text-white">
-                <h5 className="modal-title">Empleado creado</h5>
-              </div>
-              <div className="modal-body">
-                <p>El empleado fue creado correctamente.</p>
-              </div>
-              <div className="modal-footer">
-                <button className="btn btn-secondary" onClick={() => window.location.reload()}>
-                  Recargar página
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
