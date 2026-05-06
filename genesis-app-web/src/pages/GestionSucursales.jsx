@@ -12,9 +12,9 @@ L.Icon.Default.mergeOptions({
 });
 
 function GestionSucursales() {
-  const [data, setData]           = useState(null);
-  const [loading, setLoading]     = useState(true);
-  const [creando, setCreando]     = useState(false);
+  const [data, setData]       = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [creando, setCreando] = useState(false);
 
   useEffect(() => {
     const cargar = async () => {
@@ -37,6 +37,13 @@ function GestionSucursales() {
         .sort((a, b) => a.nombre.localeCompare(b.nombre)),
     }));
     setCreando(false);
+  };
+
+  const handleEliminado = (id_sucursal) => {
+    setData((prev) => ({
+      ...prev,
+      sucursales: prev.sucursales.filter((s) => s.id_sucursal !== id_sucursal),
+    }));
   };
 
   if (loading) {
@@ -91,6 +98,7 @@ function GestionSucursales() {
             <TarjetaSucursal
               sucursal={suc}
               colores={data.colores}
+              onEliminado={handleEliminado}
             />
           </div>
         ))}

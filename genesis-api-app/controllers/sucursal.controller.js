@@ -58,3 +58,13 @@ export const createSucursal = async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 };
+
+export const deleteSucursal = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const data = await service.deleteSucursal(id);
+    res.json(data);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};

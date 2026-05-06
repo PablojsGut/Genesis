@@ -1,4 +1,5 @@
 import { Op, fn, col } from "sequelize";
+import dayjs from "dayjs";
 import { sequelize } from "../config/database.js";
 
 import Sucursal from "../models/Sucursal.js";
@@ -7,6 +8,10 @@ import Direccion from "../models/Direccion.js";
 import Empleado from "../models/Empleado.js";
 import Cuenta from "../models/Cuenta.js";
 import Local from "../models/Local.js";
+import Horario from "../models/Horario.js";
+import ReglaTurno from "../models/ReglaTurno.js";
+import NombreHuellero from "../models/NombreHuellero.js";
+import DetalleCuentaSucursal from "../models/DetalleCuentaSucursal.js";
 import DireccionService from "./direccion.service.js";
 const direccionService = new DireccionService();
 
@@ -258,6 +263,67 @@ export default class SucursalService {
           id_comuna,
         },
       };
+    } catch (error) {
+      await t.rollback();
+      throw error;
+    }
+  }
+
+  async deleteSucursal(id_sucursal) {
+    // ── 1. Validar que la sucursal existe ─────────────────────────────
+    const sucursal = await Sucursal.findByPk(id_sucursal);
+    if (!sucursal) throw new Error("Sucursal no encontrada");
+
+    // ── 2. Bloqueo duro: empleados asignados ──────────────────────────
+    const empleadosCount = await Empleado.count({ where: { id_sucursal } });
+    if (empleadosCount > 0) {
+      const palabra = empleadosCount === 1 ? "empleado asignado" : "empleados asignados";
+      throw new Error(
+        `No se puede eliminar la sucursal: tiene ${empleadosCount} ${palabra}`
+      );
+    }
+
+    // ── 3. Bloqueo por horarios recientes (últimos 3 meses) ───────────
+    // Corte = primer día del mes, 3 meses atrás respecto a hoy.
+    const cutoff = dayjs().subtract(3, "month").startOf("month").format("YYYY-MM-DD");
+
+    const horarioReciente = await Horario.findOne({
+      where: {
+        id_sucursal,
+        fecha: { [Op.gte]: cutoff },
+      },
+    });
+
+    if (horarioReciente) {
+      throw new Error(
+        `No se puede eliminar la sucursal: tiene horarios desde el ${dayjs(cutoff).format("DD/MM/YYYY")} en adelante`
+      );
+    }
+
+    // ── 4. Eliminación en cascada (transacción) ───────────────────────
+    const id_direccion = sucursal.id_direccion;
+    const t = await sequelize.transaction();
+    try {
+      // 4.1 Tabla de unión Cuenta ↔ Sucursal
+      await DetalleCuentaSucursal.destroy({ where: { id_sucursal }, transaction: t });
+
+      // 4.2 Nombres del huellero registrados en esta sucursal
+      await NombreHuellero.destroy({ where: { id_sucursal }, transaction: t });
+
+      // 4.3 Reglas de turno definidas para esta sucursal
+      await ReglaTurno.destroy({ where: { id_sucursal }, transaction: t });
+
+      // 4.4 Horarios antiguos (todos los que existan, ya validamos que ninguno es reciente)
+      await Horario.destroy({ where: { id_sucursal }, transaction: t });
+
+      // 4.5 La sucursal
+      await sucursal.destroy({ transaction: t });
+
+      // 4.6 La dirección propia de la sucursal (relación 1:1 según createSucursal)
+      await Direccion.destroy({ where: { id_direccion }, transaction: t });
+
+      await t.commit();
+      return { message: "Sucursal eliminada correctamente" };
     } catch (error) {
       await t.rollback();
       throw error;

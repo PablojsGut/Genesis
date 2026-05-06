@@ -67,3 +67,16 @@ export const deleteNombreHuellero = async (id) => {
     throw error;
   }
 };
+
+export const deleteSucursal = async (id) => {
+  try {
+    const response = await fetch(`${URL}/sucursal/${id}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+    });
+    return await handleResponse(response, "Error al eliminar sucursal");
+  } catch (error) {
+    console.error("❌ Error en deleteSucursal:", error);
+    throw error;
+  }
+};
