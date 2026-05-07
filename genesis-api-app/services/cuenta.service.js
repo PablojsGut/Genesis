@@ -10,8 +10,20 @@ import nodemailer from "nodemailer";
 
 import { sequelize } from "../config/database.js";
 
-const MAX_INTENTOS         = 5;
-const ID_TIPO_SUPERVISOR   = 2;
+const MAX_INTENTOS       = 5;
+const ID_TIPO_SUPERVISOR = 2;
+
+// 🔹 Generador de contraseña alfanumérica.
+//    Excluye 0/O/o y 1/I/l para evitar confusión al copiar del correo.
+function generarPasswordAlfanumerico(length = 10) {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+  const bytes = crypto.randomBytes(length);
+  let result = "";
+  for (let i = 0; i < length; i++) {
+    result += chars[bytes[i] % chars.length];
+  }
+  return result;
+}
 
 export default class CuentaService {
 
@@ -357,10 +369,11 @@ export default class CuentaService {
   async recuperarContrasena(mail) {
     const cuenta = await Cuenta.findOne({ where: { mail } });
 
-    // Respuesta genérica siempre
+    // Respuesta genérica siempre (anti-enumeración)
     if (!cuenta) return { message: "Si el correo existe, recibirás las instrucciones." };
 
-    const tempPsw = crypto.randomBytes(4).toString("hex").toUpperCase();
+    // 🔹 Contraseña temporal alfanumérica
+    const tempPsw = generarPasswordAlfanumerico(10);
 
     const hash = await argon2.hash(tempPsw + this.getPepper(), {
       type:        argon2.argon2id,
@@ -371,19 +384,21 @@ export default class CuentaService {
     });
 
     // ── Guardar estado anterior por si falla el correo ────────────────
+    //    No incluyo `activada` porque ya no la modificamos aquí.
     const estadoAnterior = {
       psw:               cuenta.psw,
       bloqueada:         cuenta.bloqueada,
-      activada:          cuenta.activada,
       intentos_fallidos: cuenta.intentos_fallidos,
       fecha_bloqueo:     cuenta.fecha_bloqueo,
     };
 
     // ── Actualizar cuenta ─────────────────────────────────────────────
+    //    La cuenta queda con psw temporal y desbloqueada para poder
+    //    iniciar sesión, PERO `activada` no se toca: la activación real
+    //    ocurre cuando el usuario cambia su contraseña en `updateMiCuenta`.
     await cuenta.update({
       psw:               hash,
       bloqueada:         false,
-      activada:          true,
       intentos_fallidos: 0,
       fecha_bloqueo:     null,
     });
@@ -398,19 +413,20 @@ export default class CuentaService {
       await mailer.sendMail({
         from:    process.env.MAIL_FROM,
         to:      mail,
-        subject: "Génesis — Contraseña temporal",
+        subject: "Genesis — Contraseña temporal",
         html: `
           <div style="font-family:sans-serif;max-width:480px;margin:0 auto">
-            <h2 style="color:#0d6efd">Génesis</h2>
+            <h2 style="color:#0d6efd">Genesis</h2>
             <p>Hola <strong>${cuenta.nombre}</strong>,</p>
             <p>Tu contraseña temporal es:</p>
-            <div style="font-size:28px;font-weight:bold;letter-spacing:4px;
+            <div style="font-size:24px;font-weight:bold;letter-spacing:3px;
                         background:#f0f4ff;padding:16px;border-radius:8px;
-                        text-align:center;color:#0d6efd">
+                        text-align:center;color:#0d6efd;font-family:monospace">
               ${tempPsw}
             </div>
             <p style="margin-top:16px;color:#6c757d;font-size:13px">
-              Por seguridad, cambia tu contraseña después de iniciar sesión.
+              Inicia sesión con esta contraseña y cámbiala desde la sección
+              "Mi Cuenta". Tu cuenta quedará activada al definir tu nueva contraseña.
               Si no solicitaste esto, ignora este correo.
             </p>
           </div>
@@ -470,6 +486,12 @@ export default class CuentaService {
         parallelism: 1,
         hashLength:  32,
       });
+
+      // 🔹 Si la cuenta no estaba activada (primera contraseña real
+      //    después de la temporal), activarla recién ahora.
+      if (!cuenta.activada) {
+        camposActualizar.activada = true;
+      }
     }
 
     if (Object.keys(camposActualizar).length === 0) {
