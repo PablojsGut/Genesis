@@ -2,11 +2,15 @@ import { useEffect, useState } from "react";
 import { getCuentasByLocal } from "../utils/apis/api-app/get";
 import TablaCuentas from "../components/cuentas/TablaCuentas.jsx";
 import FormCrearCuenta from "../components/cuentas/FormCrearCuenta.jsx";
+import ModalEditarCuenta from "../components/cuentas/ModalEditarCuenta.jsx";
+import ModalEliminarCuenta from "../components/cuentas/ModalEliminarCuenta.jsx";
 
 function GestionCuentas() {
-  const [data, setData]       = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [creando, setCreando] = useState(false);
+  const [data, setData]             = useState(null);
+  const [loading, setLoading]       = useState(true);
+  const [creando, setCreando]       = useState(false);
+  const [editando, setEditando]     = useState(null);   // cuenta o null
+  const [eliminando, setEliminando] = useState(null);   // cuenta o null
 
   useEffect(() => {
     const cargar = async () => {
@@ -35,6 +39,34 @@ function GestionCuentas() {
         .sort((a, b) => a.apellido.localeCompare(b.apellido)),
     }));
     setCreando(false);
+  };
+
+  const handleSucursalActualizada = (id_cuenta, sucursalNueva) => {
+    setData((prev) => ({
+      ...prev,
+      cuentas: prev.cuentas.map((c) =>
+        c.id_cuenta === id_cuenta
+          ? {
+              ...c,
+              sucursales: [{
+                id_sucursal: sucursalNueva.id_sucursal,
+                nombre:      sucursalNueva.nombre,
+                codigo_css:  sucursalNueva.codigo_css,
+                registro:    new Date().toISOString(),
+              }],
+            }
+          : c
+      ),
+    }));
+    setEditando(null);
+  };
+
+  const handleEliminado = (id_cuenta) => {
+    setData((prev) => ({
+      ...prev,
+      cuentas: prev.cuentas.filter((c) => c.id_cuenta !== id_cuenta),
+    }));
+    setEliminando(null);
   };
 
   if (loading) {
@@ -68,7 +100,7 @@ function GestionCuentas() {
       {creando && (
         <FormCrearCuenta
           sucursales={data.sucursales_local ?? []}
-          tiposCuenta={data.tipos_cuenta ?? []}   // 👈
+          tiposCuenta={data.tipos_cuenta ?? []}
           onCreado={handleCreado}
           onCancelar={() => setCreando(false)}
         />
@@ -77,7 +109,26 @@ function GestionCuentas() {
       <TablaCuentas
         miCuenta={data.mi_cuenta}
         cuentas={data.cuentas ?? []}
+        onEditar={(cuenta) => setEditando(cuenta)}
+        onEliminar={(cuenta) => setEliminando(cuenta)}
       />
+
+      {editando && (
+        <ModalEditarCuenta
+          cuenta={editando}
+          sucursales={data.sucursales_local ?? []}
+          onGuardado={handleSucursalActualizada}
+          onCancelar={() => setEditando(null)}
+        />
+      )}
+
+      {eliminando && (
+        <ModalEliminarCuenta
+          cuenta={eliminando}
+          onEliminado={handleEliminado}
+          onCancelar={() => setEliminando(null)}
+        />
+      )}
     </div>
   );
 }

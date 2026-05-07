@@ -128,3 +128,28 @@ export const updateMiCuenta = async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 };
+
+export const updateSucursalCuenta = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const id_local = req.user.local;
+    const { id_sucursal } = req.body;
+
+    const data = await service.updateSucursalCuenta(id, { id_sucursal }, id_local);
+    res.json(data);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
+
+export const deleteCuenta = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const id_local = req.user.local;
+
+    const data = await service.deleteCuenta(id, id_local);
+    res.json(data);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};

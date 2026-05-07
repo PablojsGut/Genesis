@@ -1,27 +1,21 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Alerts from "../Alerts.jsx";
 import { postCuentaAdmin } from "../../utils/apis/api-app/post.js";
+
+const ID_TIPO_SUPERVISOR = 2;
 
 const FormCrearCuenta = ({ sucursales = [], tiposCuenta = [], onCreado, onCancelar }) => {
   const [alerta,    setAlerta]    = useState(null);
   const [guardando, setGuardando] = useState(false);
 
   const [formData, setFormData] = useState({
-    nombre:         "",
-    apellido:       "",
-    mail:           "",
-    id_tipo_cuenta: null,
-    sucursales:     [],
+    nombre:      "",
+    apellido:    "",
+    mail:        "",
+    id_sucursal: null,
   });
 
-  const toggleSucursal = (id) => {
-    setFormData((prev) => ({
-      ...prev,
-      sucursales: prev.sucursales.includes(id)
-        ? prev.sucursales.filter((s) => s !== id)
-        : [...prev.sucursales, id],
-    }));
-  };
+  const tipoSupervisor = tiposCuenta.find((t) => t.id_tipo_cuenta === ID_TIPO_SUPERVISOR);
 
   const handleGuardar = async () => {
     if (!formData.nombre.trim() || !formData.apellido.trim()) {
@@ -32,10 +26,6 @@ const FormCrearCuenta = ({ sucursales = [], tiposCuenta = [], onCreado, onCancel
       setAlerta({ tipo: "danger", mensaje: "El correo es obligatorio" });
       return;
     }
-    if (!formData.id_tipo_cuenta) {
-      setAlerta({ tipo: "danger", mensaje: "Debe seleccionar un rol" });
-      return;
-    }
 
     setGuardando(true);
     setAlerta(null);
@@ -44,8 +34,8 @@ const FormCrearCuenta = ({ sucursales = [], tiposCuenta = [], onCreado, onCancel
         nombre:         formData.nombre,
         apellido:       formData.apellido,
         mail:           formData.mail,
-        id_tipo_cuenta: formData.id_tipo_cuenta,
-        sucursales:     formData.sucursales,
+        id_tipo_cuenta: ID_TIPO_SUPERVISOR,
+        sucursales:     formData.id_sucursal ? [formData.id_sucursal] : [],
       });
       onCreado(nueva);
     } catch (err) {
@@ -59,7 +49,7 @@ const FormCrearCuenta = ({ sucursales = [], tiposCuenta = [], onCreado, onCancel
     <div className="card shadow-sm mb-4 border-primary">
       <div className="card-header bg-primary text-white d-flex justify-content-between align-items-center">
         <span className="fw-bold">
-          <i className="bi bi-person-plus me-2"></i>Nueva Cuenta
+          <i className="bi bi-person-plus me-2"></i>Nueva Cuenta de Supervisor
         </span>
         <button className="btn btn-sm btn-outline-light" onClick={onCancelar}>
           <i className="bi bi-x-lg"></i>
@@ -69,6 +59,17 @@ const FormCrearCuenta = ({ sucursales = [], tiposCuenta = [], onCreado, onCancel
       <div className="card-body">
         {alerta && (
           <Alerts tipo={alerta.tipo} mensaje={alerta.mensaje} onClose={() => setAlerta(null)} />
+        )}
+
+        {/* Info del rol */}
+        {tipoSupervisor && (
+          <div className="alert alert-info py-2 mb-3 d-flex align-items-center">
+            <i className="bi bi-info-circle me-2"></i>
+            <span>
+              Se creará una cuenta de <strong>Supervisor</strong>
+              {" — "}${tipoSupervisor.precio.toLocaleString("es-CL")}/mes
+            </span>
+          </div>
         )}
 
         {/* Nombre y Apellido */}
@@ -105,47 +106,21 @@ const FormCrearCuenta = ({ sucursales = [], tiposCuenta = [], onCreado, onCancel
           />
         </div>
 
-        {/* Rol */}
-        <div className="mb-3">
-          <strong>Rol: <span className="text-danger">*</span></strong>
-          <div className="d-flex gap-3 mt-2">
-            {tiposCuenta.map((t) => {
-                const seleccionado = formData.id_tipo_cuenta === t.id_tipo_cuenta;
-                return (
-                    <div
-                    key={t.id_tipo_cuenta}
-                    className={`card flex-fill text-center p-3 ${seleccionado ? "border-primary bg-primary bg-opacity-10" : "border"}`}
-                    style={{ cursor: "pointer" }}
-                    onClick={() => setFormData((p) => ({ ...p, id_tipo_cuenta: t.id_tipo_cuenta }))}
-                    >
-                    <div className="fw-bold text-capitalize">{t.tipo_cuenta}</div>
-                    <div className="text-muted small">
-                        ${t.precio.toLocaleString("es-CL")}/mes
-                    </div>
-                    {seleccionado && <i className="bi bi-check-circle-fill text-primary mt-1"></i>}
-                    </div>
-                );
-            })}
-          </div>
-        </div>
-
-        {/* Sucursales */}
+        {/* Sucursal (única) */}
         <div className="mb-4">
-          <strong>Sucursales asignadas:</strong>
+          <strong>Sucursal asignada:</strong>
           <div className="d-flex flex-wrap gap-2 mt-2">
             {sucursales.map((s) => {
-              const asignada = formData.sucursales.includes(s.id_sucursal);
+              const seleccionada = formData.id_sucursal === s.id_sucursal;
               return (
                 <button
                   key={s.id_sucursal}
                   type="button"
-                  className={`btn btn-sm ${asignada ? "btn-primary" : "btn-outline-secondary"}`}
-                  style={{
-                    borderLeft: `4px solid ${s.codigo_css || "#ccc"}`,
-                  }}
-                  onClick={() => toggleSucursal(s.id_sucursal)}
+                  className={`btn btn-sm ${seleccionada ? "btn-primary" : "btn-outline-secondary"}`}
+                  style={{ borderLeft: `4px solid ${s.codigo_css || "#ccc"}` }}
+                  onClick={() => setFormData((p) => ({ ...p, id_sucursal: s.id_sucursal }))}
                 >
-                  {asignada && <i className="bi bi-check me-1"></i>}
+                  {seleccionada && <i className="bi bi-check me-1"></i>}
                   {s.nombre}
                 </button>
               );

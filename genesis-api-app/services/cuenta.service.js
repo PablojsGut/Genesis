@@ -10,7 +10,8 @@ import nodemailer from "nodemailer";
 
 import { sequelize } from "../config/database.js";
 
-const MAX_INTENTOS = 5;
+const MAX_INTENTOS         = 5;
+const ID_TIPO_SUPERVISOR   = 2;
 
 export default class CuentaService {
 
@@ -266,6 +267,87 @@ export default class CuentaService {
         fecha_bloqueo: ahora,
         sucursales:    sucursales.map((id_sucursal) => ({ id_sucursal, registro: ahora })),
       };
+    } catch (error) {
+      await t.rollback();
+      throw error;
+    }
+  }
+
+  async updateSucursalCuenta(id_cuenta, { id_sucursal }, id_local) {
+    // ── 1. Validaciones de entrada ────────────────────────────────────
+    if (!id_sucursal) throw new Error("Debe especificar una sucursal");
+    if (!id_local)   throw new Error("id_local es requerido");
+
+    // ── 2. Validar cuenta objetivo ────────────────────────────────────
+    const cuenta = await Cuenta.findByPk(id_cuenta);
+    if (!cuenta) throw new Error("Cuenta no encontrada");
+
+    if (cuenta.id_local !== id_local) {
+      throw new Error("No tienes permiso para editar esta cuenta");
+    }
+
+    if (cuenta.id_tipo_cuenta !== ID_TIPO_SUPERVISOR) {
+      throw new Error("Solo se pueden editar cuentas de supervisor");
+    }
+
+    // ── 3. Validar que la sucursal nueva pertenezca al local ──────────
+    const sucursal = await Sucursal.findOne({
+      where: { id_sucursal, id_local },
+    });
+    if (!sucursal) {
+      throw new Error("La sucursal no pertenece a tu local");
+    }
+
+    // ── 4. Reemplazar la asignación (supervisor = 1 sucursal) ─────────
+    const t = await sequelize.transaction();
+    try {
+      await DetalleCuentaSucursal.destroy({
+        where: { id_cuenta },
+        transaction: t,
+      });
+
+      await DetalleCuentaSucursal.create(
+        { id_cuenta, id_sucursal, registro: new Date() },
+        { transaction: t }
+      );
+
+      await t.commit();
+      return { message: "Sucursal actualizada correctamente" };
+    } catch (error) {
+      await t.rollback();
+      throw error;
+    }
+  }
+
+  async deleteCuenta(id_cuenta, id_local) {
+    if (!id_local) throw new Error("id_local es requerido");
+
+    // ── 1. Validar cuenta objetivo ────────────────────────────────────
+    const cuenta = await Cuenta.findByPk(id_cuenta);
+    if (!cuenta) throw new Error("Cuenta no encontrada");
+
+    if (cuenta.id_local !== id_local) {
+      throw new Error("No tienes permiso para eliminar esta cuenta");
+    }
+
+    if (cuenta.id_tipo_cuenta !== ID_TIPO_SUPERVISOR) {
+      throw new Error("Solo se pueden eliminar cuentas de supervisor");
+    }
+
+    // ── 2. Eliminar en cascada (transacción) ──────────────────────────
+    const t = await sequelize.transaction();
+    try {
+      // 2.1 Borrar asignaciones de sucursales
+      await DetalleCuentaSucursal.destroy({
+        where: { id_cuenta },
+        transaction: t,
+      });
+
+      // 2.2 Borrar la cuenta
+      await cuenta.destroy({ transaction: t });
+
+      await t.commit();
+      return { message: "Cuenta eliminada correctamente" };
     } catch (error) {
       await t.rollback();
       throw error;

@@ -80,3 +80,16 @@ export const deleteSucursal = async (id) => {
     throw error;
   }
 };
+
+export const deleteCuenta = async (id) => {
+  try {
+    const response = await fetch(`${URL}/cuenta/${id}`, {
+      method: "DELETE",
+      headers: getAuthHeaders(),
+    });
+    return await handleResponse(response, "Error al eliminar cuenta");
+  } catch (error) {
+    console.error("❌ Error en deleteCuenta:", error);
+    throw error;
+  }
+};

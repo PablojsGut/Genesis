@@ -162,3 +162,17 @@ export const updateNombreHuellero = async (id, data) => {
     throw error;
   }
 }
+
+export const patchSucursalCuenta = async (id, body) => {
+  try {
+    const response = await fetch(`${URL}/cuenta/${id}/sucursal`, {
+      method: "PATCH",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(body),
+    });
+    return await handleResponse(response, "Error al actualizar sucursal");
+  } catch (error) {
+    console.error("❌ Error en patchSucursalCuenta:", error);
+    throw error;
+  }
+};
