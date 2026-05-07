@@ -49,16 +49,22 @@ export const updateSucursal = async (req, res) => {
 
 export const createSucursal = async (req, res) => {
   try {
-    const id_local = req.user.local; // 👈 viene del JWT
+    const id_local  = req.user.local;
+    const id_cuenta = req.user.id;     // 👈 admin que crea la sucursal
     const { nombre, id_color, direccion } = req.body;
 
-    const data = await service.createSucursal({ nombre, id_color, direccion, id_local });
+    const data = await service.createSucursal({
+      nombre,
+      id_color,
+      direccion,
+      id_local,
+      id_cuenta,
+    });
     res.status(201).json(data);
   } catch (err) {
     res.status(400).json({ error: err.message });
   }
 };
-
 export const deleteSucursal = async (req, res) => {
   try {
     const { id } = req.params;

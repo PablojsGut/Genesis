@@ -201,10 +201,10 @@ export default class SucursalService {
     return { message: "Sucursal actualizada correctamente" };
   }
 
-  async createSucursal({ nombre, id_color, direccion, id_local }) {
+  async createSucursal({ nombre, id_color, direccion, id_local, id_cuenta }) {
     // ── Validaciones ──────────────────────────────────────────────────
-    if (!nombre || !id_color || !id_local) {
-      throw new Error("Nombre, color y local son obligatorios");
+    if (!nombre || !id_color || !id_local || !id_cuenta) {
+      throw new Error("Nombre, color, local y cuenta son obligatorios");
     }
 
     const { calle, num, dpto, id_comuna } = direccion ?? {};
@@ -229,7 +229,7 @@ export default class SucursalService {
     const local = await Local.findByPk(id_local);
     if (!local) throw new Error("Local no encontrado");
 
-    // ── Transacción: crear Direccion → crear Sucursal ─────────────────
+    // ── Transacción: Direccion → Sucursal → DetalleCuentaSucursal ─────
     const t = await sequelize.transaction();
     try {
       const nuevaDireccion = await Direccion.create(
@@ -243,6 +243,16 @@ export default class SucursalService {
           id_color,
           id_local,
           id_direccion: nuevaDireccion.id_direccion,
+        },
+        { transaction: t }
+      );
+
+      // 🔹 Asignar la sucursal a la cuenta del admin que la creó
+      await DetalleCuentaSucursal.create(
+        {
+          id_cuenta,
+          id_sucursal: nuevaSucursal.id_sucursal,
+          registro:    new Date(),
         },
         { transaction: t }
       );
