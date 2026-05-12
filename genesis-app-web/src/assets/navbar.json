@@ -12,7 +12,7 @@
         "label": "Gestión Asistencias",
         "dropdown": true,
         "items": [
-            { "label": "Registrar Asistencias Huellero", "href": "/importar+registros" },
+            { "label": "Registrar Asistencias Huellero", "href": "/registrar+horas+huellero" },
             { "label": "Registrar Horas Libro", "href": "/horas+libro" }
         ]
     },

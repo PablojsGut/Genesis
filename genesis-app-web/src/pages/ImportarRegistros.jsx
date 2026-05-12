@@ -1,5 +1,6 @@
 // src/pages/ImportarRegistros.jsx
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
+import { useParams } from "react-router-dom";
 import { procesarExcelAJson } from "../utils/normalizers/excel_huellero";
 import { getSucursalesByCuenta } from "../utils/apis/api-app/get";
 import { postImportarRegistrosHuellero } from "../utils/apis/api-app/post";
@@ -18,42 +19,26 @@ const CONFIG = {
 };
 
 function ImportarRegistros() {
-  // Leer usuario del localStorage
-  const usuario = useMemo(() => {
-    try {
-      return JSON.parse(localStorage.getItem("user") || "{}");
-    } catch {
-      return {};
-    }
-  }, []);
-  const esAdmin = usuario.rol_nombre === "admin";
-
-  const [sucursales, setSucursales] = useState([]);
-  const [idSucursal, setIdSucursal] = useState(
-    esAdmin ? "" : String(usuario.local || "")
-  );
+  const { sucursal } = useParams();
+  const [idSucursal, setIdSucursal] = useState(null);
   const [jsonData, setJsonData] = useState(null);
   const [confirmacion, setConfirmacion] = useState(null);
   const [resumen, setResumen] = useState(null);
   const [error, setError] = useState(null);
   const [cargando, setCargando] = useState(false);
 
-  // Cargar sucursales solo si es admin
+  // Resolver id_sucursal desde el nombre en la URL (mismo patrón que CalendarioMes)
   useEffect(() => {
-    if (!esAdmin) return;
-    const cargar = async () => {
-      try {
-        const data = await getSucursalesByCuenta();
-        const ordenadas = [...data].sort(
-          (a, b) => Number(a.id_sucursal) - Number(b.id_sucursal)
-        );
-        setSucursales(ordenadas);
-      } catch (err) {
-        setError("No se pudieron cargar las sucursales.");
-      }
+    const cargarIdSucursal = async () => {
+      const lista = await getSucursalesByCuenta();
+      const encontrada = lista.find(
+        s => s.nombre === decodeURIComponent(sucursal)
+      );
+      if (encontrada) setIdSucursal(encontrada.id_sucursal);
+      else setError("Sucursal no encontrada.");
     };
-    cargar();
-  }, [esAdmin]);
+    cargarIdSucursal();
+  }, [sucursal]);
 
   const resetEstados = () => {
     setError(null);
@@ -63,11 +48,7 @@ function ImportarRegistros() {
   };
 
   const handleFileChange = async (e) => {
-    if (!idSucursal) {
-      setError("No hay sucursal seleccionada.");
-      e.target.value = "";
-      return;
-    }
+    if (!idSucursal) return;
 
     const file = e.target.files[0];
     if (!file) return;
@@ -79,11 +60,7 @@ function ImportarRegistros() {
       const json = await procesarExcelAJson(file, CONFIG);
       setJsonData(json);
 
-      const response = await postImportarRegistrosHuellero(
-        json,
-        Number(idSucursal),
-        false
-      );
+      const response = await postImportarRegistrosHuellero(json, idSucursal, false);
 
       if (response?.requiere_confirmacion) {
         setConfirmacion(response);
@@ -102,11 +79,7 @@ function ImportarRegistros() {
   const handleConfirmarReemplazo = async () => {
     setCargando(true);
     try {
-      const response = await postImportarRegistrosHuellero(
-        jsonData,
-        Number(idSucursal),
-        true
-      );
+      const response = await postImportarRegistrosHuellero(jsonData, idSucursal, true);
       setConfirmacion(null);
       setResumen(response);
     } catch (err) {
@@ -124,33 +97,8 @@ function ImportarRegistros() {
 
   return (
     <div className="container mt-4">
-      <h3>Importar Registros del Huellero</h3>
-
-      <div className="mb-3">
-        <label className="form-label">Sucursal</label>
-        {esAdmin ? (
-          <select
-            className="form-select"
-            value={idSucursal}
-            onChange={(e) => {
-              setIdSucursal(e.target.value);
-              resetEstados();
-            }}
-            disabled={cargando}
-          >
-            <option value="">-- Seleccioná una sucursal --</option>
-            {sucursales.map((s) => (
-              <option key={s.id_sucursal} value={s.id_sucursal}>
-                {s.nombre}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <div className="form-control bg-light">
-            {usuario.local_nombre || "(sin nombre)"}
-          </div>
-        )}
-      </div>
+      <h2 className="text-center">{decodeURIComponent(sucursal)}</h2>
+      <h3 className="text-center mb-4">Importar Registros del Huellero</h3>
 
       <div className="mb-3">
         <label className="form-label">Archivo Excel del huellero</label>
@@ -171,7 +119,6 @@ function ImportarRegistros() {
       )}
 
       {error && <div className="alert alert-danger">{error}</div>}
-
       {resumen && <ResumenImportacion resumen={resumen} />}
 
       {confirmacion && (

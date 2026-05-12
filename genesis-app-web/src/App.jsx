@@ -171,14 +171,8 @@ function AppContent() {
             }
           />
 
-          <Route
-            path="/importar+registros"
-            element={
-              <ProtectedRoute>
-                <ImportarRegistros />
-              </ProtectedRoute>
-            }
-          />
+          <Route path="/registrar+horas+huellero" element={<SeleccionarSucursal modo="huellero" />} />
+          <Route path="/registrar+horas+huellero/:sucursal" element={<ImportarRegistros />} />
 
         </Routes>
       </div>

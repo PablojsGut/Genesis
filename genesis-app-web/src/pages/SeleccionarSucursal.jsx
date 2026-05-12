@@ -29,6 +29,8 @@ function SeleccionarSucursal({ modo = "crear" }) {
       navigate(`/crear+horarios/${nombreNormalizado}`);
     } else if (modo === "libro") {
       navigate(`/horas+libro/${nombreNormalizado}`);
+    } else if (modo === "huellero") {
+      navigate(`/registrar+horas+huellero/${nombreNormalizado}`);
     }
   };
 

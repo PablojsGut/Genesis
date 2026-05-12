@@ -1,14 +1,17 @@
 [
     {
         "imagen": "/img/home/home_1.jpeg",
-        "texto": "Bienvenido a nuestra plataforma. Aquí puedes gestionar tus horarios fácilmente."
+        "titulo": "¿Mucha Pega?",
+        "texto": "Bienvenido a Genesis. Aquí puedes gestionar tus horarios fácilmente."
     },
     {
         "imagen": "/img/home/home_2.jpeg",
-        "texto": "Consulta los registros de asistencia con un solo clic y mantén el control."
+        "titulo": "Mantén el Control de tu Sucursal",
+        "texto": "Consulta los registros de asistencia con un solo clic."
     },
     {
         "imagen": "/img/home/home_3.jpeg",
+        "titulo": "Tu personal es clave",
         "texto": "Administra a tus empleados y contabiliza horas de manera efectiva."
     }
 ]
