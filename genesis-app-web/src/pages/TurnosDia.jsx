@@ -1,8 +1,10 @@
 // src/pages/TurnosDia.jsx
 import React, { useEffect, useState, useCallback } from "react";
-import { useLocation, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getHorariosPorFiltro } from "../utils/apis/api-app/get";
 import TarjetaTurno from "../components/crear_horarios/TarjetaTurno";
+import HorarioTabla from "../components/ver_horarios/HorarioTabla";
+import { getHorariosSemana } from "../utils/apis/api-app/get";
 
 const INTERVALO_MS = 30000;
 
@@ -10,15 +12,43 @@ function TurnosDia() {
   const [turnosPorTipo, setTurnosPorTipo] = useState({});
   const [tiposTurno, setTiposTurno] = useState([]);
   const [ultimaActualizacion, setUltimaActualizacion] = useState(null);
+  const [horariosSemana, setHorariosSemana] = useState([]);
 
   const { fecha, sucursal } = useParams();
   const location = useLocation();
+  const navigate = useNavigate();
   const dia = location.state?.dia;
   const idSucursal = location.state?.id_sucursal;
 
   const fechaParaApi = (fechaUrl) => {
     const [dd, mm, yyyy] = fechaUrl.split("-");
     return `${yyyy}-${mm}-${dd}`;
+  };
+
+  const cambiarDia = (direccion) => {
+    const [dd, mm, yyyy] = fecha.split("-");
+    const fechaActual = new Date(yyyy, mm - 1, dd);
+
+    fechaActual.setDate(fechaActual.getDate() + direccion);
+
+    const nuevoDD = String(fechaActual.getDate()).padStart(2, "0");
+    const nuevoMM = String(fechaActual.getMonth() + 1).padStart(2, "0");
+    const nuevoYYYY = fechaActual.getFullYear();
+
+    const nuevaFechaURL = `${nuevoDD}-${nuevoMM}-${nuevoYYYY}`;
+
+    navigate(
+      `/crear+horarios/${sucursal}/turnos/${nuevaFechaURL}`,
+      {
+        state: {
+          dia: {
+            ...dia,
+            fecha: `${nuevoDD}/${nuevoMM}/${nuevoYYYY}`
+          },
+          id_sucursal: idSucursal
+        }
+      }
+    );
   };
 
   // ── Función de carga reutilizable ──
@@ -52,15 +82,73 @@ function TurnosDia() {
     }
   }, [idSucursal, fecha]);
 
+  const cargarHorarioSemana = useCallback(async () => {
+    try {
+
+      const [dd, mm, yyyy] = fecha.split("-");
+
+      // ⚠️ IMPORTANTE:
+      // crear fecha manualmente para evitar problemas UTC
+      const fechaActual = new Date(
+        parseInt(yyyy),
+        parseInt(mm) - 1,
+        parseInt(dd)
+      );
+
+      const diaSemana = fechaActual.getDay();
+
+      // lunes = inicio semana
+      const diferencia = diaSemana === 0
+        ? -6
+        : 1 - diaSemana;
+
+      const lunes = new Date(fechaActual);
+
+      lunes.setDate(fechaActual.getDate() + diferencia);
+
+      const domingo = new Date(lunes);
+
+      domingo.setDate(lunes.getDate() + 6);
+
+      const format = (f) => {
+
+        const y = f.getFullYear();
+
+        const m = String(f.getMonth() + 1)
+          .padStart(2, "0");
+
+        const d = String(f.getDate())
+          .padStart(2, "0");
+
+        return `${y}-${m}-${d}`;
+      };
+
+      const data = await getHorariosSemana(
+        format(lunes),
+        format(domingo)
+      );
+
+      setHorariosSemana(data || []);
+
+    } catch (err) {
+
+      console.error(err);
+
+    }
+
+  }, [fecha]);
+
   // ── Carga inicial ──
   useEffect(() => {
     cargarHorarios(true);
+    cargarHorarioSemana();
   }, [cargarHorarios]);
 
   // ── Polling cada 30 segundos ──
   useEffect(() => {
     const intervalo = setInterval(() => {
       cargarHorarios(false);
+      cargarHorarioSemana();
     }, INTERVALO_MS);
 
     return () => clearInterval(intervalo);
@@ -78,14 +166,129 @@ function TurnosDia() {
     });
   };
 
+  const obtenerRangoSemana = (fechaStr) => {
+    const [dd, mm, yyyy] = fechaStr.split("/");
+
+    const fecha = new Date(
+      parseInt(yyyy),
+      parseInt(mm) - 1,
+      parseInt(dd)
+    );
+
+    const diaSemana = fecha.getDay();
+
+    const diferencia = diaSemana === 0
+      ? -6
+      : 1 - diaSemana;
+
+    const lunes = new Date(fecha);
+
+    lunes.setDate(fecha.getDate() + diferencia);
+
+    const domingo = new Date(lunes);
+
+    domingo.setDate(lunes.getDate() + 6);
+
+    const format = (f) => {
+
+      const d = String(f.getDate())
+        .padStart(2, "0");
+
+      const m = String(f.getMonth() + 1)
+        .padStart(2, "0");
+
+      const y = f.getFullYear();
+
+      return `${d}/${m}/${y}`;
+    };
+
+    return {
+      inicio: format(lunes),
+      fin: format(domingo)
+    };
+  };
+
+  const generarDiasSemana = (fechaInicioStr) => {
+    const [dd, mm, yyyy] = fechaInicioStr.split("/");
+
+    const inicio = new Date(
+      parseInt(yyyy),
+      parseInt(mm) - 1,
+      parseInt(dd)
+    );
+
+    const dias = [
+      "LUN",
+      "MAR",
+      "MIÉ",
+      "JUE",
+      "VIE",
+      "SÁB",
+      "DOM"
+    ];
+
+    return dias.map((nombre, i) => {
+
+      const f = new Date(inicio);
+
+      f.setDate(inicio.getDate() + i);
+
+      const y = f.getFullYear();
+
+      const mo = String(f.getMonth() + 1)
+        .padStart(2, "0");
+
+      const dy = String(f.getDate())
+        .padStart(2, "0");
+
+      return {
+        fecha: `${y}-${mo}-${dy}`,
+        label: `${nombre} ${dy}/${mo}`
+      };
+    });
+  };
+
+  const rangoSemana = obtenerRangoSemana(dia.fecha);
+  const diasSemana = generarDiasSemana(rangoSemana.inicio);
+
   return (
     <div className="container mt-4">
 
-      {/* ⭐ SUCURSAL */}
-      <h2 className="text-center">{decodeURIComponent(sucursal)}</h2>
+      <div className="d-flex align-items-center justify-content-between mb-3">
 
-      {/* 🗓 FECHA */}
-      <h3 className="text-center">{formatearFecha(dia.fecha)}</h3>
+        <button
+          className="btn btn-outline-primary rounded-circle"
+          onClick={() => cambiarDia(-1)}
+          style={{
+            width: 45,
+            height: 45
+          }}
+        >
+          <i className="bi bi-chevron-left"></i>
+        </button>
+
+        <div className="text-center">
+          <h2 className="mb-1">
+            {decodeURIComponent(sucursal)}
+          </h2>
+
+          <h4 className="text-muted">
+            {formatearFecha(dia.fecha)}
+          </h4>
+        </div>
+
+        <button
+          className="btn btn-outline-primary rounded-circle"
+          onClick={() => cambiarDia(1)}
+          style={{
+            width: 45,
+            height: 45
+          }}
+        >
+          <i className="bi bi-chevron-right"></i>
+        </button>
+
+      </div>
 
       {/* Última actualización */}
       <div className="text-end mb-3">
@@ -112,57 +315,183 @@ function TurnosDia() {
       })()}
 
       {/* ===== Cards de Turnos ===== */}
-      <div className="d-flex flex-column gap-3 mt-4">
+      <div className="accordion mt-4" id="accordionTurnos">
         {tiposTurno.length === 0 ? (
-          <p className="text-center text-muted">No hay tipos de turno configurados.</p>
-        ) : (
-          tiposTurno.map((turno, index) => (
-            <div className="card shadow-sm" key={turno.id_tipo_turno}>
-              <div
-                className="card-header text-white"
-                style={{ backgroundColor: index % 2 === 0 ? "#0d6efd" : "#6c757d" }}
-              >
-                {turno.tipo_turno}
-              </div>
-              <div className="card-body" style={{ minHeight: 150 }}>
-                {(turnosPorTipo[turno.id_tipo_turno] || []).map((t, i) => (
-                  <TarjetaTurno
-                    key={t ? `turno-${t.id_empleado}` : `new-${i}`}
-                    numero={i + 1}
-                    idSucursal={idSucursal}
-                    fecha={fechaParaApi(fecha)}
-                    idTipoTurno={turno.id_tipo_turno}
-                    turno={t}
-                    onGuardar={(data) => {
-                      setTurnosPorTipo(prev => ({
-                        ...prev,
-                        [turno.id_tipo_turno]: prev[turno.id_tipo_turno].map((x, idx) => idx === i ? data : x)
-                      }));
-                    }}
-                    onEliminar={() => {
-                      setTurnosPorTipo(prev => ({
-                        ...prev,
-                        [turno.id_tipo_turno]: prev[turno.id_tipo_turno].filter((_, idx) => idx !== i)
-                      }));
-                    }}
-                  />
-                ))}
 
-                <button
-                  className="btn btn-outline-primary btn-sm mt-2"
-                  onClick={() => {
-                    setTurnosPorTipo(prev => ({
-                      ...prev,
-                      [turno.id_tipo_turno]: [...(prev[turno.id_tipo_turno] || []), null]
-                    }));
-                  }}
+          <p className="text-center text-muted">
+            No hay tipos de turno configurados.
+          </p>
+
+        ) : (
+
+          tiposTurno.map((turno, index) => {
+
+            const cantidad =
+              (turnosPorTipo[turno.id_tipo_turno] || [])
+                .filter(Boolean)
+                .length;
+
+            return (
+
+              <div
+                className="accordion-item border-0 shadow-sm mb-3 rounded-4 overflow-hidden"
+                key={turno.id_tipo_turno}
+              >
+
+                <h2 className="accordion-header">
+
+                  <button
+                    className={`accordion-button fw-semibold ${
+                      index !== 0 ? "collapsed" : ""
+                    }`}
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target={`#turnoCollapse${turno.id_tipo_turno}`}
+                    style={{
+                      background:
+                        index % 2 === 0
+                          ? "linear-gradient(135deg,#0d6efd,#4b8dff)"
+                          : "linear-gradient(135deg,#6c757d,#8b949e)",
+                      color: "#fff",
+                      boxShadow: "none"
+                    }}
+                  >
+
+                    <div className="d-flex w-100 justify-content-between align-items-center pe-3">
+
+                      <span>
+                        {turno.tipo_turno}
+                      </span>
+
+                      <span
+                        className="badge rounded-pill bg-light text-dark"
+                      >
+                        {cantidad} turno{cantidad !== 1 ? "s" : ""}
+                      </span>
+
+                    </div>
+
+                  </button>
+
+                </h2>
+
+                <div
+                  id={`turnoCollapse${turno.id_tipo_turno}`}
+                  className={`accordion-collapse collapse ${
+                    index === 0 ? "show" : ""
+                  }`}
+                  data-bs-parent="#accordionTurnos"
                 >
-                  <i className="bi bi-plus-circle me-1"></i> Agregar turno
-                </button>
+
+                  <div className="accordion-body bg-light">
+
+                    <div className="d-flex flex-column gap-3">
+
+                      {(turnosPorTipo[turno.id_tipo_turno] || []).map((t, i) => (
+
+                        <div
+                          key={t ? `turno-${t.id_empleado}` : `new-${i}`}
+                          className="bg-white rounded-4 p-3 shadow-sm border"
+                        >
+
+                          <TarjetaTurno
+                            numero={i + 1}
+                            idSucursal={idSucursal}
+                            fecha={fechaParaApi(fecha)}
+                            idTipoTurno={turno.id_tipo_turno}
+                            turno={t}
+
+                            onGuardar={(data) => {
+                              setTurnosPorTipo(prev => ({
+                                ...prev,
+                                [turno.id_tipo_turno]:
+                                  prev[turno.id_tipo_turno]
+                                    .map((x, idx) =>
+                                      idx === i ? data : x
+                                    )
+                              }));
+                            }}
+
+                            onEliminar={() => {
+                              setTurnosPorTipo(prev => ({
+                                ...prev,
+                                [turno.id_tipo_turno]:
+                                  prev[turno.id_tipo_turno]
+                                    .filter((_, idx) => idx !== i)
+                              }));
+                            }}
+                          />
+
+                        </div>
+
+                      ))}
+
+                    </div>
+
+                    <button
+                      className="btn btn-primary btn-sm mt-4 rounded-pill px-3"
+                      onClick={() => {
+                        setTurnosPorTipo(prev => ({
+                          ...prev,
+                          [turno.id_tipo_turno]: [
+                            ...(prev[turno.id_tipo_turno] || []),
+                            null
+                          ]
+                        }));
+                      }}
+                    >
+                      <i className="bi bi-plus-circle me-1"></i>
+                      Agregar turno
+                    </button>
+                  </div>
+                </div>
               </div>
-            </div>
-          ))
+            );
+          })
         )}
+      </div>
+      <div className="accordion mt-5 mb-5" id="accordionPreview">
+        <div className="accordion-item border-0 shadow rounded-4 overflow-hidden">
+          <h2 className="accordion-header">
+            <button
+              className="accordion-button collapsed fw-semibold"
+              type="button"
+              data-bs-toggle="collapse"
+              data-bs-target="#previewHorario"
+              style={{
+                background: "linear-gradient(135deg,#212529,#495057)",
+                color: "#fff"
+              }}
+            >
+              <i className="bi bi-calendar-week me-2"></i>
+              Vista previa semanal en vivo
+            </button>
+          </h2>
+          <div
+            id="previewHorario"
+            className="accordion-collapse collapse"
+          >
+            <div className="accordion-body bg-light">
+              {horariosSemana
+                .filter(s => s.id_sucursal === idSucursal)
+                .map((suc) => (
+
+                  <HorarioTabla
+                    key={suc.id_sucursal}
+                    horariosSucursal={suc.horarios}
+                    diasSemana={diasSemana}
+                    color={suc.codigo_css}
+                    sucursalNombre={suc.nombre}
+                    idSucursal={suc.id_sucursal}
+                    dataSucursales={horariosSemana}
+                    fechaInicio={rangoSemana.inicio}
+                    fechaFin={rangoSemana.fin}
+                    mostrarAcciones={false}
+                  />
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );

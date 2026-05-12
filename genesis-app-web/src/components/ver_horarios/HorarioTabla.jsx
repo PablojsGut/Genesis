@@ -90,7 +90,17 @@ const buildPivot = (horariosSucursal, idSucursalActual, dataSucursales) => {
   };
 };
 
-function HorarioTabla({ horariosSucursal = [], diasSemana = [], color = "", sucursalNombre = "", idSucursal, dataSucursales, fechaInicio, fechaFin }) {
+function HorarioTabla({
+  horariosSucursal = [],
+  diasSemana = [],
+  color = "",
+  sucursalNombre = "",
+  idSucursal,
+  dataSucursales,
+  fechaInicio,
+  fechaFin,
+  mostrarAcciones = true
+}) {
   const { empleados, funciones, sucursalesUsadas } = buildPivot(horariosSucursal, idSucursal, dataSucursales);
   const tablaRef = useRef(null);
 
@@ -120,14 +130,17 @@ function HorarioTabla({ horariosSucursal = [], diasSemana = [], color = "", sucu
   return (
     <div>
       {/* Botones */}
-      <div className="d-flex justify-content-end gap-2 mb-2">
-        <button className="btn btn-outline-primary btn-sm" onClick={handleDescargar}>
-          <i className="bi bi-download me-1"></i> Descargar
-        </button>
-        <button className="btn btn-outline-success btn-sm" onClick={handleCompartir}>
-          <i className="bi bi-share me-1"></i> Compartir
-        </button>
-      </div>
+      {mostrarAcciones && (
+        <div className="d-flex justify-content-end gap-2 mb-2">
+          <button className="btn btn-outline-primary btn-sm" onClick={handleDescargar}>
+            <i className="bi bi-download me-1"></i> Descargar
+          </button>
+
+          <button className="btn btn-outline-success btn-sm" onClick={handleCompartir}>
+            <i className="bi bi-share me-1"></i> Compartir
+          </button>
+        </div>
+      )}
 
       <div ref={tablaRef} style={{ backgroundColor: "#fff", padding: 8 }}>
         <div style={{ overflowX: "auto" }}>
