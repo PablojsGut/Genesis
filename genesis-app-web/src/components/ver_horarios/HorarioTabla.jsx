@@ -1,5 +1,5 @@
 // src/components/ver_horarios/HorarioTabla.jsx
-import React, { useRef } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import html2canvas from "html2canvas";
 
 const getContrastColor = (hex) => {
@@ -74,7 +74,7 @@ const buildPivot = (horariosSucursal, idSucursalActual, dataSucursales) => {
     Object.entries(globalIdx[emp.id_empleado] || {}).forEach(([dia, sucs]) => {
       if (emp.horarios[dia]) return;
       const externa = sucs.find(s => s.id_sucursal !== idSucursalActual);
-      if (externa) {
+      if (externa && !emp.horarios[dia]) {
         emp.horarios[dia] = {
           texto: null, colorFuncion: null, otrasSucursales: [],
           sucursalExterna: externa
@@ -103,7 +103,12 @@ function HorarioTabla({
 }) {
   const { empleados, funciones, sucursalesUsadas } = buildPivot(horariosSucursal, idSucursal, dataSucursales);
   const tablaRef = useRef(null);
-
+  const [verFunciones, setVerFunciones] = useState(() => {
+    return JSON.parse(localStorage.getItem("horarioFunciones")) ?? true;
+  });
+  const [verSucursales, setVerSucursales] = useState(() => {
+    return JSON.parse(localStorage.getItem("horarioSucursales")) ?? true;
+  });
   const titulo = `${sucursalNombre}   ·   Sem. ${formatRango(fechaInicio)} – ${formatRango(fechaFin)}`;
 
   const handleDescargar = async () => {
@@ -127,6 +132,14 @@ function HorarioTabla({
     }
   };
 
+  useEffect(() => {
+    localStorage.setItem("horarioFunciones", verFunciones);
+  }, [verFunciones]);
+
+  useEffect(() => {
+    localStorage.setItem("horarioSucursales", verSucursales);
+  }, [verSucursales]);
+
   return (
     <div>
       {/* Botones */}
@@ -141,7 +154,32 @@ function HorarioTabla({
           </button>
         </div>
       )}
-
+      <div className="d-flex justify-content-end gap-4 mb-2 align-items-center">
+        <div className="form-check form-switch">
+          <input
+            className="form-check-input"
+            type="checkbox"
+            checked={verFunciones}
+            onChange={() => setVerFunciones(v => !v)}
+            id="toggleFunciones"
+          />
+          <label className="form-check-label" htmlFor="toggleFunciones">
+            Funciones
+          </label>
+        </div>
+        <div className="form-check form-switch">
+          <input
+            className="form-check-input"
+            type="checkbox"
+            checked={verSucursales}
+            onChange={() => setVerSucursales(v => !v)}
+            id="toggleSucursales"
+          />
+          <label className="form-check-label" htmlFor="toggleSucursales">
+            Sucursales
+          </label>
+        </div>
+      </div>
       <div ref={tablaRef} style={{ backgroundColor: "#fff", padding: 8 }}>
         <div style={{ overflowX: "auto" }}>
           <table style={{
@@ -231,7 +269,7 @@ function HorarioTabla({
                         </td>
                       );
 
-                      if (celda.sucursalExterna) return (
+                      if (celda.sucursalExterna && verSucursales) return (
                         <td key={d.fecha} style={{
                           padding: "6px 4px",
                           textAlign: "center",
@@ -252,7 +290,7 @@ function HorarioTabla({
                           border: "1px solid #dee2e6",
                           position: "relative"
                         }}>
-                          {celda.colorFuncion && (
+                          {verFunciones && celda.colorFuncion && (
                             <span style={{
                               position: "absolute", top: 0, left: 0,
                               width: 0, height: 0, borderStyle: "solid",
@@ -260,7 +298,7 @@ function HorarioTabla({
                               borderColor: `${celda.colorFuncion} transparent transparent transparent`
                             }} />
                           )}
-                          {celda.otrasSucursales?.length > 0 && (
+                          {verSucursales && celda.otrasSucursales?.length > 0 && (
                             <span style={{ position: "absolute", top: 3, right: 3, display: "flex", gap: 2 }}>
                               {celda.otrasSucursales.map(s => (
                                 <span key={s.id_sucursal} title={s.nombre} style={{
@@ -283,10 +321,10 @@ function HorarioTabla({
           </table>
         </div>
 
-        {(funciones.length > 0 || sucursalesUsadas.length > 0) && (
+        {((verFunciones && funciones.length > 0) || (verSucursales && sucursalesUsadas.length > 0)) && (
           <div style={{ display: "flex", gap: 24, marginTop: 8, flexWrap: "wrap" }}>
 
-            {funciones.length > 0 && (
+            {verFunciones && funciones.length > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 <span style={{ fontWeight: "bold", fontSize: 12 }}>Funciones</span>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
@@ -306,7 +344,7 @@ function HorarioTabla({
               </div>
             )}
 
-            {sucursalesUsadas.length > 0 && (
+            {verSucursales && sucursalesUsadas.length > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
                 <span style={{ fontWeight: "bold", fontSize: 12 }}>Locales</span>
                 <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
