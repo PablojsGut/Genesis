@@ -180,3 +180,25 @@ export const createNombreHuellero = async (data) => {
     throw error;
   }
 };
+
+export const postImportarRegistrosHuellero = async (json, id_sucursal, confirmar_reemplazo = false) => {
+  try {
+    const body = { json, id_sucursal, confirmar_reemplazo };
+
+    const response = await fetch(`${URL}/registro-huellero/importar`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(body),
+    });
+
+    // 409 = requiere confirmación: NO es error, devolvemos la info al caller
+    if (response.status === 409) {
+      return await response.json();
+    }
+
+    return await handleResponse(response, "Error al importar registros del huellero");
+  } catch (error) {
+    console.error("❌ Error en postImportarRegistrosHuellero:", error.message);
+    throw error;
+  }
+};

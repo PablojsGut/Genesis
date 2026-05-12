@@ -1,18 +1,9 @@
 import express from "express";
-import {
-  getAllRegistrosHuelleros,
-  getRegistroHuelleroById,
-  createRegistroHuellero,
-  updateRegistroHuellero,
-  deleteRegistroHuellero
-} from "../controllers/registro_huellero.controller.js";
+import { importarRegistros } from "../controllers/registro_huellero.controller.js";
+import { authorizeRoles } from "../middleware/roles.js";
 
 const router = express.Router();
 
-router.get("/", getAllRegistrosHuelleros);
-router.get("/:id", getRegistroHuelleroById);
-router.post("/", createRegistroHuellero);
-router.put("/:id", updateRegistroHuellero);
-router.delete("/:id", deleteRegistroHuellero);
+router.post("/importar", authorizeRoles(1, 2), importarRegistros);
 
 export default router;

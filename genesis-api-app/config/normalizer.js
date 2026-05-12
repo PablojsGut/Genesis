@@ -1,3 +1,4 @@
+// config/normalizer.js
 export function formatearTelefonoChile(fono) {
   if (!fono) return null;
 

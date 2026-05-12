@@ -1,3 +1,4 @@
+// src/models/RegistroHuellero.js
 import { DataTypes, Model } from "sequelize";
 import { sequelize } from "../config/database.js";
 import NombreHuellero from "./NombreHuellero.js";
@@ -11,6 +12,7 @@ RegistroHuellero.init(
     id_registro: { type: DataTypes.INTEGER, primaryKey: true },
     hora: { type: DataTypes.TIME, allowNull: false },
     retraso: { type: DataTypes.TIME, allowNull: false },
+    tipo: { type: DataTypes.ENUM("ENTRADA", "SALIDA", "SIN_HORARIO"), allowNull: false },
   },
   { sequelize, modelName: "RegistroHuellero", tableName: "RegistroHuellero", timestamps: false }
 );

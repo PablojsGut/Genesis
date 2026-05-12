@@ -22,6 +22,7 @@ import horarioRoutes from "./routes/horario.routes.js";
 import horasLibroRoutes from "./routes/horas_libro.routes.js";
 import comboRoutes from "./routes/combo.routes.js";
 import nombreHuelleroRoutes from "./routes/nombre_huellero.routes.js";
+import registroHuelleroRoutes from "./routes/registro_huellero.routes.js";
 
 import "./models/index.js";
 
@@ -72,7 +73,7 @@ app.use(cors({
 }));
 
 // JSON seguro
-app.use(express.json({ limit: "10kb" }));
+app.use(express.json({ limit: "10mb" }));
 
 // DB
 sequelize.authenticate()
@@ -92,6 +93,7 @@ app.use("/horario", checkApiKey, authenticateToken, horarioRoutes);
 app.use("/horas-libro", checkApiKey, authenticateToken, horasLibroRoutes);
 app.use("/combo", checkApiKey, authenticateToken, comboRoutes);
 app.use("/nombre-huellero", checkApiKey, authenticateToken, nombreHuelleroRoutes);
+app.use("/registro-huellero", checkApiKey, authenticateToken, registroHuelleroRoutes);
 // Rutas públicas
 app.use("/cuenta", checkApiKey, cuentaRoutes);
 
