@@ -1,16 +1,21 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
 import navbarData from "../assets/navbar.json";
+import { getTokenPayload } from "../utils/auth/getTokenPayload";
 
 const Navbar = ({ menu = navbarData }) => {
 
   const navigate = useNavigate();
 
-  // 👇 Obtener usuario guardado en login
+  // 🔐 Rol y local: SIEMPRE desde el JWT (firmado, no manipulable)
+  const payload = getTokenPayload();
+  const rol = payload?.rol;
+
+  // 👇 Obtener usuario guardado en login (solo datos cosméticos)
   let user = null;
 
   try {
-    const storedUser = localStorage.getItem("usuario");
+    const storedUser = localStorage.getItem("user");
     user = storedUser && storedUser !== "undefined"
       ? JSON.parse(storedUser)
       : null;
@@ -18,16 +23,16 @@ const Navbar = ({ menu = navbarData }) => {
     user = null;
   }
 
-  // 🔥 Filtrar menú según rol
+  // 🔥 Filtrar menú según rol del JWT
   let filteredMenu = menu;
 
-  if (user && user.rol_id !== 1) {
+  if (rol !== 1) {
     filteredMenu = menu.filter(item => item.label !== "Administración");
   }
 
   const handleLogout = () => {
     localStorage.removeItem("token");
-    localStorage.removeItem("usuario");
+    localStorage.removeItem("user");
     navigate("/login");
   };
 
@@ -52,7 +57,7 @@ const Navbar = ({ menu = navbarData }) => {
         </button>
 
         <div className="collapse navbar-collapse" id="navbarNavDropdown">
-          
+
           {/* MENU IZQUIERDA */}
           <ul className="navbar-nav me-auto">
             {filteredMenu.map((item, idx) =>
@@ -111,6 +116,16 @@ const Navbar = ({ menu = navbarData }) => {
                     <small className="text-muted text-capitalize">{user.rol_nombre}</small>
                   </li>
                   <li><hr className="dropdown-divider" /></li>
+
+                  {/* 👇 NUEVO: Cobros (solo admin) */}
+                  {rol === 1 && (
+                    <li>
+                      <a className="dropdown-item" href="/cobros">
+                        <i className="bi bi-receipt me-2"></i>Cobros
+                      </a>
+                    </li>
+                  )}
+
                   <li>
                     <a className="dropdown-item" href="/mi-cuenta">
                       <i className="bi bi-gear me-2"></i>Mi cuenta

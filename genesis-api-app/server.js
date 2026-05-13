@@ -23,11 +23,16 @@ import horasLibroRoutes from "./routes/horas_libro.routes.js";
 import comboRoutes from "./routes/combo.routes.js";
 import nombreHuelleroRoutes from "./routes/nombre_huellero.routes.js";
 import registroHuelleroRoutes from "./routes/registro_huellero.routes.js";
+import cobroRoutes from "./routes/cobro.routes.js";
 
 import "./models/index.js";
 
 dotenv.config();
 const app = express();
+
+// Confiar en el proxy (Passenger / Bluehosting) para leer la IP real del cliente.
+// Necesario para que express-rate-limit y los logs vean la IP correcta y no la del proxy.
+app.set("trust proxy", 1);
 
 // Seguridad básica
 app.disable("x-powered-by");
@@ -39,11 +44,47 @@ app.use(
 );
 app.use(morgan("combined"));
 
-// Rate limit
-app.use(rateLimit({
+// ── Rate Limiters ──────────────────────────────────────────────
+// Preflight de CORS no consume cupo
+const skipPreflight = (req) => req.method === "OPTIONS";
+
+// 1. Anti fuerza bruta de login.
+//    10 intentos FALLIDOS / 15 min por IP. Los logins exitosos no cuentan.
+const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 300
-}));
+  max: 10,
+  skipSuccessfulRequests: true,
+  skip: skipPreflight,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Demasiados intentos de inicio de sesión. Intenta más tarde." }
+});
+
+// 2. Rate limit para usuarios autenticados, identificado por id_cuenta del JWT.
+//    Cada usuario tiene su propio cupo (no bloquea por compartir IP en NAT).
+//    Debe montarse DESPUÉS de authenticateToken para que req.user exista.
+const authedLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 1500,
+  keyGenerator: (req) => `user:${req.user?.id ?? req.ip}`,
+  skip: skipPreflight,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Demasiadas solicitudes. Espera unos minutos." }
+});
+
+// 3. Red de seguridad global anti-abuso anónimo.
+//    Suficientemente alto para no estorbar a varios usuarios reales detrás del mismo NAT.
+const globalLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5000,
+  skip: skipPreflight,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: "Demasiadas solicitudes desde tu red. Intenta más tarde." }
+});
+
+app.use(globalLimiter);
 
 // CORS seguro
 const allowedOrigins = process.env.ALLOWED_ORIGINS?.split(",").map(o => o.trim()) || [];
@@ -80,21 +121,24 @@ sequelize.authenticate()
   .then(() => console.log("✅ DB conectada"))
   .catch(err => console.error("❌ Error DB:", err));
 
-// Ejemplo proteger rutas
-
-app.use("/detalle-funcion", checkApiKey, authenticateToken, detalleFuncionRoutes);
-app.use("/empleado", checkApiKey, authenticateToken, empleadoRoutes);
-app.use("/funcion", checkApiKey, authenticateToken, funcionRoutes);
-app.use("/historial-disponibilidad", checkApiKey, authenticateToken, historialDisponibilidadRoutes);
-app.use("/tipo-disponibilidad", checkApiKey, authenticateToken, tipoDisponibilidadRoutes);
-app.use("/sucursal", checkApiKey, authenticateToken, sucursalRoutes);
-app.use("/tipo-turno", checkApiKey, authenticateToken, tipoTurnoRoutes);
-app.use("/horario", checkApiKey, authenticateToken, horarioRoutes);
-app.use("/horas-libro", checkApiKey, authenticateToken, horasLibroRoutes);
-app.use("/combo", checkApiKey, authenticateToken, comboRoutes);
-app.use("/nombre-huellero", checkApiKey, authenticateToken, nombreHuelleroRoutes);
-app.use("/registro-huellero", checkApiKey, authenticateToken, registroHuelleroRoutes);
-// Rutas públicas
+// ── Rutas autenticadas ─────────────────────────────────────────
+// Cadena: checkApiKey → authenticateToken → authedLimiter (por usuario) → router
+app.use("/detalle-funcion",          checkApiKey, authenticateToken, authedLimiter, detalleFuncionRoutes);
+app.use("/empleado",                 checkApiKey, authenticateToken, authedLimiter, empleadoRoutes);
+app.use("/funcion",                  checkApiKey, authenticateToken, authedLimiter, funcionRoutes);
+app.use("/historial-disponibilidad", checkApiKey, authenticateToken, authedLimiter, historialDisponibilidadRoutes);
+app.use("/tipo-disponibilidad",      checkApiKey, authenticateToken, authedLimiter, tipoDisponibilidadRoutes);
+app.use("/sucursal",                 checkApiKey, authenticateToken, authedLimiter, sucursalRoutes);
+app.use("/tipo-turno",               checkApiKey, authenticateToken, authedLimiter, tipoTurnoRoutes);
+app.use("/horario",                  checkApiKey, authenticateToken, authedLimiter, horarioRoutes);
+app.use("/horas-libro",              checkApiKey, authenticateToken, authedLimiter, horasLibroRoutes);
+app.use("/combo",                    checkApiKey, authenticateToken, authedLimiter, comboRoutes);
+app.use("/nombre-huellero",          checkApiKey, authenticateToken, authedLimiter, nombreHuelleroRoutes);
+app.use("/registro-huellero",        checkApiKey, authenticateToken, authedLimiter, registroHuelleroRoutes);
+app.use("/cobro",                     checkApiKey, authenticateToken, authedLimiter, cobroRoutes);
+// ── Rutas de cuenta (con login limiter específico) ─────────────
+// El loginLimiter va antes para que /cuenta/login tenga cupo estricto propio.
+app.use("/cuenta/login", loginLimiter);
 app.use("/cuenta", checkApiKey, cuentaRoutes);
 
 app.use((err, req, res, next) => {

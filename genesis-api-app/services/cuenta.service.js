@@ -80,7 +80,7 @@ export default class CuentaService {
         },
         {
           model: Local,
-          attributes: ["nombre_local"] // 👈 AQUÍ
+          attributes: ["nombre_local", "suspendido"] // 👈 AQUÍ
         }
       ]
     });
@@ -100,6 +100,12 @@ export default class CuentaService {
     }
 
     await cuenta.update({ intentos_fallidos: 0 });
+
+    if (cuenta.Local?.suspendido) {
+      throw new Error(
+        "Tu local se encuentra suspendido por pagos pendientes. Contacta al área comercial."
+      );
+    }
 
     return cuenta;
   }

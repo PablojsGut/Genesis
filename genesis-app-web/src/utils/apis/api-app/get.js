@@ -246,3 +246,32 @@ export const getMiCuenta = async () => {
     throw error;
   }
 };
+
+export const getCobrosPendientes = async () => {
+  try {
+    const response = await fetch(`${URL}/cobro/pendientes`, {
+      headers: getAuthHeaders(),
+    });
+    return await handleResponse(response, "Error al obtener cobros pendientes");
+  } catch (error) {
+    console.error("❌ Error en getCobrosPendientes:", error);
+    return { cobros: [], cantidad: 0, total_deuda: 0 };
+  }
+};
+
+export const getHistorialCobros = async ({ anio, estado } = {}) => {
+  try {
+    const params = new URLSearchParams();
+    if (anio)   params.append("anio", anio);
+    if (estado) params.append("estado", estado);
+    const qs = params.toString();
+
+    const response = await fetch(`${URL}/cobro/historial${qs ? `?${qs}` : ""}`, {
+      headers: getAuthHeaders(),
+    });
+    return await handleResponse(response, "Error al obtener historial de cobros");
+  } catch (error) {
+    console.error("❌ Error en getHistorialCobros:", error);
+    return [];
+  }
+};

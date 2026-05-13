@@ -17,6 +17,7 @@ import GestionSucursales from "./pages/GestionSucursales";
 import GestionCuentas from "./pages/GestionCuentas";
 import MiCuenta from "./pages/MiCuenta";
 import ImportarRegistros from "./pages/ImportarRegistros";
+import Cobros from "./pages/Cobros";
 
 import "leaflet/dist/leaflet.css";
 
@@ -36,7 +37,7 @@ function AppContent() {
 
     return () => clearInterval(interval);
   }, [navigate]);
-  
+
   const location = useLocation();
 
   const hideNavbar = location.pathname === "/login";
@@ -144,10 +145,11 @@ function AppContent() {
             }
           />
 
+          {/* 🔐 Solo Admin (rol 1) */}
           <Route
             path="/sucursales"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute roles={[1]}>
                 <GestionSucursales />
               </ProtectedRoute>
             }
@@ -156,11 +158,21 @@ function AppContent() {
           <Route
             path="/cuentas"
             element={
-              <ProtectedRoute>
+              <ProtectedRoute roles={[1]}>
                 <GestionCuentas />
               </ProtectedRoute>
             }
           />
+
+          <Route
+            path="/cobros"
+            element={
+              <ProtectedRoute>
+                <Cobros />
+              </ProtectedRoute>
+            }
+          />
+
 
           <Route
             path="/mi-cuenta"
@@ -171,8 +183,23 @@ function AppContent() {
             }
           />
 
-          <Route path="/registrar+horas+huellero" element={<SeleccionarSucursal modo="huellero" />} />
-          <Route path="/registrar+horas+huellero/:sucursal" element={<ImportarRegistros />} />
+          <Route
+            path="/registrar+horas+huellero"
+            element={
+              <ProtectedRoute>
+                <SeleccionarSucursal modo="huellero" />
+              </ProtectedRoute>
+            }
+          />
+
+          <Route
+            path="/registrar+horas+huellero/:sucursal"
+            element={
+              <ProtectedRoute>
+                <ImportarRegistros />
+              </ProtectedRoute>
+            }
+          />
 
         </Routes>
       </div>

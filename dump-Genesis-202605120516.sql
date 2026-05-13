@@ -36,7 +36,7 @@ CREATE TABLE `Cobro` (
   `subtotal` decimal(10,2) NOT NULL,
   `iva_porcentaje` decimal(5,2) NOT NULL,
   `iva_monto` decimal(10,2) NOT NULL,
-  `id_tipo_pago` tinyint(4) NOT NULL,
+  `id_tipo_pago` tinyint(4) DEFAULT NULL,
   PRIMARY KEY (`id_cobro`),
   UNIQUE KEY `ResumenCobro_UNIQUE` (`id_local`,`anio`,`mes`),
   KEY `Cobro_TipoPago_FK` (`id_tipo_pago`),
@@ -109,7 +109,7 @@ CREATE TABLE `Cuenta` (
   `nombre` varchar(15) NOT NULL,
   `apellido` varchar(15) NOT NULL,
   `mail` varchar(100) NOT NULL,
-  `psw` varchar(225) NOT NULL,
+  `psw` varchar(225) DEFAULT NULL,
   `id_local` int(11) NOT NULL,
   `id_tipo_cuenta` tinyint(4) NOT NULL,
   `activada` tinyint(1) NOT NULL,
@@ -122,7 +122,7 @@ CREATE TABLE `Cuenta` (
   KEY `Cuenta_TipoCuenta_FK` (`id_tipo_cuenta`),
   CONSTRAINT `Cuenta_Local_FK` FOREIGN KEY (`id_local`) REFERENCES `Local` (`id_local`),
   CONSTRAINT `Cuenta_TipoCuenta_FK` FOREIGN KEY (`id_tipo_cuenta`) REFERENCES `TipoCuenta` (`id_tipo_cuenta`)
-) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -133,39 +133,9 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `Cuenta` WRITE;
 /*!40000 ALTER TABLE `Cuenta` DISABLE KEYS */;
 INSERT INTO `Cuenta` VALUES
-(1,'Pablo','Gutiérrez','pablojgut03@gmail.com','$argon2id$v=19$m=65536,t=3,p=1$CbPiEknIjYhPfYt9RtJLNg$8UlVX12nXPZYQ4KJaHwWlMNP0JNHOwts9gVLwr5eUwE',1,1,1,0,0,NULL);
+(1,'Pablo','Gutiérrez','pablojgut03@gmail.com','$argon2id$v=19$m=65536,t=3,p=1$CbPiEknIjYhPfYt9RtJLNg$8UlVX12nXPZYQ4KJaHwWlMNP0JNHOwts9gVLwr5eUwE',1,1,1,0,0,NULL),
+(5,'Jhon','Doe','biglord069@gmail.com','$argon2id$v=19$m=65536,t=3,p=1$qWUKQ0t6zhZCZTLIMvk9dA$DTPeg2Gb6HFHQeDPzmyeAmWpxUuIGMrzSawILAzCKOw',1,2,1,0,0,NULL);
 /*!40000 ALTER TABLE `Cuenta` ENABLE KEYS */;
-UNLOCK TABLES;
-COMMIT;
-SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
-
---
--- Table structure for table `DetalleCobro`
---
-
-DROP TABLE IF EXISTS `DetalleCobro`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `DetalleCobro` (
-  `id_cobro` int(11) NOT NULL,
-  `id_cuenta` int(11) NOT NULL,
-  `tipo_cuenta` varchar(15) NOT NULL,
-  `precio` decimal(10,2) NOT NULL,
-  PRIMARY KEY (`id_cobro`,`id_cuenta`),
-  KEY `DetalleCobro_Cuenta_FK` (`id_cuenta`),
-  CONSTRAINT `DetalleCobro_Cobro_FK` FOREIGN KEY (`id_cobro`) REFERENCES `Cobro` (`id_cobro`),
-  CONSTRAINT `DetalleCobro_Cuenta_FK` FOREIGN KEY (`id_cuenta`) REFERENCES `Cuenta` (`id_cuenta`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `DetalleCobro`
---
-
-SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
-LOCK TABLES `DetalleCobro` WRITE;
-/*!40000 ALTER TABLE `DetalleCobro` DISABLE KEYS */;
-/*!40000 ALTER TABLE `DetalleCobro` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
@@ -199,7 +169,8 @@ INSERT INTO `DetalleCuentaSucursal` VALUES
 (1,1,'2026-03-03 00:00:00'),
 (1,2,'2026-03-03 00:00:00'),
 (1,3,'2026-03-03 00:00:00'),
-(1,4,'2026-03-03 00:00:00');
+(1,4,'2026-03-03 00:00:00'),
+(5,1,'2026-05-07 02:53:04');
 /*!40000 ALTER TABLE `DetalleCuentaSucursal` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -233,7 +204,9 @@ LOCK TABLES `DetalleFuncion` WRITE;
 INSERT INTO `DetalleFuncion` VALUES
 (1,1,'2025-10-21 08:35:43'),
 (1,2,'2026-03-04 08:10:54'),
+(2,1,'2026-04-28 10:06:56'),
 (2,2,'2026-04-17 00:48:51'),
+(2,3,'2026-04-28 10:06:56'),
 (3,1,'2026-04-17 00:49:38'),
 (3,3,'2026-04-17 00:49:38'),
 (4,1,'2026-01-25 04:17:31'),
@@ -246,7 +219,34 @@ INSERT INTO `DetalleFuncion` VALUES
 (10,1,'2026-04-17 00:54:45'),
 (11,3,'2026-04-16 23:57:05'),
 (12,2,'2026-04-17 02:11:15'),
-(12,3,'2026-04-17 02:11:15');
+(12,3,'2026-04-17 02:11:15'),
+(13,2,'2026-04-28 09:42:51'),
+(14,2,'2026-04-28 09:46:59'),
+(14,3,'2026-04-28 09:46:59'),
+(15,3,'2026-04-28 09:47:47'),
+(16,3,'2026-04-28 09:48:37'),
+(17,1,'2026-04-28 09:49:22'),
+(17,3,'2026-04-28 09:56:42'),
+(18,1,'2026-04-28 09:57:45'),
+(19,2,'2026-04-28 09:58:21'),
+(20,2,'2026-04-28 09:59:01'),
+(20,3,'2026-04-28 09:59:01'),
+(21,2,'2026-04-28 09:59:47'),
+(21,3,'2026-04-28 09:59:47'),
+(22,1,'2026-04-28 10:02:37'),
+(22,2,'2026-04-28 10:02:37'),
+(22,3,'2026-04-28 10:02:37'),
+(23,1,'2026-04-28 10:03:55'),
+(23,2,'2026-04-28 10:03:55'),
+(23,3,'2026-04-28 10:03:55'),
+(24,2,'2026-04-28 10:04:35'),
+(24,3,'2026-04-28 10:04:35'),
+(25,3,'2026-04-28 10:05:41'),
+(26,2,'2026-04-28 10:17:17'),
+(26,3,'2026-04-28 10:17:17'),
+(27,1,'2026-04-28 10:18:31'),
+(28,2,'2026-04-28 10:26:42'),
+(28,3,'2026-04-28 10:26:42');
 /*!40000 ALTER TABLE `DetalleFuncion` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -287,7 +287,23 @@ INSERT INTO `DetalleJornada` VALUES
 (9,3,'2026-04-17 00:48:18'),
 (10,1,'2026-04-17 00:54:45'),
 (11,2,'2026-04-16 23:57:05'),
-(12,1,'2026-04-17 02:11:15');
+(12,1,'2026-04-17 02:11:15'),
+(13,4,'2026-04-28 09:42:51'),
+(14,4,'2026-04-28 09:46:59'),
+(15,4,'2026-04-28 09:47:47'),
+(16,4,'2026-04-28 09:48:37'),
+(17,4,'2026-04-28 09:49:22'),
+(18,4,'2026-04-28 09:57:45'),
+(19,4,'2026-04-28 09:58:21'),
+(20,4,'2026-04-28 09:59:01'),
+(21,4,'2026-04-28 09:59:47'),
+(22,3,'2026-04-28 10:02:37'),
+(23,4,'2026-04-28 10:03:55'),
+(24,4,'2026-04-28 10:04:35'),
+(25,4,'2026-04-28 10:05:41'),
+(26,4,'2026-04-28 10:17:17'),
+(27,4,'2026-04-28 10:18:31'),
+(28,4,'2026-04-28 10:26:42');
 /*!40000 ALTER TABLE `DetalleJornada` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -343,7 +359,7 @@ CREATE TABLE `Direccion` (
   `dpto` varchar(10) DEFAULT NULL,
   `id_comuna` varchar(10) NOT NULL,
   PRIMARY KEY (`id_direccion`)
-) ENGINE=InnoDB AUTO_INCREMENT=16 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=17 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -362,8 +378,7 @@ INSERT INTO `Direccion` VALUES
 (7,'Av. Libertador','123','4B','13101'),
 (8,'Eduardo de La Barra','1436',NULL,'13123'),
 (10,'San Eugenio','1080','13-D','13120'),
-(13,'Los Leones','123','45B','13101'),
-(15,'San Eugenio','1065',NULL,'13120');
+(13,'Los Leones','123','45B','13101');
 /*!40000 ALTER TABLE `Direccion` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -378,7 +393,7 @@ DROP TABLE IF EXISTS `Empleado`;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `Empleado` (
   `id_empleado` int(11) NOT NULL AUTO_INCREMENT,
-  `nombre` varchar(15) NOT NULL,
+  `nombre` varchar(80) NOT NULL,
   `ap_paterno` varchar(15) NOT NULL,
   `ap_materno` varchar(15) DEFAULT NULL,
   `nacimiento` date DEFAULT NULL,
@@ -394,7 +409,7 @@ CREATE TABLE `Empleado` (
   KEY `Empleado_Direccion_FK` (`id_direccion`),
   CONSTRAINT `Empleado_Direccion_FK` FOREIGN KEY (`id_direccion`) REFERENCES `Direccion` (`id_direccion`),
   CONSTRAINT `Empleado_Sucursal_FK` FOREIGN KEY (`id_sucursal`) REFERENCES `Sucursal` (`id_sucursal`)
-) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=29 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -406,15 +421,31 @@ LOCK TABLES `Empleado` WRITE;
 /*!40000 ALTER TABLE `Empleado` DISABLE KEYS */;
 INSERT INTO `Empleado` VALUES
 (1,'Pablo','Gutiérrez','Urquhart','2001-07-03','933516105',NULL,2,NULL,1,NULL,NULL),
-(2,'Carlos','Toro',NULL,'2001-09-18',NULL,NULL,3,NULL,1,NULL,NULL),
+(2,'Carlos Alexander','Toro','Fernandez','2001-09-18',NULL,NULL,3,NULL,1,NULL,'Carlos'),
 (3,'Fernando','Pacheco',NULL,NULL,NULL,NULL,3,NULL,0,NULL,NULL),
-(4,'Jhon','Doe',NULL,NULL,'912345678','jhon.doe@example.com',3,10,0,NULL,'Mol'),
+(4,'Jhon','Doe',NULL,NULL,'912345678','jhon.doe@example.com',1,10,0,NULL,'Mol'),
 (5,'Francisco','Gutiérrez','Urquhart','2005-02-02',NULL,NULL,2,NULL,1,NULL,NULL),
-(6,'Luckas','Reyes',NULL,NULL,NULL,NULL,4,NULL,1,NULL,NULL),
+(6,'Luckas','Reyes',NULL,NULL,NULL,NULL,1,NULL,1,NULL,NULL),
 (9,'Diego','Soto','Rojas','1998-05-12','912345678','diego@mail.com',2,13,1,'12123378-9',NULL),
 (10,'Jordy','Wild','Tercero',NULL,NULL,NULL,4,NULL,0,NULL,NULL),
 (11,'Peter','Parker',NULL,NULL,NULL,NULL,1,NULL,0,NULL,'Spidy'),
-(12,'Briyexi','Rodriguez',NULL,NULL,NULL,NULL,2,6,0,NULL,'Briyi');
+(12,'Briyexi','Rodriguez',NULL,NULL,NULL,NULL,2,6,0,NULL,'Briyi'),
+(13,'Angely Carolina','Garcia','Castellanos',NULL,NULL,NULL,1,NULL,1,NULL,'Angely'),
+(14,'Yasnelys del Carmen','Mota','Buriel',NULL,NULL,NULL,1,NULL,1,NULL,'Yasne'),
+(15,'Dailet Paola','Gutiérrez','Vargas',NULL,NULL,NULL,1,NULL,1,NULL,'Dailet'),
+(16,'Loudia','Bell','Bell',NULL,NULL,NULL,1,NULL,1,NULL,'Natasha'),
+(17,'Richard Alexander','Cerquera','Mejia',NULL,NULL,NULL,1,NULL,0,NULL,'Ale'),
+(18,'Jose','Daniel',NULL,NULL,NULL,NULL,1,NULL,0,NULL,NULL),
+(19,'Anggi Karina','Garcia','Castellanos',NULL,NULL,NULL,2,NULL,1,NULL,'Anggi'),
+(20,'Ursula Belen','Arayana','Rojas',NULL,NULL,NULL,2,NULL,1,NULL,'Ursula'),
+(21,'Briyexi Onorith','Seijas','Rodriguez',NULL,NULL,NULL,2,NULL,1,NULL,'Briyexi'),
+(22,'Adan Jose','Perdomo','Mendoza',NULL,NULL,NULL,2,NULL,1,NULL,'Adan'),
+(23,'Jose Miguel','Agreda','Linares',NULL,NULL,NULL,2,NULL,1,NULL,'Jose'),
+(24,'Jonathan','Sosa',NULL,NULL,NULL,NULL,2,NULL,0,NULL,'Jonathan'),
+(25,'Edianny del Carmen','Caridad','Herrera',NULL,NULL,NULL,2,NULL,0,NULL,'Edi'),
+(26,'Yessica','Seijas',NULL,NULL,NULL,NULL,3,NULL,0,NULL,NULL),
+(27,'Carlos Alberto','Arango','Chacon',NULL,NULL,NULL,3,NULL,0,NULL,'Parse'),
+(28,'Marialberth Angelica','Colmenares','Gonzalez',NULL,NULL,NULL,3,NULL,1,NULL,'Marialberth');
 /*!40000 ALTER TABLE `Empleado` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -518,19 +549,49 @@ LOCK TABLES `HistorialDisponibilidad` WRITE;
 INSERT INTO `HistorialDisponibilidad` VALUES
 (1,1,'2026-01-20',NULL,NULL),
 (1,1,'2026-01-22',NULL,NULL),
+(1,1,'2026-04-27',NULL,NULL),
 (1,2,'2026-01-21','2026-01-20','2026-01-21'),
+(1,2,'2026-04-25','2026-04-25','2026-04-26'),
 (2,1,'2025-07-25',NULL,NULL),
 (3,1,'2025-07-25',NULL,NULL),
 (4,1,'2025-07-22',NULL,NULL),
 (4,1,'2026-04-17',NULL,NULL),
+(4,1,'2026-05-05',NULL,NULL),
+(4,1,'2026-05-07',NULL,NULL),
+(4,1,'2026-05-12',NULL,NULL),
 (4,2,'2025-07-26','2025-07-26','2026-04-16'),
 (5,1,'2025-09-26',NULL,NULL),
+(5,4,'2026-05-12',NULL,NULL),
 (6,1,'2025-10-15',NULL,NULL),
+(6,4,'2026-05-12',NULL,NULL),
 (9,1,'2026-01-30',NULL,NULL),
+(9,4,'2026-05-12',NULL,NULL),
 (10,1,'2026-01-30',NULL,NULL),
+(10,4,'2026-05-12',NULL,NULL),
 (11,1,'2026-01-30',NULL,NULL),
+(11,1,'2026-04-19',NULL,NULL),
+(11,1,'2026-05-05',NULL,NULL),
+(11,1,'2026-05-07',NULL,NULL),
 (11,2,'2026-04-17','2026-04-17','2026-04-18'),
-(12,1,'2026-04-17',NULL,NULL);
+(11,4,'2026-05-12',NULL,NULL),
+(12,1,'2026-04-17',NULL,NULL),
+(12,4,'2026-05-12',NULL,NULL),
+(13,1,'2026-04-28',NULL,NULL),
+(14,1,'2026-04-28',NULL,NULL),
+(15,1,'2026-04-28',NULL,NULL),
+(16,1,'2026-04-28',NULL,NULL),
+(17,1,'2026-04-28',NULL,NULL),
+(18,1,'2026-04-28',NULL,NULL),
+(19,1,'2026-04-28',NULL,NULL),
+(20,1,'2026-04-28',NULL,NULL),
+(21,1,'2026-04-28',NULL,NULL),
+(22,1,'2026-04-28',NULL,NULL),
+(23,1,'2026-04-28',NULL,NULL),
+(24,1,'2026-04-28',NULL,NULL),
+(25,1,'2026-04-28',NULL,NULL),
+(26,1,'2026-04-28',NULL,NULL),
+(27,1,'2026-04-28',NULL,NULL),
+(28,1,'2026-04-28',NULL,NULL);
 /*!40000 ALTER TABLE `HistorialDisponibilidad` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -581,10 +642,13 @@ INSERT INTO `Horario` VALUES
 (1,1,'2026-04-04',1,'11:00:00','18:00:00','07:00:00',1,1),
 (1,2,'2026-03-30',1,'11:00:00','18:00:00','07:00:00',1,1),
 (2,1,'2026-03-30',2,'11:00:00','18:00:00','07:00:00',1,2),
+(2,1,'2026-04-27',2,'11:00:00','18:00:00','07:00:00',1,2),
 (4,1,'2026-03-30',2,'11:00:00','18:30:00','07:30:00',1,1),
 (4,1,'2026-03-31',2,'11:00:00','18:00:00','07:00:00',1,2),
 (4,2,'2026-04-01',1,'11:00:00','18:00:00','07:00:00',1,1),
-(9,1,'2026-03-31',1,'18:00:00','01:30:00','07:30:00',2,1);
+(9,1,'2026-03-31',1,'18:00:00','01:30:00','07:30:00',2,1),
+(9,1,'2026-04-27',1,'11:00:00','18:00:00','07:00:00',1,1),
+(13,1,'2026-04-28',1,'11:00:00','18:00:00','07:00:00',1,2);
 /*!40000 ALTER TABLE `Horario` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -616,12 +680,29 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `HorasLibro` WRITE;
 /*!40000 ALTER TABLE `HorasLibro` DISABLE KEYS */;
 INSERT INTO `HorasLibro` VALUES
+(1,'2026-04-27','11:00:00','18:00:00','07:00:00'),
+(1,'2026-04-28','11:00:00','18:00:00','07:00:00'),
+(1,'2026-04-29','11:00:00','18:00:00','07:00:00'),
+(1,'2026-04-30','11:00:00','18:00:00','07:00:00'),
+(1,'2026-05-01','11:00:00','18:00:00','07:00:00'),
+(1,'2026-05-02','11:00:00','17:00:00','06:00:00'),
+(1,'2026-05-04','11:00:00','18:00:00','07:00:00'),
+(1,'2026-05-05','11:00:00','18:00:00','07:00:00'),
+(1,'2026-05-06','11:00:00','18:00:00','07:00:00'),
+(1,'2026-05-07','11:00:00','18:00:00','07:00:00'),
+(1,'2026-05-08','11:00:00','18:00:00','07:00:00'),
+(1,'2026-05-09','11:00:00','17:00:00','06:00:00'),
+(1,'2026-05-11','11:00:00','18:00:00','07:00:00'),
+(1,'2026-05-12','11:00:00','18:00:00','07:00:00'),
+(1,'2026-05-13','11:00:00','18:00:00','07:00:00'),
+(1,'2026-05-14','11:00:00','18:00:00','07:00:00'),
+(1,'2026-05-15','11:00:00','18:00:00','07:00:00'),
+(1,'2026-05-16','11:00:00','18:00:00','07:00:00'),
 (11,'2026-03-30','11:00:00','18:00:00','07:00:00'),
 (11,'2026-03-31','11:00:00','18:00:00','07:00:00'),
 (11,'2026-04-01','11:00:00','18:00:00','07:00:00'),
 (11,'2026-04-02','11:00:00','18:00:00','07:00:00'),
 (11,'2026-04-03','11:00:00','02:30:00','15:30:00'),
-(11,'2026-04-05','11:00:00','18:00:00','07:00:00'),
 (11,'2026-04-06','11:00:00','18:00:00','07:00:00'),
 (11,'2026-04-07','11:00:00','18:00:00','07:00:00'),
 (11,'2026-04-08','11:00:00','18:00:00','07:00:00'),
@@ -685,7 +766,7 @@ CREATE TABLE `NombreHuellero` (
   KEY `NombreHuellero_Sucursal_FK` (`id_sucursal`),
   CONSTRAINT `NombreHuellero_Empleado_FK` FOREIGN KEY (`id_empleado`) REFERENCES `Empleado` (`id_empleado`),
   CONSTRAINT `NombreHuellero_Sucursal_FK` FOREIGN KEY (`id_sucursal`) REFERENCES `Sucursal` (`id_sucursal`)
-) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=14 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -697,7 +778,13 @@ LOCK TABLES `NombreHuellero` WRITE;
 /*!40000 ALTER TABLE `NombreHuellero` DISABLE KEYS */;
 INSERT INTO `NombreHuellero` VALUES
 (1,2,'PABLO',1,1),
-(4,1,'JHON',1,2);
+(4,1,'JHON',1,2),
+(2,3,'CarlosT',14,8),
+(3,3,'Fernando Pacheco',7,9),
+(26,3,'yessica',16,10),
+(27,3,'carlos chacon',12,11),
+(28,3,'Marialberth Gonzalez',6,12),
+(1,3,'Pablo Gutierrez',1,13);
 /*!40000 ALTER TABLE `NombreHuellero` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -716,6 +803,7 @@ CREATE TABLE `RegistroHuellero` (
   `hora` time NOT NULL,
   `retraso` time NOT NULL,
   `id_nombre_huellero` int(11) NOT NULL,
+  `tipo` enum('ENTRADA','SALIDA','SIN_HORARIO') NOT NULL DEFAULT 'SIN_HORARIO',
   PRIMARY KEY (`fecha`,`id_registro`,`id_nombre_huellero`),
   KEY `RegistroHuellero_NombreHuellero_FK` (`id_nombre_huellero`),
   CONSTRAINT `RegistroHuellero_NombreHuellero_FK` FOREIGN KEY (`id_nombre_huellero`) REFERENCES `NombreHuellero` (`id_nombre_huellero`)
@@ -729,6 +817,128 @@ CREATE TABLE `RegistroHuellero` (
 SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `RegistroHuellero` WRITE;
 /*!40000 ALTER TABLE `RegistroHuellero` DISABLE KEYS */;
+INSERT INTO `RegistroHuellero` VALUES
+('2026-04-01',1,'11:00:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-01',1,'00:54:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-01',1,'00:31:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-01',1,'10:57:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-01',1,'00:54:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-01',2,'18:39:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-01',2,'10:57:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-01',2,'18:26:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-01',2,'17:56:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-01',3,'18:43:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-02',1,'10:57:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-02',1,'10:47:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-02',1,'00:36:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-02',1,'00:48:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-02',1,'00:47:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-02',2,'18:53:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-02',2,'18:03:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-02',2,'11:01:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-02',3,'18:48:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-03',1,'10:53:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-03',1,'01:30:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-03',1,'01:29:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-03',1,'11:00:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-03',1,'10:54:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-03',2,'18:45:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-03',2,'18:18:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-03',2,'18:30:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-04',1,'11:00:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-04',1,'10:51:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-04',1,'01:42:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-04',1,'01:42:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-04',1,'10:52:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-04',2,'18:19:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-05',1,'02:37:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-05',1,'12:10:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-05',1,'12:10:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-05',1,'02:37:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-05',2,'19:37:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-05',2,'12:43:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-06',1,'12:07:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-06',1,'11:58:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-06',1,'19:08:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-06',1,'01:48:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-06',1,'01:40:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-06',2,'18:40:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-06',2,'18:36:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-06',2,'18:57:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-06',2,'18:46:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-07',1,'10:27:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-07',1,'10:43:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-07',1,'00:43:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-07',1,'00:50:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-07',1,'00:49:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-07',2,'17:58:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-07',2,'17:28:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-07',2,'17:03:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-08',1,'11:06:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-08',1,'00:41:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-08',1,'00:42:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-08',1,'17:47:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-08',1,'00:41:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-08',2,'10:58:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-08',2,'18:07:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-08',2,'17:50:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-08',3,'18:50:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-09',1,'11:24:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-09',1,'11:24:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-09',1,'00:47:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-09',1,'00:48:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-09',1,'00:46:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-09',2,'18:32:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-09',2,'18:40:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-09',2,'17:59:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-09',2,'17:58:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-09',2,'17:48:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-10',1,'10:53:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-10',1,'10:54:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-10',1,'01:32:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-10',1,'02:10:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-10',1,'02:07:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-10',2,'18:32:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-10',2,'18:40:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-10',2,'18:14:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-10',2,'18:00:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-10',2,'11:37:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-10',3,'18:36:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-10',3,'18:24:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-11',1,'10:59:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-11',1,'10:51:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-11',1,'01:43:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-11',1,'01:43:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-11',2,'18:33:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-11',2,'18:09:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-11',2,'17:55:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-12',1,'01:59:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-12',1,'17:42:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-12',2,'11:18:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-13',1,'11:00:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-13',1,'17:47:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-13',1,'00:47:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-13',1,'00:58:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-13',1,'00:57:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-13',2,'18:38:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-13',2,'18:30:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-13',2,'11:00:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-13',2,'17:40:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-13',3,'18:45:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-14',1,'10:31:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-14',1,'00:46:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-14',1,'00:28:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-14',1,'10:53:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-14',1,'00:46:00','00:00:00',12,'SIN_HORARIO'),
+('2026-04-14',2,'17:43:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-14',2,'17:22:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-14',2,'17:33:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-14',2,'18:00:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-15',1,'10:51:00','00:00:00',8,'SIN_HORARIO'),
+('2026-04-15',1,'00:46:00','00:00:00',9,'SIN_HORARIO'),
+('2026-04-15',1,'00:45:00','00:00:00',10,'SIN_HORARIO'),
+('2026-04-15',1,'11:06:00','00:00:00',11,'SIN_HORARIO'),
+('2026-04-15',1,'00:45:00','00:00:00',12,'SIN_HORARIO');
 /*!40000 ALTER TABLE `RegistroHuellero` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -790,7 +1000,7 @@ CREATE TABLE `Sucursal` (
   CONSTRAINT `Sucursal_Color_FK` FOREIGN KEY (`id_color`) REFERENCES `Color` (`id_color`),
   CONSTRAINT `Sucursal_Direccion_FK` FOREIGN KEY (`id_direccion`) REFERENCES `Direccion` (`id_direccion`),
   CONSTRAINT `Sucursal_Local_FK` FOREIGN KEY (`id_local`) REFERENCES `Local` (`id_local`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -804,8 +1014,7 @@ INSERT INTO `Sucursal` VALUES
 (1,'Centro',1,8,1),
 (2,'Providencia',2,1,1),
 (3,'La Reina',3,3,1),
-(4,'San Miguel',4,4,1),
-(5,'Ñuñoa',15,5,1);
+(4,'San Miguel',4,4,1);
 /*!40000 ALTER TABLE `Sucursal` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -886,6 +1095,7 @@ CREATE TABLE `TipoJornada` (
   `jornada` varchar(25) NOT NULL,
   `cant_horas` time DEFAULT NULL,
   `fecha_aplicarse` date DEFAULT NULL,
+  `fecha_termino` date DEFAULT NULL,
   PRIMARY KEY (`id_jornada`)
 ) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -898,11 +1108,11 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `TipoJornada` WRITE;
 /*!40000 ALTER TABLE `TipoJornada` DISABLE KEYS */;
 INSERT INTO `TipoJornada` VALUES
-(1,'full time','44:00:00','2024-04-26'),
-(2,'part time','30:00:00',NULL),
-(3,'por hora',NULL,NULL),
-(4,'full time','42:00:00','2026-04-26'),
-(5,'full time','40:00:00','2028-04-26');
+(1,'full time','44:00:00','2024-04-26','2026-04-26'),
+(2,'part time','30:00:00',NULL,NULL),
+(3,'por hora',NULL,NULL,NULL),
+(4,'full time','42:00:00','2026-04-26','2028-04-26'),
+(5,'full time','40:00:00','2028-04-26',NULL);
 /*!40000 ALTER TABLE `TipoJornada` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -1043,6 +1253,181 @@ COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 --
+-- Dumping events for database 'Genesis'
+--
+/*!50106 SET @save_time_zone= @@TIME_ZONE */ ;
+/*!50106 DROP EVENT IF EXISTS `evt_eliminar_empleados_despedidos` */;
+DELIMITER ;;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;;
+/*!50003 SET character_set_client  = utf8mb4 */ ;;
+/*!50003 SET character_set_results = utf8mb4 */ ;;
+/*!50003 SET collation_connection  = utf8mb4_general_ci */ ;;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;;
+/*!50003 SET sql_mode              = 'IGNORE_SPACE,STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;;
+/*!50003 SET @saved_time_zone      = @@time_zone */ ;;
+/*!50003 SET time_zone             = 'SYSTEM' */ ;;
+/*!50106 CREATE*/ /*!50117 */ /*!50106 EVENT `evt_eliminar_empleados_despedidos` ON SCHEDULE EVERY 1 DAY STARTS '2026-04-17 00:00:00' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
+
+    -- lista de empleados a eliminar
+    DELETE FROM Empleado
+    WHERE id_empleado IN (
+
+        SELECT t.id_empleado
+        FROM (
+            SELECT h.id_empleado
+            FROM HistorialDisponibilidad h
+            WHERE h.id_tipo_disponibilidad = 4
+
+              AND h.registro = (
+                  SELECT MAX(h2.registro)
+                  FROM HistorialDisponibilidad h2
+                  WHERE h2.id_empleado = h.id_empleado
+              )
+
+              AND h.registro < (CURDATE() - INTERVAL 3 MONTH)
+
+              AND NOT EXISTS (
+                  SELECT 1
+                  FROM HistorialDisponibilidad h3
+                  WHERE h3.id_empleado = h.id_empleado
+                    AND h3.registro > h.registro
+              )
+        ) t
+
+    );
+
+    -- limpiar todo lo dependiente (IMPORTANTE ORDEN FK)
+
+    DELETE rh
+    FROM RegistroHuellero rh
+    JOIN NombreHuellero nh ON nh.id_nombre_huellero = rh.id_nombre_huellero
+    WHERE nh.id_empleado NOT IN (SELECT id_empleado FROM Empleado);
+
+    DELETE FROM NombreHuellero
+    WHERE id_empleado NOT IN (SELECT id_empleado FROM Empleado);
+
+    DELETE FROM HorasLibro
+    WHERE id_empleado NOT IN (SELECT id_empleado FROM Empleado);
+
+    DELETE FROM Horario
+    WHERE id_empleado NOT IN (SELECT id_empleado FROM Empleado);
+
+    DELETE FROM DetalleFuncion
+    WHERE id_empleado NOT IN (SELECT id_empleado FROM Empleado);
+
+    DELETE FROM DetalleJornada
+    WHERE id_empleado NOT IN (SELECT id_empleado FROM Empleado);
+
+    DELETE FROM EntregaUniforme
+    WHERE id_empleado NOT IN (SELECT id_empleado FROM Empleado);
+
+    DELETE FROM HistorialDisponibilidad
+    WHERE id_empleado NOT IN (SELECT id_empleado FROM Empleado);
+
+END */ ;;
+/*!50003 SET time_zone             = @saved_time_zone */ ;;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;;
+/*!50003 SET character_set_results = @saved_cs_results */ ;;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;;
+/*!50106 DROP EVENT IF EXISTS `evt_limpieza_3_meses` */;;
+DELIMITER ;;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;;
+/*!50003 SET character_set_client  = utf8mb4 */ ;;
+/*!50003 SET character_set_results = utf8mb4 */ ;;
+/*!50003 SET collation_connection  = utf8mb4_general_ci */ ;;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;;
+/*!50003 SET sql_mode              = 'IGNORE_SPACE,STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;;
+/*!50003 SET @saved_time_zone      = @@time_zone */ ;;
+/*!50003 SET time_zone             = 'SYSTEM' */ ;;
+/*!50106 CREATE*/ /*!50117 */ /*!50106 EVENT `evt_limpieza_3_meses` ON SCHEDULE EVERY 1 DAY STARTS '2026-04-17 00:00:00' ON COMPLETION NOT PRESERVE ENABLE DO BEGIN
+
+    DELETE FROM RegistroHuellero
+    WHERE fecha < (CURDATE() - INTERVAL 3 MONTH)
+       OR fecha > (CURDATE() + INTERVAL 3 MONTH);
+
+    DELETE FROM HorasLibro
+    WHERE fecha < (CURDATE() - INTERVAL 3 MONTH)
+       OR fecha > (CURDATE() + INTERVAL 3 MONTH);
+
+    DELETE FROM Horario
+    WHERE fecha < (CURDATE() - INTERVAL 3 MONTH)
+       OR fecha > (CURDATE() + INTERVAL 3 MONTH);
+
+END */ ;;
+/*!50003 SET time_zone             = @saved_time_zone */ ;;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;;
+/*!50003 SET character_set_results = @saved_cs_results */ ;;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;;
+/*!50106 DROP EVENT IF EXISTS `evt_restaurar_disponibilidad` */;;
+DELIMITER ;;
+/*!50003 SET @saved_cs_client      = @@character_set_client */ ;;
+/*!50003 SET @saved_cs_results     = @@character_set_results */ ;;
+/*!50003 SET @saved_col_connection = @@collation_connection */ ;;
+/*!50003 SET character_set_client  = utf8mb4 */ ;;
+/*!50003 SET character_set_results = utf8mb4 */ ;;
+/*!50003 SET collation_connection  = utf8mb4_general_ci */ ;;
+/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;;
+/*!50003 SET sql_mode              = 'IGNORE_SPACE,STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;;
+/*!50003 SET @saved_time_zone      = @@time_zone */ ;;
+/*!50003 SET time_zone             = 'SYSTEM' */ ;;
+/*!50106 CREATE*/ /*!50117 */ /*!50106 EVENT `evt_restaurar_disponibilidad` ON SCHEDULE EVERY 1 DAY STARTS '2026-04-17 00:00:00' ON COMPLETION NOT PRESERVE ENABLE DO INSERT INTO HistorialDisponibilidad (
+    id_empleado,
+    id_tipo_disponibilidad,
+    registro,
+    fecha_inicio,
+    fecha_termino
+)
+SELECT DISTINCT
+    h.id_empleado,
+    1,
+    CURDATE(),
+    NULL,
+    NULL
+FROM HistorialDisponibilidad h
+WHERE
+    h.id_tipo_disponibilidad IN (2, 3)
+    AND h.fecha_termino < CURDATE()
+
+    -- El último estado NO es disponible
+    AND NOT EXISTS (
+        SELECT 1
+        FROM HistorialDisponibilidad d
+        WHERE d.id_empleado = h.id_empleado
+          AND d.id_tipo_disponibilidad = 1
+          AND d.registro = (
+              SELECT MAX(x.registro)
+              FROM HistorialDisponibilidad x
+              WHERE x.id_empleado = h.id_empleado
+          )
+    )
+
+    -- No existe otra indisponibilidad activa
+    AND NOT EXISTS (
+        SELECT 1
+        FROM HistorialDisponibilidad a
+        WHERE a.id_empleado = h.id_empleado
+          AND a.id_tipo_disponibilidad IN (2, 3)
+          AND a.fecha_inicio <= CURDATE()
+          AND (
+              a.fecha_termino IS NULL
+              OR a.fecha_termino >= CURDATE()
+          )
+    ) */ ;;
+/*!50003 SET time_zone             = @saved_time_zone */ ;;
+/*!50003 SET sql_mode              = @saved_sql_mode */ ;;
+/*!50003 SET character_set_client  = @saved_cs_client */ ;;
+/*!50003 SET character_set_results = @saved_cs_results */ ;;
+/*!50003 SET collation_connection  = @saved_col_connection */ ;;
+DELIMITER ;
+/*!50106 SET TIME_ZONE= @save_time_zone */ ;
+
+--
 -- Dumping routines for database 'Genesis'
 --
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
@@ -1055,4 +1440,4 @@ SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*M!100616 SET NOTE_VERBOSITY=@OLD_NOTE_VERBOSITY */;
 
--- Dump completed on 2026-04-20  6:28:41
+-- Dump completed on 2026-05-12  5:16:03

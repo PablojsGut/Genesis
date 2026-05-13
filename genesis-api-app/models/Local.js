@@ -9,6 +9,7 @@ Local.init(
         rut: { type: DataTypes.STRING(15), allowNull: false },
         nombre_local: { type: DataTypes.STRING(30), allowNull: false },
         mail: { type: DataTypes.STRING(100), allowNull: true },
+        suspendido:   { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
     },
     { sequelize, modelName: "Local", tableName: "Local", timestamps: false }
 );

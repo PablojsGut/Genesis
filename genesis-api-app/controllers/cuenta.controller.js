@@ -1,3 +1,4 @@
+// controllers/cuenta.controller.js
 import CuentaService from "../services/cuenta.service.js";
 import jwt from "jsonwebtoken";
 

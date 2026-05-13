@@ -1,3 +1,4 @@
+// src/utils/auth/authHeaders.js
 export const getAuthHeaders = () => {
   const token = localStorage.getItem("token");
 
