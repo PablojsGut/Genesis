@@ -1,111 +1,136 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
-  postLogin,
-  postRecuperarContrasena,
+  postLoginSolicitar,
+  postLoginVerificar,
 } from "../utils/apis/api-app/post";
 
 import LoginShowcase from "../components/login/LoginShowcase";
+import OtpInput from "../components/login/OtpInput";
+
+const DURACION_CODIGO_SEG = 5 * 60; // 5 minutos
+const COOLDOWN_REENVIO_SEG = 30;
 
 function Login() {
   const navigate = useNavigate();
-  const [vista, setVista] = useState("login");
+  const otpRef = useRef(null);
 
-  // ── Login ─────────────────────────────────────
-  const [form, setForm] = useState({
-    email: "",
-    password: "",
-  });
+  // "solicitar" → pide correo; "verificar" → pide código
+  const [vista, setVista] = useState("solicitar");
 
-  const [errors, setErrors] = useState({});
+  // ── Estado solicitar ───────────────────────────
+  const [mail, setMail] = useState("");
+  const [errorMail, setErrorMail] = useState("");
+  const [enviando, setEnviando] = useState(false);
 
-  const handleChange = (e) =>
-    setForm({
-      ...form,
-      [e.target.name]: e.target.value,
-    });
+  // ── Estado verificar ───────────────────────────
+  const [codigo, setCodigo] = useState("");
+  const [errorCodigo, setErrorCodigo] = useState("");
+  const [verificando, setVerificando] = useState(false);
+  const [segundosRestantes, setSegundosRestantes] = useState(0);
+  const [cooldownReenvio, setCooldownReenvio] = useState(0);
 
-  const validate = () => {
-    const err = {};
+  // ── Solicitar código ───────────────────────────
+  const handleSolicitar = async (e) => {
+    e?.preventDefault();
+    setErrorMail("");
 
-    if (!form.email.trim())
-      err.email = "Debe ingresar un correo";
-
-    if (!form.password)
-      err.password = "Debe ingresar contraseña";
-    else if (
-      form.password.length < 8 ||
-      form.password.length > 15
-    )
-      err.password =
-        "La contraseña debe tener entre 8 y 15 caracteres";
-
-    return err;
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    const validationErrors = validate();
-
-    setErrors(validationErrors);
-
-    if (Object.keys(validationErrors).length > 0) return;
-
-    try {
-      const response = await postLogin(
-        form.email,
-        form.password
-      );
-
-      localStorage.setItem("token", response.token);
-      localStorage.setItem(
-        "user",
-        JSON.stringify(response.usuario)
-      );
-
-      navigate("/");
-    } catch {
-      setErrors({
-        general: "Correo o contraseña incorrectos",
-      });
-    }
-  };
-
-  // ── Recuperar ─────────────────────────────────
-  const [mailRecuperar, setMailRecuperar] = useState("");
-  const [recuperando, setRecuperando] = useState(false);
-  const [mensajeOk, setMensajeOk] = useState("");
-  const [errorRecuperar, setErrorRecuperar] = useState("");
-
-  const handleRecuperar = async (e) => {
-    e.preventDefault();
-
-    if (!mailRecuperar.trim()) {
-      setErrorRecuperar("Ingresa tu correo");
+    if (!mail.trim()) {
+      setErrorMail("Ingresa tu correo");
       return;
     }
 
-    setRecuperando(true);
-    setErrorRecuperar("");
-
+    setEnviando(true);
     try {
-      const res = await postRecuperarContrasena(mailRecuperar);
-      setMensajeOk(res.message);
-    } catch {
-      setErrorRecuperar(
-        "No se pudo enviar el correo. Intenta más tarde."
-      );
+      await postLoginSolicitar(mail.trim());
+      setVista("verificar");
+      setSegundosRestantes(DURACION_CODIGO_SEG);
+      setCooldownReenvio(COOLDOWN_REENVIO_SEG);
+      setCodigo("");
+      setErrorCodigo("");
+    } catch (err) {
+      setErrorMail(err.message || "No se pudo enviar el código");
     } finally {
-      setRecuperando(false);
+      setEnviando(false);
     }
   };
+
+  // ── Verificar código ───────────────────────────
+  const handleVerificar = async (codigoFinal) => {
+    if (verificando) return;
+    setErrorCodigo("");
+    setVerificando(true);
+
+    try {
+      await postLoginVerificar(mail.trim(), codigoFinal);
+      navigate("/");
+    } catch (err) {
+      setErrorCodigo(err.message || "Código inválido");
+      otpRef.current?.reset();
+    } finally {
+      setVerificando(false);
+    }
+  };
+
+  // ── Reenviar código ────────────────────────────
+  const handleReenviar = async () => {
+    if (cooldownReenvio > 0 || enviando) return;
+    setErrorCodigo("");
+    setEnviando(true);
+    try {
+      await postLoginSolicitar(mail.trim());
+      setSegundosRestantes(DURACION_CODIGO_SEG);
+      setCooldownReenvio(COOLDOWN_REENVIO_SEG);
+      otpRef.current?.reset();
+      setCodigo("");
+    } catch (err) {
+      setErrorCodigo(err.message || "No se pudo reenviar el código");
+    } finally {
+      setEnviando(false);
+    }
+  };
+
+  // ── Volver atrás ───────────────────────────────
+  const handleVolver = () => {
+    setVista("solicitar");
+    setCodigo("");
+    setErrorCodigo("");
+    setSegundosRestantes(0);
+    setCooldownReenvio(0);
+  };
+
+  // ── Countdown de expiración ────────────────────
+  useEffect(() => {
+    if (vista !== "verificar" || segundosRestantes <= 0) return;
+    const id = setInterval(() => {
+      setSegundosRestantes((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [vista, segundosRestantes]);
+
+  // ── Cooldown de reenvío ────────────────────────
+  useEffect(() => {
+    if (cooldownReenvio <= 0) return;
+    const id = setInterval(() => {
+      setCooldownReenvio((s) => (s > 0 ? s - 1 : 0));
+    }, 1000);
+    return () => clearInterval(id);
+  }, [cooldownReenvio]);
+
+  const formatTiempo = (seg) => {
+    const m = Math.floor(seg / 60);
+    const s = seg % 60;
+    return `${m}:${s.toString().padStart(2, "0")}`;
+  };
+
+  const codigoExpirado =
+    vista === "verificar" && segundosRestantes === 0;
 
   return (
     <div className="container-fluid min-vh-100">
       <div className="row min-vh-100">
 
-        {/* ───────── LOGIN ───────── */}
+        {/* ───────── COLUMNA LOGIN ───────── */}
         <div
           className="col-lg-4 d-flex align-items-center justify-content-center bg-white p-4"
           style={{
@@ -115,181 +140,160 @@ function Login() {
         >
           <div style={{ width: "100%", maxWidth: "420px" }}>
 
-            {/* Logo/Título */}
+            {/* Logo */}
             <div className="text-center mb-5">
-              <h1 className="fw-bold text-primary mb-2">
-                Genesis
-              </h1>
-
+              <h1 className="fw-bold text-primary mb-2">Genesis</h1>
               <p className="text-muted">
-                Bienvenido nuevamente
+                {vista === "solicitar"
+                  ? "Bienvenido nuevamente"
+                  : "Verifica tu identidad"}
               </p>
             </div>
 
-            {/* LOGIN */}
-            {vista === "login" && (
+            {/* ── PASO 1: solicitar ── */}
+            {vista === "solicitar" && (
               <>
-                {errors.general && (
-                  <div className="alert alert-danger">
-                    {errors.general}
-                  </div>
-                )}
+                <h3 className="fw-semibold mb-2">Iniciar sesión</h3>
+                <p className="text-muted small mb-4">
+                  Ingresa tu correo y te enviaremos un código de acceso
+                  de un solo uso.
+                </p>
 
-                <h3 className="fw-semibold mb-4">
-                  Iniciar Sesión
-                </h3>
+                <form onSubmit={handleSolicitar}>
+                  {errorMail && (
+                    <div className="alert alert-danger py-2">
+                      {errorMail}
+                    </div>
+                  )}
 
-                <form onSubmit={handleSubmit}>
-
-                  <div className="mb-3">
-                    <label className="form-label">
-                      Correo
-                    </label>
-
+                  <div className="mb-4">
+                    <label className="form-label">Correo</label>
                     <input
                       type="email"
-                      name="email"
                       className={`form-control form-control-lg ${
-                        errors.email ? "is-invalid" : ""
+                        errorMail ? "is-invalid" : ""
                       }`}
                       placeholder="correo@ejemplo.com"
-                      value={form.email}
-                      onChange={handleChange}
+                      value={mail}
+                      onChange={(e) => setMail(e.target.value)}
+                      disabled={enviando}
+                      autoFocus
                     />
+                  </div>
 
-                    {errors.email && (
-                      <div className="invalid-feedback">
-                        {errors.email}
-                      </div>
+                  <button
+                    type="submit"
+                    className="btn btn-primary btn-lg w-100 shadow-sm"
+                    disabled={enviando}
+                  >
+                    {enviando ? (
+                      <>
+                        <span className="spinner-border spinner-border-sm me-2" />
+                        Enviando código...
+                      </>
+                    ) : (
+                      <>
+                        <i className="bi bi-envelope me-2"></i>
+                        Enviar código
+                      </>
                     )}
-                  </div>
-
-                  <div className="mb-2">
-                    <label className="form-label">
-                      Contraseña
-                    </label>
-
-                    <input
-                      type="password"
-                      name="password"
-                      className={`form-control form-control-lg ${
-                        errors.password ? "is-invalid" : ""
-                      }`}
-                      placeholder="••••••••"
-                      value={form.password}
-                      onChange={handleChange}
-                    />
-
-                    {errors.password && (
-                      <div className="invalid-feedback">
-                        {errors.password}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="text-end mb-4">
-                    <button
-                      type="button"
-                      className="btn btn-link text-decoration-none p-0"
-                      onClick={() => {
-                        setVista("recuperar");
-                        setErrors({});
-                      }}
-                    >
-                      ¿Olvidaste tu contraseña?
-                    </button>
-                  </div>
-
-                  <button className="btn btn-primary btn-lg w-100 shadow-sm">
-                    Entrar
                   </button>
                 </form>
               </>
             )}
 
-            {/* RECUPERAR */}
-            {vista === "recuperar" && (
+            {/* ── PASO 2: verificar ── */}
+            {vista === "verificar" && (
               <>
-                <h3 className="fw-semibold mb-2">
-                  Recuperar contraseña
-                </h3>
-
+                <h3 className="fw-semibold mb-2">Ingresa el código</h3>
                 <p className="text-muted small mb-4">
-                  Ingresa tu correo y enviaremos una
-                  contraseña temporal.
+                  Enviamos un código de 6 caracteres a{" "}
+                  <strong>{mail}</strong>. Tienes 3 intentos.
                 </p>
 
-                {mensajeOk ? (
-                  <>
-                    <div className="alert alert-success">
-                      {mensajeOk}
-                    </div>
-
-                    <button
-                      className="btn btn-outline-primary w-100"
-                      onClick={() => {
-                        setVista("login");
-                        setMensajeOk("");
-                        setMailRecuperar("");
-                      }}
-                    >
-                      Volver al inicio de sesión
-                    </button>
-                  </>
-                ) : (
-                  <form onSubmit={handleRecuperar}>
-
-                    {errorRecuperar && (
-                      <div className="alert alert-danger">
-                        {errorRecuperar}
-                      </div>
-                    )}
-
-                    <div className="mb-3">
-                      <label className="form-label">
-                        Correo
-                      </label>
-
-                      <input
-                        type="email"
-                        className="form-control form-control-lg"
-                        placeholder="tu@correo.cl"
-                        value={mailRecuperar}
-                        onChange={(e) =>
-                          setMailRecuperar(e.target.value)
-                        }
-                      />
-                    </div>
-
-                    <button
-                      className="btn btn-primary btn-lg w-100 mb-3"
-                      disabled={recuperando}
-                    >
-                      {recuperando ? (
-                        <>
-                          <span className="spinner-border spinner-border-sm me-2" />
-                          Enviando...
-                        </>
-                      ) : (
-                        <>
-                          <i className="bi bi-envelope me-2"></i>
-                          Enviar contraseña temporal
-                        </>
-                      )}
-                    </button>
-
-                    <button
-                      type="button"
-                      className="btn btn-link w-100 text-decoration-none"
-                      onClick={() => {
-                        setVista("login");
-                        setErrorRecuperar("");
-                      }}
-                    >
-                      ← Volver
-                    </button>
-                  </form>
+                {errorCodigo && (
+                  <div className="alert alert-danger py-2">
+                    {errorCodigo}
+                  </div>
                 )}
+
+                <div className="mb-3">
+                  <OtpInput
+                    ref={otpRef}
+                    length={6}
+                    onChange={setCodigo}
+                    onComplete={handleVerificar}
+                    disabled={verificando || codigoExpirado}
+                    error={!!errorCodigo}
+                  />
+                </div>
+
+                {/* Countdown */}
+                <div className="text-center mb-4">
+                  {codigoExpirado ? (
+                    <span className="text-danger small">
+                      <i className="bi bi-exclamation-circle me-1"></i>
+                      El código expiró. Solicita uno nuevo.
+                    </span>
+                  ) : (
+                    <span className="text-muted small">
+                      <i className="bi bi-clock me-1"></i>
+                      Expira en {formatTiempo(segundosRestantes)}
+                    </span>
+                  )}
+                </div>
+
+                {/* Botón verificar manual (fallback si onComplete falla) */}
+                <button
+                  type="button"
+                  className="btn btn-primary btn-lg w-100 mb-3"
+                  onClick={() => handleVerificar(codigo)}
+                  disabled={
+                    verificando ||
+                    codigoExpirado ||
+                    codigo.length !== 6
+                  }
+                >
+                  {verificando ? (
+                    <>
+                      <span className="spinner-border spinner-border-sm me-2" />
+                      Verificando...
+                    </>
+                  ) : (
+                    "Ingresar"
+                  )}
+                </button>
+
+                {/* Reenviar */}
+                <button
+                  type="button"
+                  className="btn btn-outline-secondary w-100 mb-2"
+                  onClick={handleReenviar}
+                  disabled={cooldownReenvio > 0 || enviando}
+                >
+                  {enviando ? (
+                    <>
+                      <span className="spinner-border spinner-border-sm me-2" />
+                      Enviando...
+                    </>
+                  ) : cooldownReenvio > 0 ? (
+                    `Reenviar código en ${cooldownReenvio}s`
+                  ) : (
+                    <>
+                      <i className="bi bi-arrow-clockwise me-2"></i>
+                      Reenviar código
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  className="btn btn-link w-100 text-decoration-none"
+                  onClick={handleVolver}
+                  disabled={verificando}
+                >
+                  ← Cambiar correo
+                </button>
               </>
             )}
           </div>

@@ -72,29 +72,6 @@ export const postEmpleadoCompleto = async (empleadoData) => {
   }
 };
 
-export const postLogin = async (mail, password) => {
-  const response = await fetch(`${URL}/cuenta/login`, {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": KEY,          // 👈 agrega la api key
-    },
-    body: JSON.stringify({ mail, password }),
-  });
-
-  if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
-    throw new Error(body.error || body.message || "Credenciales inválidas");
-  }
-
-  const data = await response.json();
-
-  localStorage.setItem("token", data.token);
-  localStorage.setItem("usuario", JSON.stringify(data.usuario));
-
-  return data;
-};
-
 export const postHorario = async (data) => {
   try {
     const response = await fetch(`${URL}/horario`, {
@@ -153,20 +130,6 @@ export const postCuentaAdmin = async (data) => {
   }
 };
 
-export const postRecuperarContrasena = async (mail) => {
-  try {
-    const response = await fetch(`${URL}/cuenta/recuperar`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-api-key": KEY },
-      body: JSON.stringify({ mail }),
-    });
-    return await handleResponse(response, "Error al enviar solicitud");
-  } catch (error) {
-    console.error("❌ Error en postRecuperarContrasena:", error);
-    throw error;
-  }
-};
-
 export const createNombreHuellero = async (data) => {
   try {
     const response = await fetch(`${URL}/nombre-huellero/`, {
@@ -201,4 +164,45 @@ export const postImportarRegistrosHuellero = async (json, id_sucursal, confirmar
     console.error("❌ Error en postImportarRegistrosHuellero:", error.message);
     throw error;
   }
+};
+
+export const postLoginSolicitar = async (mail) => {
+  const response = await fetch(`${URL}/cuenta/login/solicitar`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": KEY,
+    },
+    body: JSON.stringify({ mail }),
+  });
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.error || "No se pudo enviar el código");
+  }
+
+  return await response.json();
+};
+
+export const postLoginVerificar = async (mail, codigo) => {
+  const response = await fetch(`${URL}/cuenta/login/verificar`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": KEY,
+    },
+    body: JSON.stringify({ mail, codigo }),
+  });
+
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
+    throw new Error(body.error || "Código inválido");
+  }
+
+  const data = await response.json();
+
+  localStorage.setItem("token", data.token);
+  localStorage.setItem("usuario", JSON.stringify(data.usuario));
+
+  return data;
 };

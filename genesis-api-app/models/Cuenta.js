@@ -1,3 +1,4 @@
+// models/Cuenta.js
 import { DataTypes, Model } from "sequelize";
 import { sequelize } from "../config/database.js";
 import Local from "./Local.js";
@@ -11,11 +12,9 @@ Cuenta.init(
         nombre: { type: DataTypes.STRING(15), allowNull: false },
         apellido: { type: DataTypes.STRING(15), allowNull: false },
         mail: { type: DataTypes.STRING(100), allowNull: false },
-        psw: { type: DataTypes.STRING(225), allowNull: true },
         id_local: { type: DataTypes.INTEGER, allowNull: false, references: { model: "Local", key: "id_local" } },
         id_tipo_cuenta: { type: DataTypes.TINYINT.UNSIGNED, allowNull: false, references: { model: "TipoCuenta", key: "id_tipo_cuenta" } },
         activada: { type: DataTypes.BOOLEAN, allowNull: false },
-        intentos_fallidos: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
         bloqueada: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
         fecha_bloqueo: { type: DataTypes.DATE, allowNull: true },
     },

@@ -12,15 +12,15 @@ const Navbar = ({ menu = navbarData }) => {
   const rol = payload?.rol;
 
   // 👇 Obtener usuario guardado en login (solo datos cosméticos)
-  let user = null;
+  let usuario = null;
 
   try {
-    const storedUser = localStorage.getItem("user");
-    user = storedUser && storedUser !== "undefined"
+    const storedUser = localStorage.getItem("usuario");
+    usuario = storedUser && storedUser !== "undefined"
       ? JSON.parse(storedUser)
       : null;
   } catch (error) {
-    user = null;
+    usuario = null;
   }
 
   // 🔥 Filtrar menú según rol del JWT
@@ -32,7 +32,7 @@ const Navbar = ({ menu = navbarData }) => {
 
   const handleLogout = () => {
     localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    localStorage.removeItem("usuario");
     navigate("/login");
   };
 
@@ -42,8 +42,8 @@ const Navbar = ({ menu = navbarData }) => {
 
         {/* BRAND */}
         <a className="navbar-brand fw-bold" href="/">
-          {user && user.local_nombre
-            ? `Genesis: ${user.local_nombre}`
+          {usuario && usuario.local_nombre
+            ? `Genesis: ${usuario.local_nombre}`
             : "Genesis"}
         </a>
 
@@ -95,7 +95,7 @@ const Navbar = ({ menu = navbarData }) => {
           </ul>
 
           {/* 👤 CUENTA DERECHA */}
-          {user && (
+          {usuario && (
             <ul className="navbar-nav ms-auto d-flex flex-row align-items-center gap-2">
 
               {/* 👤 Perfil */}
@@ -105,15 +105,15 @@ const Navbar = ({ menu = navbarData }) => {
                   href="#"
                   role="button"
                   data-bs-toggle="dropdown"
-                  title={`${user.nombre} ${user.apellido}`}
+                  title={`${usuario.nombre} ${usuario.apellido}`}
                 >
                   <i className="bi bi-person-circle fs-4"></i>
                 </a>
 
                 <ul className="dropdown-menu dropdown-menu-end">
                   <li className="dropdown-item-text">
-                    <div className="fw-bold">{user.nombre} {user.apellido}</div>
-                    <small className="text-muted text-capitalize">{user.rol_nombre}</small>
+                    <div className="fw-bold">{usuario.nombre} {usuario.apellido}</div>
+                    <small className="text-muted text-capitalize">{usuario.rol_nombre}</small>
                   </li>
                   <li><hr className="dropdown-divider" /></li>
 

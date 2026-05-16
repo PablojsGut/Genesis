@@ -17,35 +17,76 @@
 /*M!100616 SET @OLD_NOTE_VERBOSITY=@@NOTE_VERBOSITY, NOTE_VERBOSITY=0 */;
 
 --
--- Table structure for table `Auditoria`
+-- Table structure for table `AuditoriaCuenta`
 --
 
-DROP TABLE IF EXISTS `Auditoria`;
+DROP TABLE IF EXISTS `AuditoriaCuenta`;
 /*!40101 SET @saved_cs_client     = @@character_set_client */;
 /*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `Auditoria` (
+CREATE TABLE `AuditoriaCuenta` (
   `tabla` varchar(100) NOT NULL,
-  `accion` enum('INSERT','UPDATE','DELETE') NOT NULL,
+  `accion` enum('INSERT','UPDATE','DELETE','LOGIN_OK','LOGIN_FAIL','LOGIN_REQUEST') NOT NULL,
   `registro_id` varchar(255) NOT NULL,
-  `ID` bigint(20) NOT NULL AUTO_INCREMENT,
-  `id_cuenta` int(11) DEFAULT NULL,
+  `id_auditoria_cuenta` bigint(20) NOT NULL AUTO_INCREMENT,
+  `id_cuenta` int(11) NOT NULL,
   `fecha` timestamp NULL DEFAULT current_timestamp(),
   `datos_anteriores` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`datos_anteriores`)),
   `datos_nuevos` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`datos_nuevos`)),
-  PRIMARY KEY (`ID`),
+  PRIMARY KEY (`id_auditoria_cuenta`),
   KEY `Auditoria_Cuenta_FK` (`id_cuenta`),
   CONSTRAINT `Auditoria_Cuenta_FK` FOREIGN KEY (`id_cuenta`) REFERENCES `Cuenta` (`id_cuenta`)
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `AuditoriaCuenta`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `AuditoriaCuenta` WRITE;
+/*!40000 ALTER TABLE `AuditoriaCuenta` DISABLE KEYS */;
+INSERT INTO `AuditoriaCuenta` VALUES
+('Cuenta','LOGIN_REQUEST','1',1,1,'2026-05-16 03:04:29',NULL,'{\"expira_en\":\"2026-05-16T03:09:24.064Z\"}'),
+('Cuenta','LOGIN_OK','1',2,1,'2026-05-16 03:05:00',NULL,NULL),
+('Cuenta','LOGIN_REQUEST','1',3,1,'2026-05-16 03:08:46',NULL,'{\"expira_en\":\"2026-05-16T03:13:41.530Z\"}'),
+('Cuenta','LOGIN_OK','1',4,1,'2026-05-16 03:09:01',NULL,NULL),
+('Cuenta','LOGIN_REQUEST','5',5,5,'2026-05-16 03:10:02',NULL,'{\"expira_en\":\"2026-05-16T03:14:57.035Z\"}'),
+('Cuenta','LOGIN_OK','5',6,5,'2026-05-16 03:10:24',NULL,NULL);
+/*!40000 ALTER TABLE `AuditoriaCuenta` ENABLE KEYS */;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
+-- Table structure for table `AuditoriaLocal`
+--
+
+DROP TABLE IF EXISTS `AuditoriaLocal`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `AuditoriaLocal` (
+  `id_auditoria_local` bigint(20) NOT NULL AUTO_INCREMENT,
+  `tabla` varchar(100) NOT NULL,
+  `accion` enum('INSERT','UPDATE','DELETE') NOT NULL,
+  `registro_id` varchar(255) NOT NULL,
+  `id_local` int(11) NOT NULL,
+  `registro` timestamp NULL DEFAULT current_timestamp(),
+  `datos_anteriores` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`datos_anteriores`)),
+  `datos_nuevos` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL CHECK (json_valid(`datos_nuevos`)),
+  PRIMARY KEY (`id_auditoria_local`),
+  KEY `AuditoriaLocal_Local_FK` (`id_local`),
+  CONSTRAINT `AuditoriaLocal_Local_FK` FOREIGN KEY (`id_local`) REFERENCES `Local` (`id_local`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
--- Dumping data for table `Auditoria`
+-- Dumping data for table `AuditoriaLocal`
 --
 
 SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
-LOCK TABLES `Auditoria` WRITE;
-/*!40000 ALTER TABLE `Auditoria` DISABLE KEYS */;
-/*!40000 ALTER TABLE `Auditoria` ENABLE KEYS */;
+LOCK TABLES `AuditoriaLocal` WRITE;
+/*!40000 ALTER TABLE `AuditoriaLocal` DISABLE KEYS */;
+/*!40000 ALTER TABLE `AuditoriaLocal` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
@@ -100,13 +141,13 @@ DROP TABLE IF EXISTS `CodigoCuenta`;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `CodigoCuenta` (
   `id_cuenta` int(11) NOT NULL,
-  `codigo_hash` varchar(255) DEFAULT NULL,
-  `generado_en` datetime DEFAULT NULL,
-  `expira_en` datetime DEFAULT NULL,
+  `codigo_hash` varchar(255) NOT NULL,
+  `generado_en` datetime NOT NULL DEFAULT current_timestamp(),
+  `expira_en` datetime NOT NULL,
   `intentos_fallidos` int(11) NOT NULL DEFAULT 0,
   `usado_en` datetime DEFAULT NULL,
-  KEY `CodigoCuenta_Cuenta_FK` (`id_cuenta`),
-  CONSTRAINT `CodigoCuenta_Cuenta_FK` FOREIGN KEY (`id_cuenta`) REFERENCES `Cuenta` (`id_cuenta`)
+  PRIMARY KEY (`id_cuenta`),
+  CONSTRAINT `CodigoCuenta_Cuenta_FK` FOREIGN KEY (`id_cuenta`) REFERENCES `Cuenta` (`id_cuenta`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -117,6 +158,9 @@ CREATE TABLE `CodigoCuenta` (
 SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `CodigoCuenta` WRITE;
 /*!40000 ALTER TABLE `CodigoCuenta` DISABLE KEYS */;
+INSERT INTO `CodigoCuenta` VALUES
+(1,'$argon2id$v=19$m=65536,t=3,p=1$TCXXVtMAm/0gqvIGb1SlgQ$53bTJ9LxeQum3MQS33BqtJ8jpCYRGUieNfs2HIiJsoI','2026-05-16 03:08:41','2026-05-16 03:13:41',0,'2026-05-16 03:09:01'),
+(5,'$argon2id$v=19$m=65536,t=3,p=1$LY/d8jC9oZZnxhiorhSZaQ$cCYYp0/5AJL0cfDakd+bxxyr9xJC20j6EomKg+/CC8k','2026-05-16 03:09:57','2026-05-16 03:14:57',0,'2026-05-16 03:10:24');
 /*!40000 ALTER TABLE `CodigoCuenta` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -174,11 +218,9 @@ CREATE TABLE `Cuenta` (
   `nombre` varchar(15) NOT NULL,
   `apellido` varchar(15) NOT NULL,
   `mail` varchar(100) NOT NULL,
-  `psw` varchar(225) DEFAULT NULL,
   `id_local` int(11) NOT NULL,
   `id_tipo_cuenta` tinyint(4) NOT NULL,
   `activada` tinyint(1) NOT NULL,
-  `intentos_fallidos` int(11) NOT NULL DEFAULT 0,
   `bloqueada` tinyint(1) NOT NULL DEFAULT 0,
   `FECHA_BLOQUEO` datetime DEFAULT NULL,
   PRIMARY KEY (`id_cuenta`),
@@ -198,8 +240,8 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `Cuenta` WRITE;
 /*!40000 ALTER TABLE `Cuenta` DISABLE KEYS */;
 INSERT INTO `Cuenta` VALUES
-(1,'Pablo','Gutiérrez','pablojgut03@gmail.com','$argon2id$v=19$m=65536,t=3,p=1$CbPiEknIjYhPfYt9RtJLNg$8UlVX12nXPZYQ4KJaHwWlMNP0JNHOwts9gVLwr5eUwE',1,1,1,0,0,NULL),
-(5,'Jhon','Doe','biglord069@gmail.com','$argon2id$v=19$m=65536,t=3,p=1$qWUKQ0t6zhZCZTLIMvk9dA$DTPeg2Gb6HFHQeDPzmyeAmWpxUuIGMrzSawILAzCKOw',1,2,1,0,0,NULL);
+(1,'Pablo','Gutiérrez','pablojgut03@gmail.com',1,1,1,0,NULL),
+(5,'Jhon','Doe','biglord069@gmail.com',1,2,1,0,NULL);
 /*!40000 ALTER TABLE `Cuenta` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -1720,4 +1762,4 @@ DELIMITER ;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*M!100616 SET NOTE_VERBOSITY=@OLD_NOTE_VERBOSITY */;
 
--- Dump completed on 2026-05-13  3:58:51
+-- Dump completed on 2026-05-15 23:23:37

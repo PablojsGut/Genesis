@@ -3,7 +3,7 @@ import dotenv from "dotenv";
 import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
-import rateLimit from "express-rate-limit";
+import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 
 import { sequelize } from "./config/database.js";
 import { checkApiKey } from './middleware/key.js';
@@ -66,7 +66,10 @@ const loginLimiter = rateLimit({
 const authedLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 1500,
-  keyGenerator: (req) => `user:${req.user?.id ?? req.ip}`,
+  keyGenerator: (req) =>
+    req.user?.id
+      ? `user:${req.user.id}`
+      : `ip:${ipKeyGenerator(req.ip)}`,
   skip: skipPreflight,
   standardHeaders: true,
   legacyHeaders: false,
