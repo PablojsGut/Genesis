@@ -18,6 +18,7 @@ import GestionCuentas from "./pages/GestionCuentas";
 import MiCuenta from "./pages/MiCuenta";
 import ImportarRegistros from "./pages/ImportarRegistros";
 import Cobros from "./pages/Cobros";
+import AdministrarReglasTurnos from "./pages/AdministrarReglasTurnos";
 
 import "leaflet/dist/leaflet.css";
 
@@ -199,6 +200,24 @@ function AppContent() {
                 <ImportarRegistros />
               </ProtectedRoute>
             }
+          />
+
+          <Route 
+            path="/reglas-turno" 
+            element={
+              <ProtectedRoute>
+                <SeleccionarSucursal modo="reglas" />
+              </ProtectedRoute>
+            } 
+          />
+
+          <Route 
+            path="/reglas-turno/:nombreSucursal" 
+            element={
+              <ProtectedRoute>
+                <AdministrarReglasTurnos />
+              </ProtectedRoute>
+            } 
           />
 
         </Routes>

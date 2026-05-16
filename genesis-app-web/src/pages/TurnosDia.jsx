@@ -1,7 +1,7 @@
 // src/pages/TurnosDia.jsx
 import React, { useEffect, useState, useCallback } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { getHorariosPorFiltro } from "../utils/apis/api-app/get";
+import { getHorariosPorFiltro, getReglasBySucursal } from "../utils/apis/api-app/get";
 import TarjetaTurno from "../components/crear_horarios/TarjetaTurno";
 import HorarioTabla from "../components/ver_horarios/HorarioTabla";
 import { getHorariosSemana } from "../utils/apis/api-app/get";
@@ -13,6 +13,7 @@ function TurnosDia() {
   const [tiposTurno, setTiposTurno] = useState([]);
   const [ultimaActualizacion, setUltimaActualizacion] = useState(null);
   const [horariosSemana, setHorariosSemana] = useState([]);
+  const [reglasPorTipo, setReglasPorTipo] = useState([]);
 
   const { fecha, sucursal } = useParams();
   const location = useLocation();
@@ -144,6 +145,14 @@ function TurnosDia() {
     cargarHorarioSemana();
   }, [cargarHorarios]);
 
+  useEffect(() => {
+    if (!idSucursal) return;
+    (async () => {
+      const data = await getReglasBySucursal(idSucursal);
+      setReglasPorTipo(data || []);
+    })();
+  }, [idSucursal]);
+
   // ── Polling cada 30 segundos ──
   useEffect(() => {
     const intervalo = setInterval(() => {
@@ -250,6 +259,22 @@ function TurnosDia() {
 
   const rangoSemana = obtenerRangoSemana(dia.fecha);
   const diasSemana = generarDiasSemana(rangoSemana.inicio);
+  const obtenerDiaSemanaISO = (fechaUrl) => {
+    const [dd, mm, yyyy] = fechaUrl.split("-");
+    const f = new Date(parseInt(yyyy), parseInt(mm) - 1, parseInt(dd));
+    const d = f.getDay();        // 0=Dom, 1=Lun, ..., 6=Sab
+    return d === 0 ? 7 : d;      // 1=Lun, ..., 7=Dom
+  };
+  const diaSemanaActual = obtenerDiaSemanaISO(fecha);
+  const obtenerHorasPorDefecto = (id_tipo_turno) => {
+    const grupo = reglasPorTipo.find(g => g.id_tipo_turno === id_tipo_turno);
+    const regla = grupo?.ReglaTurnos?.find(r => r.dia_semana === diaSemanaActual);
+    if (!regla) return null;
+    return {
+      hora_entrada: regla.hora_entrada,
+      hora_salida:  regla.hora_salida
+    };
+  };
 
   return (
     <div className="container mt-4">
@@ -400,7 +425,7 @@ function TurnosDia() {
                             fecha={fechaParaApi(fecha)}
                             idTipoTurno={turno.id_tipo_turno}
                             turno={t}
-
+                            prefillHoras={t ? null : obtenerHorasPorDefecto(turno.id_tipo_turno)}
                             onGuardar={(data) => {
                               setTurnosPorTipo(prev => ({
                                 ...prev,
@@ -411,7 +436,6 @@ function TurnosDia() {
                                     )
                               }));
                             }}
-
                             onEliminar={() => {
                               setTurnosPorTipo(prev => ({
                                 ...prev,

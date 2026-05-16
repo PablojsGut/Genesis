@@ -24,6 +24,7 @@ import comboRoutes from "./routes/combo.routes.js";
 import nombreHuelleroRoutes from "./routes/nombre_huellero.routes.js";
 import registroHuelleroRoutes from "./routes/registro_huellero.routes.js";
 import cobroRoutes from "./routes/cobro.routes.js";
+import reglaTurnoRoutes from "./routes/regla_turno.routes.js";
 
 import "./models/index.js";
 
@@ -139,6 +140,7 @@ app.use("/combo",                    checkApiKey, authenticateToken, authedLimit
 app.use("/nombre-huellero",          checkApiKey, authenticateToken, authedLimiter, nombreHuelleroRoutes);
 app.use("/registro-huellero",        checkApiKey, authenticateToken, authedLimiter, registroHuelleroRoutes);
 app.use("/cobro",                     checkApiKey, authenticateToken, authedLimiter, cobroRoutes);
+app.use("/regla-turno",              checkApiKey, authenticateToken, authedLimiter, reglaTurnoRoutes);
 // ── Rutas de cuenta (con login limiter específico) ─────────────
 // El loginLimiter va antes para que /cuenta/login tenga cupo estricto propio.
 app.use("/cuenta/login", loginLimiter);

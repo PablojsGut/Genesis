@@ -46,8 +46,7 @@ const calcularTotalHoras = (entrada, salida) => {
 const normalizarHora = (hora) => hora ? hora.slice(0, 5) : "";
 
 // Agrega numero a las props
-const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, numero, fecha, idTipoTurno }) => {
-
+const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefillHoras=null, numero, fecha, idTipoTurno }) => {
   const [empleados, setEmpleados] = useState([]);
   const [funciones, setFunciones] = useState([]);
   const [sucursales, setSucursales] = useState([]);
@@ -57,8 +56,8 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, numero,
   const [formData, setFormData] = useState({
     id_empleado: turno?.id_empleado ?? "",
     id_funcion:  turno?.id_funcion  ?? "",
-    hora_entrada: normalizarHora(turno?.hora_entrada), // 👈 "08:00:00" → "08:00"
-    hora_salida:  normalizarHora(turno?.hora_salida),  // 👈
+    hora_entrada: normalizarHora(turno?.hora_entrada) || normalizarHora(prefillHoras?.hora_entrada),
+    hora_salida:  normalizarHora(turno?.hora_salida)  || normalizarHora(prefillHoras?.hora_salida),
   });
 
   const [snapshot, setSnapshot] = useState(formData); // para cancelar

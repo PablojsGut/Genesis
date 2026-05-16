@@ -93,3 +93,17 @@ export const deleteCuenta = async (id) => {
     throw error;
   }
 };
+
+export const deleteReglaTurno = async (id_regla) => {
+  try {
+    const response = await fetch(`${URL}/regla-turno/${id_regla}`, {
+      method: "DELETE",
+      headers: getAuthHeaders()
+    });
+    if (response.status === 204) return null;
+    return await handleResponse(response, "Error al eliminar regla de turno");
+  } catch (error) {
+    console.error("❌ Error en deleteReglaTurno:", error);
+    throw error;
+  }
+};

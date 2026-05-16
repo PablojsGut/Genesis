@@ -4,7 +4,8 @@
         "dropdown": true,
         "items": [
             { "label": "Crear Horarios", "href": "/crear+horarios" },
-            { "label": "Ver Horarios", "href": "/ver+horarios" }
+            { "label": "Ver Horarios", "href": "/ver+horarios" },
+            { "label": "Administrar Reglas Turno", "href": "/reglas-turno" }
         ],
         "active": true
     },

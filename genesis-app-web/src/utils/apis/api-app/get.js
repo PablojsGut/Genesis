@@ -275,3 +275,15 @@ export const getHistorialCobros = async ({ anio, estado } = {}) => {
     return [];
   }
 };
+
+export const getReglasBySucursal = async (id_sucursal) => {
+  try {
+    const response = await fetch(`${URL}/regla-turno/sucursal/${id_sucursal}`, {
+      headers: getAuthHeaders()
+    });
+    return await handleResponse(response, "Error al obtener reglas de turno");
+  } catch (error) {
+    console.error("❌ Error en getReglasBySucursal:", error);
+    return [];
+  }
+};

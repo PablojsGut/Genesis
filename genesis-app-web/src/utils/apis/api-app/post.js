@@ -206,3 +206,17 @@ export const postLoginVerificar = async (mail, codigo) => {
 
   return data;
 };
+
+export const postReglasTurno = async (id_sucursal, id_tipo_turno, reglas) => {
+  try {
+    const response = await fetch(`${URL}/regla-turno`, {
+      method: "POST",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ id_sucursal, id_tipo_turno, reglas })
+    });
+    return await handleResponse(response, "Error al crear reglas de turno");
+  } catch (error) {
+    console.error("❌ Error en postReglasTurno:", error);
+    throw error;
+  }
+};

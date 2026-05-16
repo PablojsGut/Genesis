@@ -176,3 +176,17 @@ export const patchSucursalCuenta = async (id, body) => {
     throw error;
   }
 };
+
+export const patchReglaTurno = async (id_regla, data) => {
+  try {
+    const response = await fetch(`${URL}/regla-turno/${id_regla}`, {
+      method: "PATCH",
+      headers: getAuthHeaders(),
+      body: JSON.stringify(data)
+    });
+    return await handleResponse(response, "Error al actualizar regla de turno");
+  } catch (error) {
+    console.error("❌ Error en patchReglaTurno:", error);
+    throw error;
+  }
+};
