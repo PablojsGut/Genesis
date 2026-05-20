@@ -287,3 +287,17 @@ export const getReglasBySucursal = async (id_sucursal) => {
     return [];
   }
 };
+
+export const getRegistrosHuelleroPorRango = async (id_sucursal, desde, hasta) => {
+  try {
+    const params = new URLSearchParams({ id_sucursal, desde, hasta });
+    const response = await fetch(`${URL}/registro-huellero/rango?${params}`, {
+      method: "GET",
+      headers: getAuthHeaders(),
+    });
+    return await handleResponse(response, "Error al obtener registros del huellero");
+  } catch (error) {
+    console.error("❌ Error en getRegistrosHuelleroPorRango:", error.message);
+    throw error;
+  }
+};

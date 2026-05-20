@@ -116,14 +116,11 @@ function msATime(ms) {
 // ALGORITMO DE EMPAREJAMIENTO (Enfoque A: posicional cronológico)
 // ============================================================================
 
-/**
- * Empareja marcas con ranuras de Horario usando enfoque posicional cronológico.
- *
- * Recorre ambas listas en paralelo. Para cada marca, decide si pertenece a la
- * ranura actual o a la siguiente por cercanía temporal. Si está más cerca de
- * la siguiente, la ranura actual queda "sin marca" y avanza sin consumir la marca.
- * Las marcas sobrantes son SIN_HORARIO.
- */
+// Anticipación máxima razonable para considerar una marca como ENTRADA.
+// Por encima de esto, la marca es una salida de turno previo / huérfana → SIN_HORARIO.
+// No afecta llegadas tarde (esas no tienen límite).
+const MAX_ANTICIPO_ENTRADA_MS = 4 * 60 * 60 * 1000; // 4 horas
+
 export function emparejarMarcasConRanuras(marcas, ranuras) {
   const asignaciones = [];
   const ranurasSinMarca = [];
@@ -147,11 +144,30 @@ export function emparejarMarcasConRanuras(marcas, ranuras) {
     const ranura = ranuras[j];
     const distActual = Math.abs(marca.timestamp - ranura.timestamp);
 
+    // ¿La marca está más cerca de la siguiente ranura? La actual queda sin marca.
     if (j + 1 < ranuras.length) {
       const distSiguiente = Math.abs(marca.timestamp - ranuras[j + 1].timestamp);
       if (distSiguiente < distActual) {
         ranurasSinMarca.push(ranura);
         j++;
+        continue;
+      }
+    }
+
+    // BLINDAJE: una ENTRADA no puede marcarse demasiado antes de su hora esperada.
+    // anticipo = ranura - marca (positivo si la marca ocurrió antes del turno).
+    if (ranura.tipo === "ENTRADA") {
+      const anticipoMs = ranura.timestamp - marca.timestamp;
+      if (anticipoMs > MAX_ANTICIPO_ENTRADA_MS) {
+        // Es una salida huérfana / sin contexto. NO consumimos la ranura:
+        // queda libre para la próxima marca (la entrada real).
+        asignaciones.push({
+          marca,
+          tipo: "SIN_HORARIO",
+          id_horario: null,
+          retraso: "00:00:00",
+        });
+        i++;
         continue;
       }
     }

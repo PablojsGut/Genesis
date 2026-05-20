@@ -4,6 +4,7 @@ import { sequelize } from "../config/database.js";
 import RegistroHuellero from "../models/RegistroHuellero.js";
 import NombreHuellero from "../models/NombreHuellero.js";
 import Horario from "../models/Horario.js";
+import Empleado from "../models/Empleado.js";
 import {
   aplanarMarcasEmpleado,
   construirRanuras,
@@ -179,4 +180,107 @@ export default class RegistroHuelleroService {
       empleados_no_registrados: empleadosNoRegistrados,
     };
   }
+
+  /**
+   * Trae los RegistroHuellero de una sucursal en un rango de meses,
+   * agrupados por empleado, junto con los Horario del mismo rango.
+   *
+   * @param {number} id_sucursal
+   * @param {string} desde - "YYYY-MM" (ej "2026-03")
+   * @param {string} hasta - "YYYY-MM" (ej "2026-07")
+   */
+  async getRegistrosPorRango(id_sucursal, desde, hasta) {
+  // desde / hasta en formato "YYYY-MM"
+  const [anioH, mesH] = hasta.split("-").map(Number);
+  const fechaInicio = `${desde}-01`;
+  const ultimoDia = new Date(anioH, mesH, 0).getDate();
+  const fechaTermino = `${hasta}-${String(ultimoDia).padStart(2, "0")}`;
+
+  // Lista de meses del rango: ["2026-03", "2026-04", ...]
+  const mesesRango = [];
+  let [a, m] = desde.split("-").map(Number);
+  while (a < anioH || (a === anioH && m <= mesH)) {
+    mesesRango.push(`${a}-${String(m).padStart(2, "0")}`);
+    m++;
+    if (m > 12) { m = 1; a++; }
+  }
+
+  // TODOS los empleados de la sucursal
+  const empleados = await Empleado.findAll({
+    where: { id_sucursal },
+    attributes: ["id_empleado", "nombre", "ap_paterno"],
+    order: [["nombre", "ASC"]],
+    raw: true,
+  });
+
+  // Inicializar mapa: cada empleado con todos los meses vacíos
+  const mapa = new Map();
+  for (const emp of empleados) {
+    const meses = {};
+    for (const mes of mesesRango) {
+      meses[mes] = { registros: [], horarios: [] };
+    }
+    mapa.set(emp.id_empleado, {
+      id_empleado: emp.id_empleado,
+      nombre: `${emp.nombre} ${emp.ap_paterno}`,
+      meses,
+    });
+  }
+
+  // Registros (vía NombreHuellero solo para resolver id_empleado)
+  const registros = await RegistroHuellero.findAll({
+    where: { fecha: { [Op.between]: [fechaInicio, fechaTermino] } },
+    include: [{
+      model: NombreHuellero,
+      where: { id_sucursal },
+      required: true,
+      attributes: ["id_empleado"],
+    }],
+    order: [["fecha", "ASC"], ["id_registro", "ASC"]],
+  });
+
+  for (const reg of registros) {
+    const grupo = mapa.get(reg.NombreHuellero.id_empleado);
+    if (!grupo) continue;
+    const mes = reg.fecha.slice(0, 7);
+    if (grupo.meses[mes]) {
+      grupo.meses[mes].registros.push({
+        fecha: reg.fecha,
+        id_registro: reg.id_registro,
+        hora: reg.hora,
+        retraso: reg.retraso,
+        tipo: reg.tipo,
+      });
+    }
+  }
+
+  // Horarios
+  const horarios = await Horario.findAll({
+    where: { id_sucursal, fecha: { [Op.between]: [fechaInicio, fechaTermino] } },
+    attributes: ["id_empleado", "fecha", "hora_entrada", "hora_salida"],
+    order: [["fecha", "ASC"]],
+    raw: true,
+  });
+
+  for (const h of horarios) {
+    const grupo = mapa.get(h.id_empleado);
+    if (!grupo) continue;
+    const mes = h.fecha.slice(0, 7);
+    if (grupo.meses[mes]) {
+      grupo.meses[mes].horarios.push({
+        fecha: h.fecha,
+        hora_entrada: h.hora_entrada,
+        hora_salida: h.hora_salida,
+      });
+    }
+  }
+
+  return {
+    id_sucursal,
+    desde,
+    hasta,
+    meses: mesesRango,
+    empleados: [...mapa.values()],
+  };
+}
 }

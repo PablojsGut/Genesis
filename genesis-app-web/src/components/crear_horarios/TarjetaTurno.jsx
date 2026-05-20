@@ -35,8 +35,9 @@ const calcularTotalHoras = (entrada, salida) => {
   if (!entrada || !salida) return "—";
   const [hE, mE] = entrada.split(":").map(Number);
   const [hS, mS] = salida.split(":").map(Number);
-  const totalMin = (hS * 60 + mS) - (hE * 60 + mE);
-  if (totalMin <= 0) return "—";
+  let totalMin = (hS * 60 + mS) - (hE * 60 + mE);
+  if (totalMin < 0) totalMin += 1440;   // turno nocturno (cruza medianoche)
+  if (totalMin === 0) return "—";
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
   return `${h}h ${m > 0 ? m + "m" : ""}`.trim();

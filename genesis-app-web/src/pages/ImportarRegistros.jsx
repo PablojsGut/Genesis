@@ -6,6 +6,7 @@ import { getSucursalesByCuenta } from "../utils/apis/api-app/get";
 import { postImportarRegistrosHuellero } from "../utils/apis/api-app/post";
 import ModalConfirmarReemplazo from "../components/registrar_horas_huellero/ModalConfirmarReemplazo";
 import ResumenImportacion from "../components/registrar_horas_huellero/ResumenImportacion";
+import VisorRegistros from "../components/registrar_horas_huellero/VisorRegistros";
 
 const CONFIG = {
   sheetNameOrIndex: "Registros de asistencia",
@@ -26,14 +27,12 @@ function ImportarRegistros() {
   const [resumen, setResumen] = useState(null);
   const [error, setError] = useState(null);
   const [cargando, setCargando] = useState(false);
+  const [recargarToken, setRecargarToken] = useState(0);
 
-  // Resolver id_sucursal desde el nombre en la URL (mismo patrón que CalendarioMes)
   useEffect(() => {
     const cargarIdSucursal = async () => {
       const lista = await getSucursalesByCuenta();
-      const encontrada = lista.find(
-        s => s.nombre === decodeURIComponent(sucursal)
-      );
+      const encontrada = lista.find((s) => s.nombre === decodeURIComponent(sucursal));
       if (encontrada) setIdSucursal(encontrada.id_sucursal);
       else setError("Sucursal no encontrada.");
     };
@@ -49,7 +48,6 @@ function ImportarRegistros() {
 
   const handleFileChange = async (e) => {
     if (!idSucursal) return;
-
     const file = e.target.files[0];
     if (!file) return;
 
@@ -59,13 +57,13 @@ function ImportarRegistros() {
     try {
       const json = await procesarExcelAJson(file, CONFIG);
       setJsonData(json);
-
       const response = await postImportarRegistrosHuellero(json, idSucursal, false);
 
       if (response?.requiere_confirmacion) {
         setConfirmacion(response);
       } else {
         setResumen(response);
+        setRecargarToken((t) => t + 1); // refresca el visor
       }
     } catch (err) {
       console.error(err);
@@ -82,6 +80,7 @@ function ImportarRegistros() {
       const response = await postImportarRegistrosHuellero(jsonData, idSucursal, true);
       setConfirmacion(null);
       setResumen(response);
+      setRecargarToken((t) => t + 1); // refresca el visor
     } catch (err) {
       setError(err.message);
       setConfirmacion(null);
@@ -98,10 +97,10 @@ function ImportarRegistros() {
   return (
     <div className="container mt-4">
       <h2 className="text-center">{decodeURIComponent(sucursal)}</h2>
-      <h3 className="text-center mb-4">Importar Registros del Huellero</h3>
+      <h3 className="text-center mb-4">Registros del Huellero</h3>
 
       <div className="mb-3">
-        <label className="form-label">Archivo Excel del huellero</label>
+        <label className="form-label">Importar archivo Excel del huellero</label>
         <input
           type="file"
           accept=".xls,.xlsx"
@@ -129,6 +128,11 @@ function ImportarRegistros() {
           cargando={cargando}
         />
       )}
+
+      <hr className="my-4" />
+
+      {/* Visualización: carga al entrar, navega por mes/empleado sin re-consultar */}
+      <VisorRegistros idSucursal={idSucursal} recargarToken={recargarToken} />
     </div>
   );
 }
