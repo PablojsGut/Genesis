@@ -8,34 +8,49 @@ function SeleccionarSucursal({ modo = "crear" }) {
   const [sucursales, setSucursales] = useState([]);
   const navigate = useNavigate();
 
+  const irACalendario = (sucursal, replace = false) => {
+    const nombreNormalizado = encodeURIComponent(sucursal.nombre);
+    const opts = { replace };
+
+    if (modo === "crear") {
+      navigate(`/crear+horarios/${nombreNormalizado}`, opts);
+    } else if (modo === "libro") {
+      navigate(`/horas+libro/${nombreNormalizado}`, opts);
+    } else if (modo === "huellero") {
+      navigate(`/registrar+horas+huellero/${nombreNormalizado}`, opts);
+    } else if (modo === "reglas") {
+      navigate(`/reglas-turno/${nombreNormalizado}`, {
+        state: { id_sucursal: sucursal.id_sucursal },
+        replace,
+      });
+    }
+  };
+
   useEffect(() => {
     const cargar = async () => {
-      const data = await getSucursalesByCuenta(); // ✅ llamada correcta
-
-      // Ordenamos por id_sucursal
+      const data = await getSucursalesByCuenta();
       const ordenadas = [...data].sort(
         (a, b) => Number(a.id_sucursal) - Number(b.id_sucursal)
       );
-
       setSucursales(ordenadas);
+
+      // Una sola sucursal (supervisor) → saltar directo, sin clic
+      if (ordenadas.length === 1) {
+        irACalendario(ordenadas[0], true);
+      }
     };
     cargar();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const irACalendario = (sucursal) => {
-    const nombreNormalizado = encodeURIComponent(sucursal.nombre);
-
-    if (modo === "crear") {
-      navigate(`/crear+horarios/${nombreNormalizado}`);
-    } else if (modo === "libro") {
-      navigate(`/horas+libro/${nombreNormalizado}`);
-    } else if (modo === "huellero") {
-      navigate(`/registrar+horas+huellero/${nombreNormalizado}`);
-    } else if (modo === "reglas") {
-      const state = { id_sucursal: sucursal.id_sucursal };
-      navigate(`/reglas-turno/${nombreNormalizado}`, { state });
-    }
-  };
+  // Mientras carga (0) o está por redirigir (1), no mostramos la lista
+  if (sucursales.length <= 1) {
+    return (
+      <div className="container mt-4 text-center text-muted">
+        Cargando...
+      </div>
+    );
+  }
 
   return (
     <div className="container mt-4">
