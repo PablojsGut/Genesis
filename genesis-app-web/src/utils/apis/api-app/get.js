@@ -301,3 +301,13 @@ export const getRegistrosHuelleroPorRango = async (id_sucursal, desde, hasta) =>
     throw error;
   }
 };
+
+export const getDashboard = async () => {
+  try {
+    const response = await fetch(`${URL}/dashboard`, { headers: getAuthHeaders() });
+    return await handleResponse(response, "Error al obtener el dashboard");
+  } catch (error) {
+    console.error("❌ Error en getDashboard:", error);
+    return null;
+  }
+};

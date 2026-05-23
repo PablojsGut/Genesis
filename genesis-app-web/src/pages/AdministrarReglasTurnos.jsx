@@ -23,7 +23,6 @@ function AdministrarReglasTurnos() {
 
   const cargarDatos = useCallback(async () => {
     if (!id_sucursal) return;
-    setCargando(true);
     const tipos = await getReglasBySucursal(id_sucursal);
     setGruposTipoTurno(tipos);
     setCargando(false);
