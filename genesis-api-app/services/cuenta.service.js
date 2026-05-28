@@ -15,9 +15,6 @@ import CodigoCuentaService from "./codigo_cuenta.service.js";
 const codigoService = new CodigoCuentaService();
 const ID_TIPO_SUPERVISOR = 2;
 
-// Catálogo EstadoCuenta. Modelo "flags por estado":
-// una fila por (id_cuenta, id_estado). activada = existe ACTIVO,
-// bloqueada = existe BLOQUEADO, eliminada = existe ELIMINADO.
 const ESTADO = {
   ACTIVO: 1,
   INACTIVO: 2,
@@ -25,13 +22,16 @@ const ESTADO = {
   ELIMINADO: 4,
 };
 
-// --- Helpers de estado (requieren include { model: DetalleCuenta }) ---
+// --- Helpers de estado corregidos ---
 function estadosDe(cuenta) {
-  return cuenta?.DetalleCuentas ?? [];
+  // Ahora leerá la propiedad mapeada correctamente por el alias de Sequelize
+  return cuenta?.detalles ?? []; 
 }
+
 function tieneEstado(cuenta, idEstado) {
   return estadosDe(cuenta).some((d) => d.id_estado === idEstado);
 }
+
 function fechaEstado(cuenta, idEstado) {
   const fila = estadosDe(cuenta).find((d) => d.id_estado === idEstado);
   return fila ? fila.registro : null;
@@ -41,9 +41,6 @@ export default class CuentaService {
 
   // ============================================================
   //  Auditoría — acciones DE USUARIO -> AuditoriaCuenta
-  //  Convención: id_cuenta = cuenta AFECTADA.
-  //  El actor (quién lo hizo) va en datos_nuevos.por.
-  //  (Las acciones del sistema van en AuditoriaLocal, en sus eventos.)
   // ============================================================
   async registrarAuditoria(
     {
@@ -79,7 +76,8 @@ export default class CuentaService {
       where: { mail },
       include: [
         { model: Local, attributes: ["nombre_local", "suspendido"] },
-        { model: DetalleCuenta, attributes: ["id_estado", "registro"] },
+        // CORRECCIÓN: Agregado 'as: "detalles"' para evitar fallas en los helpers de estado
+        { model: DetalleCuenta, as: "detalles", attributes: ["id_estado", "registro"] },
       ],
     });
 
@@ -106,7 +104,6 @@ export default class CuentaService {
       throw new Error("Tu local se encuentra suspendido por pagos pendientes. Contacta al área comercial.");
     }
 
-    // Genera código y lo envía. Si falla el envío, no dejes el código en BD.
     const t = await sequelize.transaction();
     let visual, expira_en;
     try {
@@ -156,13 +153,14 @@ export default class CuentaService {
       include: [
         { model: TipoCuenta, as: "rol", attributes: ["tipo_cuenta"] },
         { model: Local, attributes: ["nombre_local", "suspendido"] },
-        { model: DetalleCuenta, attributes: ["id_estado", "registro"] },
+        { model: DetalleCuenta, as: "detalles", attributes: ["id_estado", "registro"] },
       ],
     });
 
     if (!cuenta || tieneEstado(cuenta, ESTADO.ELIMINADO)) {
       throw new Error("Código o correo inválidos.");
     }
+    
     if (tieneEstado(cuenta, ESTADO.BLOQUEADO)) {
       await this.registrarAuditoria({
         accion: "LOGIN_FAIL",
@@ -171,6 +169,7 @@ export default class CuentaService {
       });
       throw new Error("La cuenta se encuentra bloqueada.");
     }
+    
     if (cuenta.Local?.suspendido) {
       await this.registrarAuditoria({
         accion: "LOGIN_FAIL",
@@ -180,7 +179,10 @@ export default class CuentaService {
       throw new Error("Tu local se encuentra suspendido por pagos pendientes. Contacta al área comercial.");
     }
 
+    // DEBUG para trazar la respuesta del microservicio/servicio de códigos
+    console.log(`[AUTH] Validando código para cuenta ${cuenta.id_cuenta}. Código: ${codigo}`);
     const resultado = await codigoService.validarCodigo(cuenta.id_cuenta, codigo);
+    console.log("[AUTH] Resultado de validarCodigo:", resultado);
 
     if (!resultado.ok) {
       await this.registrarAuditoria({
@@ -188,10 +190,10 @@ export default class CuentaService {
         id_cuenta: cuenta.id_cuenta,
         datos_nuevos: { motivo: resultado.motivo },
       });
-      throw new Error(resultado.motivo);
+      throw new Error(resultado.motivo); 
     }
 
-    // código válido. Activación en primer login: INACTIVO -> ACTIVO
+    // Código válido. Activación en primer login: INACTIVO -> ACTIVO
     let activadaAhora = false;
     if (!tieneEstado(cuenta, ESTADO.ACTIVO)) {
       const t = await sequelize.transaction();
@@ -212,7 +214,6 @@ export default class CuentaService {
       }
     }
 
-    // La activación queda cubierta por el LOGIN_OK (no se audita aparte)
     await this.registrarAuditoria({
       accion: "LOGIN_OK",
       id_cuenta: cuenta.id_cuenta,
@@ -224,8 +225,6 @@ export default class CuentaService {
 
   // ============================================================
   //  Listado de cuentas del local
-  //  activada / bloqueada / fecha_bloqueo se DERIVAN de DetalleCuenta.
-  //  Las cuentas con soft-delete (ELIMINADO) se excluyen.
   // ============================================================
   async getCuentasByLocal(id_local, id_cuenta_propia) {
     if (!id_local) throw new Error("id_local es requerido");
@@ -236,8 +235,8 @@ export default class CuentaService {
         attributes: ["id_cuenta", "nombre", "apellido", "mail"],
         include: [
           { model: TipoCuenta, as: "rol", attributes: ["tipo_cuenta"] },
-          // separate:true -> cada hasMany en su propia query, sin producto cartesiano
-          { model: DetalleCuenta, attributes: ["id_cuenta", "id_estado", "registro"], separate: true },
+          // CORRECCIÓN: Agregado 'as: "detalles"' junto a separate: true
+          { model: DetalleCuenta, as: "detalles", attributes: ["id_cuenta", "id_estado", "registro"], separate: true },
           {
             model: DetalleCuentaSucursal,
             attributes: ["id_cuenta", "id_sucursal", "registro"],
@@ -265,7 +264,6 @@ export default class CuentaService {
       }),
     ]);
 
-    // Excluir soft-deleted
     const visibles = cuentas.filter((c) => !tieneEstado(c, ESTADO.ELIMINADO));
 
     const mapear = (c) => {
@@ -314,7 +312,7 @@ export default class CuentaService {
   }
 
   // ============================================================
-  //  Crear cuenta por admin (estado inicial INACTIVO)
+  //  Crear cuenta por admin
   // ============================================================
   async crearCuentaPorAdmin({
     nombre, apellido, mail, id_tipo_cuenta, sucursales = [], id_local, id_actor,
@@ -346,7 +344,6 @@ export default class CuentaService {
         { transaction: t }
       );
 
-      // Estado inicial: INACTIVO (se activa en el primer login exitoso)
       await DetalleCuenta.create(
         { id_cuenta: nuevaCuenta.id_cuenta, id_estado: ESTADO.INACTIVO, registro: ahora },
         { transaction: t }
@@ -381,7 +378,6 @@ export default class CuentaService {
         await codigoService.enviarBienvenida({ mail, nombre });
       } catch (mailErr) {
         console.error("Cuenta creada pero falló envío de bienvenida:", mailErr.message);
-        // no rompemos: la cuenta existe, el correo de bienvenida es informativo
       }
 
       return { message: "Cuenta creada correctamente" };
@@ -400,7 +396,8 @@ export default class CuentaService {
     if (!id_local) throw new Error("id_local es requerido");
 
     const cuenta = await Cuenta.findByPk(id_cuenta, {
-      include: [{ model: DetalleCuenta, attributes: ["id_estado"] }],
+      // CORRECCIÓN: Agregado 'as: "detalles"' para que la validación posterior funcione correctamente
+      include: [{ model: DetalleCuenta, as: "detalles", attributes: ["id_estado"] }],
     });
     if (!cuenta) throw new Error("Cuenta no encontrada");
     if (tieneEstado(cuenta, ESTADO.ELIMINADO)) throw new Error("La cuenta está eliminada");
@@ -412,7 +409,6 @@ export default class CuentaService {
     const sucursal = await Sucursal.findOne({ where: { id_sucursal, id_local } });
     if (!sucursal) throw new Error("La sucursal no pertenece a tu local");
 
-    // sucursal anterior (para datos_anteriores de la auditoría)
     const anterior = await DetalleCuentaSucursal.findOne({ where: { id_cuenta } });
     const id_sucursal_anterior = anterior ? anterior.id_sucursal : null;
 
@@ -442,14 +438,14 @@ export default class CuentaService {
   }
 
   // ============================================================
-  //  Eliminar cuenta supervisor - SOFT DELETE (marca ELIMINADO)
-  //  Conserva historial y auditoría (no rompe FK de AuditoriaCuenta).
+  //  Eliminar cuenta supervisor - SOFT DELETE
   // ============================================================
   async deleteCuenta(id_cuenta, id_local, id_actor) {
     if (!id_local) throw new Error("id_local es requerido");
 
     const cuenta = await Cuenta.findByPk(id_cuenta, {
-      include: [{ model: DetalleCuenta, attributes: ["id_estado"] }],
+      // CORRECCIÓN: Agregado 'as: "detalles"'
+      include: [{ model: DetalleCuenta, as: "detalles", attributes: ["id_estado"] }],
     });
     if (!cuenta) throw new Error("Cuenta no encontrada");
     if (cuenta.id_local !== id_local) throw new Error("No tienes permiso para eliminar esta cuenta");

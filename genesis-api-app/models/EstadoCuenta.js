@@ -5,8 +5,8 @@ class EstadoCuenta extends Model {}
 
 EstadoCuenta.init(
   {
-    id_estado_cuenta: { type: DataTypes.TINYINT(4), primaryKey: true, autoIncrement: true },
-    nombre: { type: DataTypes.STRING(15), allowNull: false, unique: true },
+    id_estado: { type: DataTypes.TINYINT(4), primaryKey: true, autoIncrement: true },
+    estado: { type: DataTypes.STRING(15), allowNull: false, unique: true },
   },
   { sequelize, modelName: 'EstadoCuenta', tableName: 'EstadoCuenta', timestamps: false }
 );

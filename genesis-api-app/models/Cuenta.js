@@ -14,9 +14,6 @@ Cuenta.init(
         mail: { type: DataTypes.STRING(100), allowNull: false },
         id_local: { type: DataTypes.INTEGER, allowNull: false, references: { model: "Local", key: "id_local" } },
         id_tipo_cuenta: { type: DataTypes.TINYINT.UNSIGNED, allowNull: false, references: { model: "TipoCuenta", key: "id_tipo_cuenta" } },
-        activada: { type: DataTypes.BOOLEAN, allowNull: false },
-        bloqueada: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
-        fecha_bloqueo: { type: DataTypes.DATE, allowNull: true },
     },
     { sequelize, modelName: "Cuenta", tableName: "Cuenta", timestamps: false }
 );
