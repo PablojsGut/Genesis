@@ -2,15 +2,14 @@ import ReglaTurnoService from "../services/regla_turno.service.js";
 
 const service = new ReglaTurnoService();
 
-export const crearReglas = async (req, res) => {
+export const crearRegla = async (req, res) => {
   try {
     const id_local = req.user.local;
     const id_cuenta = req.user.id;
-    const { id_sucursal, id_tipo_turno, reglas } = req.body;
-    const data = await service.crearReglas(
-      { id_sucursal, id_tipo_turno, reglas },
-      id_local,
-      id_cuenta
+    const { id_sucursal, id_tipo_turno, nombre, hora_entrada, hora_salida, dias } = req.body;
+    const data = await service.crearRegla(
+      { id_sucursal, id_tipo_turno, nombre, hora_entrada, hora_salida, dias },
+      id_local, id_cuenta
     );
     res.status(201).json(data);
   } catch (err) {
@@ -23,12 +22,9 @@ export const updateRegla = async (req, res) => {
     const { id } = req.params;
     const id_local = req.user.local;
     const id_cuenta = req.user.id;
-    const { nombre, hora_entrada, hora_salida } = req.body;
+    const { nombre, hora_entrada, hora_salida, dias } = req.body;
     const data = await service.updateRegla(
-      id,
-      { nombre, hora_entrada, hora_salida },
-      id_local,
-      id_cuenta
+      id, { nombre, hora_entrada, hora_salida, dias }, id_local, id_cuenta
     );
     res.json(data);
   } catch (err) {

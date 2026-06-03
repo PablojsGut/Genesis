@@ -14,7 +14,6 @@ function AdministrarReglasTurnos() {
   const [gruposTipoTurno, setGruposTipoTurno] = useState([]);
   const [cargando, setCargando] = useState(true);
 
-  // refresh / link directo sin state → volver al selector
   useEffect(() => {
     if (!id_sucursal) {
       navigate("/reglas-turno");
@@ -26,7 +25,7 @@ function AdministrarReglasTurnos() {
     const tipos = await getReglasBySucursal(id_sucursal);
     setGruposTipoTurno(tipos);
     setCargando(false);
-    }, [id_sucursal]);
+  }, [id_sucursal]);
 
   useEffect(() => {
     cargarDatos();
@@ -49,21 +48,15 @@ function AdministrarReglasTurnos() {
         <span className="text-primary">{nombre}</span>
       </h3>
 
-      {gruposTipoTurno.length === 0 ? (
-        <div className="alert alert-info">
-          No hay reglas de turno cargadas para esta sucursal.
-        </div>
-      ) : (
-        gruposTipoTurno.map((tt) => (
-            <TipoTurnoGroup
-            key={tt.id_tipo_turno}
-            tipoTurno={{ id_tipo_turno: tt.id_tipo_turno, tipo_turno: tt.tipo_turno }}
-            reglas={tt.ReglaTurnos || []}
-            id_sucursal={id_sucursal}
-            onRefresh={cargarDatos}
-            />
-        ))
-      )}
+      {gruposTipoTurno.map((tt) => (
+        <TipoTurnoGroup
+          key={tt.id_tipo_turno}
+          tipoTurno={{ id_tipo_turno: tt.id_tipo_turno, tipo_turno: tt.tipo_turno }}
+          reglas={tt.ReglaTurnos || []}
+          id_sucursal={id_sucursal}
+          onRefresh={cargarDatos}
+        />
+      ))}
     </div>
   );
 }

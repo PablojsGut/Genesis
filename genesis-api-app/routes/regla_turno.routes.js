@@ -1,6 +1,6 @@
 import express from "express";
 import {
-  crearReglas,
+  crearRegla,
   updateRegla,
   deleteRegla,
   getBySucursal,
@@ -10,7 +10,7 @@ import { authorizeRoles } from "../middleware/roles.js";
 const router = express.Router();
 
 router.get("/sucursal/:id_sucursal", getBySucursal);
-router.post("/", authorizeRoles(1), crearReglas);
+router.post("/", authorizeRoles(1), crearRegla);
 router.patch("/:id", authorizeRoles(1), updateRegla);
 router.delete("/:id", authorizeRoles(1), deleteRegla);
 
