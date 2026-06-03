@@ -494,8 +494,7 @@ function TurnosDia() {
                 color: "#fff"
               }}
             >
-              <i className="bi bi-calendar-week me-2"></i>
-              Vista previa semanal en vivo
+              Detalle horario
             </button>
           </h2>
           <div
@@ -503,35 +502,44 @@ function TurnosDia() {
             className="accordion-collapse collapse"
           >
             <div className="accordion-body bg-light">
-              {horariosSemana
-                .filter(s => s.id_sucursal === idSucursal)
-                .map((suc) => (
-
-                  <HorarioTabla
-                    key={suc.id_sucursal}
-                    horariosSucursal={suc.horarios}
-                    diasSemana={diasSemana}
-                    color={suc.codigo_css}
-                    sucursalNombre={suc.nombre}
-                    idSucursal={suc.id_sucursal}
-                    dataSucursales={horariosSemana}
-                    fechaInicio={rangoSemana.inicio}
-                    fechaFin={rangoSemana.fin}
-                    mostrarAcciones={false}
-                  />
-              ))}
               {/* ===== Resumen de horas semanales de los empleados del día ===== */}
               <div className="card mt-4 border-0 shadow-sm">
                 <div className="card-header bg-dark text-white py-2">
                   <i className="bi bi-hourglass-split me-2" />
-                  Horas semanales — empleados del día seleccionado
+                  Horas semanales — empleados del día {formatearFecha(dia.fecha)}
                 </div>
                 <div className="card-body py-2">
                   <ResumenHorasSemana
                     horariosSemana={horariosSemana}
                     diaActualISO={diaActualISO}
-                  />
+                    idSucursal={idSucursal}
+                  />              
                 </div>
+              </div>
+              <div className="card mt-3 border-0 shadow-sm">
+                <div className="card-header bg-dark text-white py-2">
+                  <i className="bi bi-calendar-week me-2"></i>
+                  Vista previa del horario semanal — sucursal {decodeURIComponent(sucursal)}
+                </div>
+                <div className="card-body py-2">
+                    {horariosSemana
+                    .filter(s => s.id_sucursal === idSucursal)
+                    .map((suc) => (
+
+                      <HorarioTabla
+                        key={suc.id_sucursal}
+                        horariosSucursal={suc.horarios}
+                        diasSemana={diasSemana}
+                        color={suc.codigo_css}
+                        sucursalNombre={suc.nombre}
+                        idSucursal={suc.id_sucursal}
+                        dataSucursales={horariosSemana}
+                        fechaInicio={rangoSemana.inicio}
+                        fechaFin={rangoSemana.fin}
+                        mostrarAcciones={false}
+                      />
+                    ))}
+                  </div>
               </div>
             </div>
           </div>

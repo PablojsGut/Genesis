@@ -24,20 +24,27 @@ const formatear = (min) => {
  * @param {Array}  horariosSemana  estructura completa (todas las sucursales)
  * @param {string} diaActualISO    fecha del día seleccionado en formato "YYYY-MM-DD"
  */
-function ResumenHorasSemana({ horariosSemana, diaActualISO }) {
+/**
+ * @param {Array}  horariosSemana  estructura completa (todas las sucursales)
+ * @param {string} diaActualISO    fecha del día seleccionado "YYYY-MM-DD"
+ * @param {number} idSucursal      sucursal seleccionada en pantalla
+ */
+function ResumenHorasSemana({ horariosSemana, diaActualISO, idSucursal }) {
   const resumen = useMemo(() => {
-    // 1) IDs de empleados presentes en el día seleccionado (cualquier sucursal)
+    // 1) IDs de empleados presentes en el día seleccionado SOLO en la sucursal actual
     const idsDelDia = new Set();
-    horariosSemana.forEach((suc) => {
-      suc.horarios?.forEach((d) => {
-        if (d.dia === diaActualISO) {
-          d.empleados?.forEach((e) => idsDelDia.add(e.id_empleado));
-        }
+    horariosSemana
+      .filter((suc) => suc.id_sucursal === idSucursal)
+      .forEach((suc) => {
+        suc.horarios?.forEach((d) => {
+          if (d.dia === diaActualISO) {
+            d.empleados?.forEach((e) => idsDelDia.add(e.id_empleado));
+          }
+        });
       });
-    });
 
     // 2) Acumular horas de toda la semana (todas las sucursales) de esos empleados
-    const acc = {}; // id_empleado → { nombre, apodo, minutos }
+    const acc = {};
     horariosSemana.forEach((suc) => {
       suc.horarios?.forEach((d) => {
         d.empleados?.forEach((e) => {
@@ -56,7 +63,7 @@ function ResumenHorasSemana({ horariosSemana, diaActualISO }) {
     });
 
     return Object.values(acc).sort((a, b) => b.minutos - a.minutos);
-  }, [horariosSemana, diaActualISO]);
+  }, [horariosSemana, diaActualISO, idSucursal]);
 
   if (resumen.length === 0) {
     return (
