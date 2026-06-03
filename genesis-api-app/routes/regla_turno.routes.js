@@ -10,8 +10,8 @@ import { authorizeRoles } from "../middleware/roles.js";
 const router = express.Router();
 
 router.get("/sucursal/:id_sucursal", getBySucursal);
-router.post("/", authorizeRoles(1), crearRegla);
-router.patch("/:id", authorizeRoles(1), updateRegla);
-router.delete("/:id", authorizeRoles(1), deleteRegla);
+router.post("/", authorizeRoles(1,2), crearRegla);
+router.patch("/:id", authorizeRoles(1,2), updateRegla);
+router.delete("/:id", authorizeRoles(1,2), deleteRegla);
 
 export default router;

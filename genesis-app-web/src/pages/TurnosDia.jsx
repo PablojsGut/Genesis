@@ -5,6 +5,7 @@ import { getHorariosPorFiltro, getReglasBySucursal } from "../utils/apis/api-app
 import TarjetaTurno from "../components/crear_horarios/TarjetaTurno";
 import HorarioTabla from "../components/ver_horarios/HorarioTabla";
 import { getHorariosSemana } from "../utils/apis/api-app/get";
+import ResumenHorasSemana from "../components/crear_horarios/ResumenHorasSemana";
 
 const INTERVALO_MS = 30000;
 
@@ -268,13 +269,19 @@ function TurnosDia() {
   const diaSemanaActual = obtenerDiaSemanaISO(fecha);
   const obtenerHorasPorDefecto = (id_tipo_turno) => {
     const grupo = reglasPorTipo.find(g => g.id_tipo_turno === id_tipo_turno);
-    const regla = grupo?.ReglaTurnos?.find(r => r.dia_semana === diaSemanaActual);
+    if (!grupo) return null;
+    // busca la regla cuyo DetalleDia incluya el día ISO actual
+    const regla = grupo.ReglaTurnos?.find(r =>
+      (r.DetalleDia || r.DetalleDias || []).some(d => d.num === diaSemanaActual)
+    );
     if (!regla) return null;
     return {
       hora_entrada: regla.hora_entrada,
-      hora_salida:  regla.hora_salida
+      hora_salida:  regla.hora_salida,
     };
   };
+
+  const diaActualISO = fechaParaApi(fecha); // "YYYY-MM-DD"
 
   return (
     <div className="container mt-4">
@@ -415,7 +422,7 @@ function TurnosDia() {
                       {(turnosPorTipo[turno.id_tipo_turno] || []).map((t, i) => (
 
                         <div
-                          key={t ? `turno-${t.id_empleado}` : `new-${i}`}
+                          key={t ? `turno-${t.id_empleado}-${fecha}` : `new-${i}`}
                           className="bg-white rounded-4 p-3 shadow-sm border"
                         >
 
@@ -513,6 +520,19 @@ function TurnosDia() {
                     mostrarAcciones={false}
                   />
               ))}
+              {/* ===== Resumen de horas semanales de los empleados del día ===== */}
+              <div className="card mt-4 border-0 shadow-sm">
+                <div className="card-header bg-dark text-white py-2">
+                  <i className="bi bi-hourglass-split me-2" />
+                  Horas semanales — empleados del día seleccionado
+                </div>
+                <div className="card-body py-2">
+                  <ResumenHorasSemana
+                    horariosSemana={horariosSemana}
+                    diaActualISO={diaActualISO}
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </div>

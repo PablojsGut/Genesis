@@ -63,6 +63,22 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
 
   const [snapshot, setSnapshot] = useState(formData); // para cancelar
 
+  // Re-sincroniza el formulario cuando cambian el turno o las horas por defecto
+  // (p.ej. al navegar entre días). Solo si no se está editando, para no pisar
+  // cambios que el usuario esté escribiendo.
+  useEffect(() => {
+    if (editando) return;
+    const nuevo = {
+      id_empleado:  turno?.id_empleado ?? "",
+      id_funcion:   turno?.id_funcion  ?? "",
+      hora_entrada: normalizarHora(turno?.hora_entrada) || normalizarHora(prefillHoras?.hora_entrada),
+      hora_salida:  normalizarHora(turno?.hora_salida)  || normalizarHora(prefillHoras?.hora_salida),
+    };
+    setFormData(nuevo);
+    setSnapshot(nuevo);
+  }, [turno?.id_empleado, turno?.id_funcion, turno?.hora_entrada, turno?.hora_salida,
+      prefillHoras?.hora_entrada, prefillHoras?.hora_salida]);
+
   // menú contexto
   const [menuVisible, setMenuVisible] = useState(false);
   const [menuPos, setMenuPos]         = useState({ x: 0, y: 0 });
