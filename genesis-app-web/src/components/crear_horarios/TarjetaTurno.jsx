@@ -47,7 +47,7 @@ const calcularTotalHoras = (entrada, salida) => {
 const normalizarHora = (hora) => hora ? hora.slice(0, 5) : "";
 
 // Agrega numero a las props
-const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefillHoras=null, numero, fecha, idTipoTurno }) => {
+const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefillHoras=null, numero, fecha, idTipoTurno, obtenerResumenSemanal }) => {
   const [empleados, setEmpleados] = useState([]);
   const [funciones, setFunciones] = useState([]);
   const [sucursales, setSucursales] = useState([]);
@@ -62,6 +62,14 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
   });
 
   const [snapshot, setSnapshot] = useState(formData); // para cancelar
+
+  const formatearMin = (min) => {
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return `${h}h ${String(m).padStart(2, "0")}m`;
+  };
+
+  const [modalExceso, setModalExceso] = useState(null); // { acumuladoMin, topeMin, totalTurnoMin }
 
   // Re-sincroniza el formulario cuando cambian el turno o las horas por defecto
   // (p.ej. al navegar entre días). Solo si no se está editando, para no pisar
@@ -146,6 +154,26 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
         return emp?.nombre ?? "—";
     };
 
+  // ── Proyección semanal en vivo (para badge y aviso) ──
+  const minutosEsteTurno =
+    formData.hora_entrada && formData.hora_salida
+      ? (() => {
+          let t = toMin(formData.hora_salida) - toMin(formData.hora_entrada);
+          if (t < 0) t += 1440;
+          return t;
+        })()
+      : 0;
+
+  const resumenSem = (formData.id_empleado && obtenerResumenSemanal)
+    ? obtenerResumenSemanal(formData.id_empleado, {
+        excluirFecha: fecha,
+        excluirSucursal: Number(idSucursal),
+      })
+    : { minutos: 0, topeMin: null, jornada: null };
+
+  const proyectadoMin = resumenSem.minutos + minutosEsteTurno;
+  const superaTope = resumenSem.topeMin != null && proyectadoMin > resumenSem.topeMin;
+
   const nombreFuncion = () => {
     const fun = funciones.find(f => f.id_funcion === Number(formData.id_funcion));
     return fun?.nombre ?? "—";
@@ -209,6 +237,17 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
       console.error("Error validando conflictos:", err);
     }
 
+    // ── Aviso no bloqueante: excede la jornada semanal ──
+    if (superaTope && !modalExceso) {
+      setModalExceso({
+        acumuladoMin: resumenSem.minutos,
+        topeMin: resumenSem.topeMin,
+        totalTurnoMin: minutosEsteTurno,
+        proyectadoMin,
+      });
+      return; // detiene este intento; el usuario confirma en el modal y reintenta
+    }
+
     // ── Guardar ──
     if (turno) {
       try {
@@ -241,6 +280,7 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
         });
         onGuardar?.({ ...formData, totalHoras, id_empleado: creado.id_empleado });
         setEditando(false);
+        setModalExceso(null);
         return;
       } catch (err) {
         setAlerta({ tipo: "danger", mensaje: "Error al crear el horario. Es posible que el empleado ya tenga un turno asignado para este día en esta sucursal." }); // 👈
@@ -250,6 +290,7 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
 
     onGuardar?.({ ...formData, totalHoras });
     setEditando(false);
+    setModalExceso(null);
   };
 
   // ── Render ──────────────────────────────────────
@@ -419,6 +460,15 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
             <div className="form-control-plaintext form-control-sm fw-bold text-primary">
               {totalHoras}
             </div>
+            {editando && resumenSem.topeMin != null && formData.id_empleado && (
+              <span
+                className={`badge mt-1 ${superaTope ? "bg-danger" : "bg-secondary"}`}
+                style={{ fontSize: "0.6rem" }}
+                title="Acumulado semanal proyectado / tope de jornada"
+              >
+                {formatearMin(proyectadoMin)} / {formatearMin(resumenSem.topeMin)}
+              </span>
+            )}
           </div>
 
           {/* BOTONES */}
@@ -477,6 +527,51 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
 
         </div>
       </div>
+      {modalExceso && (
+        <div
+          className="modal d-block"
+          tabIndex="-1"
+          style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
+          onClick={() => setModalExceso(null)}
+        >
+          <div
+            className="modal-dialog modal-dialog-centered modal-sm"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="modal-content">
+              <div className="modal-header">
+                <h5 className="modal-title">
+                  <i className="bi bi-exclamation-triangle-fill text-warning me-2" />
+                  Excede la jornada
+                </h5>
+                <button type="button" className="btn-close" onClick={() => setModalExceso(null)} />
+              </div>
+              <div className="modal-body">
+                <p className="mb-2">
+                  Con este turno, <strong>{nombreEmpleado()}</strong> acumularía{" "}
+                  <strong className="text-danger">{formatearMin(modalExceso.proyectadoMin)}</strong> en la semana,
+                  superando su jornada de{" "}
+                  <strong>{formatearMin(modalExceso.topeMin)}</strong>.
+                </p>
+                <p className="mb-0 small text-muted">
+                  Exceso: {formatearMin(modalExceso.proyectadoMin - modalExceso.topeMin)}. Puedes guardar de todas formas.
+                </p>
+              </div>
+              <div className="modal-footer">
+                <button className="btn btn-outline-secondary" onClick={() => setModalExceso(null)}>
+                  Cancelar
+                </button>
+                <button
+                  className="btn btn-warning"
+                  onClick={() => { handleGuardar(); }}
+                >
+                  Guardar de todas formas
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

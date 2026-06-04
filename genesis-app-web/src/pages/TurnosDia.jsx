@@ -281,6 +281,45 @@ function TurnosDia() {
     };
   };
 
+  // minutos "HH:MM[:SS]" (soporta >24h como "44:00:00")
+const _toMin = (hora) => {
+  if (!hora) return 0;
+  const [h, m] = hora.split(":").map(Number);
+  return h * 60 + m;
+};
+const _minTurno = (entrada, salida) => {
+  let total = _toMin(salida) - _toMin(entrada);
+  if (total < 0) total += 1440;
+  return total;
+};
+
+// Acumulado semanal del empleado (todas las sucursales) + tope de su jornada.
+// excluirEnFecha/ExcluirEnSucursal permiten descontar el turno que se está
+// editando para no contarlo dos veces.
+const obtenerResumenSemanalEmpleado = (idEmpleado, { excluirFecha = null, excluirSucursal = null } = {}) => {
+  let minutos = 0;
+  let topeMin = null; // null = por hora (sin tope)
+  let jornada = null;
+
+  horariosSemana.forEach((suc) => {
+    suc.horarios?.forEach((d) => {
+      d.empleados?.forEach((e) => {
+        if (e.id_empleado !== Number(idEmpleado)) return;
+        // captura jornada/tope (igual para todos sus registros de la semana)
+        if (e.cant_horas !== undefined) {
+          topeMin = e.cant_horas ? _toMin(e.cant_horas) : null;
+        }
+        if (e.jornada !== undefined) jornada = e.jornada;
+        // descuenta el turno en edición
+        if (excluirFecha && d.dia === excluirFecha && suc.id_sucursal === excluirSucursal) return;
+        minutos += _minTurno(e.hora_entrada, e.hora_salida);
+      });
+    });
+  });
+
+  return { minutos, topeMin, jornada };
+};
+
   const diaActualISO = fechaParaApi(fecha); // "YYYY-MM-DD"
 
   return (
@@ -433,6 +472,7 @@ function TurnosDia() {
                             idTipoTurno={turno.id_tipo_turno}
                             turno={t}
                             prefillHoras={t ? null : obtenerHorasPorDefecto(turno.id_tipo_turno)}
+                            obtenerResumenSemanal={obtenerResumenSemanalEmpleado}
                             onGuardar={(data) => {
                               setTurnosPorTipo(prev => ({
                                 ...prev,

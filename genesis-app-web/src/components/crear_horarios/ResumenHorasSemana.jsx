@@ -1,6 +1,6 @@
 import React, { useMemo } from "react";
 
-// "HH:MM:SS" o "HH:MM" → minutos
+// "HH:MM:SS" o "HH:MM" → minutos (soporta >24h, ej. "44:00:00")
 const toMin = (hora) => {
   if (!hora) return 0;
   const [h, m] = hora.split(":").map(Number);
@@ -20,10 +20,6 @@ const formatear = (min) => {
   return `${h}h ${String(m).padStart(2, "0")}m`;
 };
 
-/**
- * @param {Array}  horariosSemana  estructura completa (todas las sucursales)
- * @param {string} diaActualISO    fecha del día seleccionado en formato "YYYY-MM-DD"
- */
 /**
  * @param {Array}  horariosSemana  estructura completa (todas las sucursales)
  * @param {string} diaActualISO    fecha del día seleccionado "YYYY-MM-DD"
@@ -54,6 +50,8 @@ function ResumenHorasSemana({ horariosSemana, diaActualISO, idSucursal }) {
               id_empleado: e.id_empleado,
               nombre: e.nombre,
               apodo: e.apodo,
+              jornada: e.jornada ?? null,
+              cant_horas: e.cant_horas ?? null, // "44:00:00" o null (por hora)
               minutos: 0,
             };
           }
@@ -62,7 +60,15 @@ function ResumenHorasSemana({ horariosSemana, diaActualISO, idSucursal }) {
       });
     });
 
-    return Object.values(acc).sort((a, b) => b.minutos - a.minutos);
+    // 3) Calcular tope y extra por empleado
+    return Object.values(acc)
+      .map((emp) => {
+        const topeMin = emp.cant_horas ? toMin(emp.cant_horas) : null; // null = por hora
+        const extraMin =
+          topeMin != null && emp.minutos > topeMin ? emp.minutos - topeMin : 0;
+        return { ...emp, topeMin, extraMin };
+      })
+      .sort((a, b) => b.minutos - a.minutos);
   }, [horariosSemana, diaActualISO, idSucursal]);
 
   if (resumen.length === 0) {
@@ -73,22 +79,60 @@ function ResumenHorasSemana({ horariosSemana, diaActualISO, idSucursal }) {
     );
   }
 
+  // Estilo del badge de jornada: gris para "por hora", azul para full/part time
+  const badgeJornada = (emp) => {
+    const esPorHora = emp.topeMin == null;
+    const clase = esPorHora ? "bg-secondary-subtle text-secondary-emphasis"
+                            : "bg-primary-subtle text-primary-emphasis";
+    const texto = esPorHora
+      ? (emp.jornada ? emp.jornada.toUpperCase() : "POR HORA")
+      : `${(emp.jornada || "").toUpperCase()} · ${formatear(emp.topeMin)}`;
+    return <span className={`badge ${clase} fw-semibold`}>{texto}</span>;
+  };
+
   return (
-    <div className="list-group list-group-flush">
-      {resumen.map((emp) => (
-        <div
-          key={emp.id_empleado}
-          className="list-group-item d-flex justify-content-between align-items-center py-2 px-0 bg-transparent border-0 border-bottom"
-        >
-          <span>
-            <i className="bi bi-person-circle me-2 text-secondary" />
-            {emp.apodo || emp.nombre}
-          </span>
-          <span className="badge bg-primary rounded-pill fs-6">
-            {formatear(emp.minutos)}
-          </span>
-        </div>
-      ))}
+    <div className="d-flex flex-column">
+      {resumen.map((emp) => {
+        const tieneExtra = emp.extraMin > 0;
+        // bajo tope: solo aplica si tiene jornada con tope (no "por hora")
+        const bajoTope = emp.topeMin != null && emp.minutos < emp.topeMin;
+        const colorTotal = tieneExtra
+          ? "text-danger"
+          : bajoTope
+          ? "text-warning"
+          : "text-primary";
+        return (
+          <div
+            key={emp.id_empleado}
+            className="d-flex align-items-center justify-content-between py-2 border-bottom"
+          >
+            <div className="d-flex align-items-center gap-2" style={{ minWidth: 0 }}>
+              <i className="bi bi-person-circle text-secondary fs-5" />
+              <span className="text-truncate">{emp.apodo || emp.nombre}</span>
+              {badgeJornada(emp)}
+            </div>
+
+            <div className="d-flex align-items-center gap-2 flex-shrink-0">
+              {tieneExtra && (
+                <span className="badge bg-danger-subtle text-danger-emphasis fw-semibold">
+                  +{formatear(emp.extraMin)} extra
+                </span>
+              )}
+              {bajoTope && (
+                <span className="badge bg-warning-subtle text-warning-emphasis fw-semibold">
+                  faltan {formatear(emp.topeMin - emp.minutos)}
+                </span>
+              )}
+              <span
+                className={`fw-bold ${colorTotal}`}
+                style={{ minWidth: 70, textAlign: "right" }}
+              >
+                {formatear(emp.minutos)}
+              </span>
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

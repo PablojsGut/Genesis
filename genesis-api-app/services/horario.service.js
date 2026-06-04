@@ -5,6 +5,8 @@ import Funcion from "../models/Funcion.js";
 import Empleado from "../models/Empleado.js";
 import Sucursal from "../models/Sucursal.js";
 import TipoTurno from "../models/TipoTurno.js";
+import DetalleJornada from "../models/DetalleJornada.js";
+import TipoJornada from "../models/TipoJornada.js";
 
 const calcularTotalHora = (hora_entrada, hora_salida) => {
   const [hE, mE] = hora_entrada.split(":").map(Number);
@@ -153,13 +155,13 @@ export default class HorarioService {
           include: [
             {
               model: Sucursal,
-              as: "Sucursal",           // 👈 sucursal del empleado
+              as: "Sucursal",
               attributes: ["id_sucursal", "nombre"]
             }
           ]
         },
         {
-          model: Sucursal,              // sucursal del horario (donde trabaja ese día)
+          model: Sucursal,
           attributes: ["id_sucursal"],
           where: { id_local },
         },
@@ -176,7 +178,47 @@ export default class HorarioService {
       ]
     });
 
-    // ── 3. Inicializar mapa con TODAS las sucursales ──
+    // ── 3. Jornada vigente de cada empleado involucrado ──
+    // Referencia: fin de la semana (fecha_fin). La jornada que aplica es la
+    // del DetalleJornada con registro más reciente que sea <= fecha_fin.
+    const idsEmpleados = [
+      ...new Set(horarios.map(h => h.get({ plain: true }).Empleado.id_empleado))
+    ];
+
+    const mapaJornada = {}; // id_empleado → { jornada, cant_horas }
+
+    if (idsEmpleados.length > 0) {
+      const detalles = await DetalleJornada.findAll({
+        where: {
+          id_empleado: { [Op.in]: idsEmpleados },
+          registro: { [Op.lte]: fecha_fin }   // 👈 vigente al cierre de la semana
+        },
+        attributes: ["id_empleado", "registro"],
+        include: [
+          {
+            model: TipoJornada,
+            attributes: ["jornada", "cant_horas"]
+          }
+        ],
+        order: [
+          ["id_empleado", "ASC"],
+          ["registro", "DESC"]   // 👈 el más reciente primero
+        ]
+      });
+
+      // Como viene ordenado por registro DESC, el primero de cada empleado
+      // es su jornada vigente. Ignoramos el resto.
+      detalles.forEach(d => {
+        const plain = d.get({ plain: true });
+        if (mapaJornada[plain.id_empleado]) return; // ya tenemos la vigente
+        mapaJornada[plain.id_empleado] = {
+          jornada:    plain.TipoJornada?.jornada ?? null,
+          cant_horas: plain.TipoJornada?.cant_horas ?? null
+        };
+      });
+    }
+
+    // ── 4. Inicializar mapa con TODAS las sucursales ──
     const mapaS = {};
     sucursales.forEach(suc => {
       const plain = suc.get({ plain: true });
@@ -188,27 +230,31 @@ export default class HorarioService {
       };
     });
 
-    // ── 4. Rellenar con horarios ──
+    // ── 5. Rellenar con horarios ──
     horarios.forEach(h => {
       const plain = h.get({ plain: true });
       const idS   = plain.id_sucursal;
       const fecha = plain.fecha;
 
-      if (!mapaS[idS]) return; // por seguridad
+      if (!mapaS[idS]) return;
 
       if (!mapaS[idS].horarios[fecha]) {
         mapaS[idS].horarios[fecha] = [];
       }
 
+      const jornadaEmp = mapaJornada[plain.Empleado.id_empleado] ?? { jornada: null, cant_horas: null };
+
       mapaS[idS].horarios[fecha].push({
         id_empleado:       plain.Empleado.id_empleado,
         nombre:            `${plain.Empleado.nombre} ${plain.Empleado.ap_paterno.charAt(0)}.`,
         apodo:             plain.Empleado.apodo ?? null,
-        id_sucursal_base:  plain.Empleado.Sucursal?.id_sucursal ?? null,  // 👈 sucursal del empleado
-        nombre_sucursal_base: plain.Empleado.Sucursal?.nombre ?? null,    // 👈
+        id_sucursal_base:  plain.Empleado.Sucursal?.id_sucursal ?? null,
+        nombre_sucursal_base: plain.Empleado.Sucursal?.nombre ?? null,
         hora_entrada:      plain.hora_entrada,
         hora_salida:       plain.hora_salida,
         total_hora:        plain.total_hora,
+        jornada:           jornadaEmp.jornada,        // 👈 nombre de la jornada vigente
+        cant_horas:        jornadaEmp.cant_horas,     // 👈 null si es "por hora"
         Funcion: {
           id_funcion:     plain.Funcion.id_funcion,
           nombre_funcion: plain.Funcion.nombre,
@@ -217,7 +263,7 @@ export default class HorarioService {
       });
     });
 
-    // ── 5. Convertir a array ──
+    // ── 6. Convertir a array ──
     return Object.values(mapaS).map(suc => ({
       id_sucursal: suc.id_sucursal,
       nombre:      suc.nombre,
