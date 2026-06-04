@@ -35,7 +35,7 @@ CREATE TABLE `AuditoriaCuenta` (
   PRIMARY KEY (`id_auditoria_cuenta`),
   KEY `Auditoria_Cuenta_FK` (`id_cuenta`),
   CONSTRAINT `Auditoria_Cuenta_FK` FOREIGN KEY (`id_cuenta`) REFERENCES `Cuenta` (`id_cuenta`)
-) ENGINE=InnoDB AUTO_INCREMENT=34 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=86 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -78,7 +78,59 @@ INSERT INTO `AuditoriaCuenta` VALUES
 ('ReglaTurno','INSERT','6',30,1,'2026-05-23 06:43:36',NULL,'{\"id_regla\":6,\"id_sucursal\":1,\"id_tipo_turno\":1,\"dia_semana\":5,\"nombre\":\"Turno Mañana\",\"hora_entrada\":\"11:00\",\"hora_salida\":\"18:30\"}'),
 ('ReglaTurno','INSERT','7',31,1,'2026-05-23 06:43:37',NULL,'{\"id_regla\":7,\"id_sucursal\":1,\"id_tipo_turno\":1,\"dia_semana\":6,\"nombre\":\"Turno Mañana\",\"hora_entrada\":\"11:00\",\"hora_salida\":\"18:00\"}'),
 ('Cuenta','LOGIN_REQUEST','1',32,1,'2026-05-23 08:17:43',NULL,'{\"expira_en\":\"2026-05-23T08:22:39.098Z\"}'),
-('Cuenta','LOGIN_OK','1',33,1,'2026-05-23 08:18:02',NULL,NULL);
+('Cuenta','LOGIN_OK','1',33,1,'2026-05-23 08:18:02',NULL,NULL),
+('Cuenta','LOGIN_REQUEST','1',34,1,'2026-05-25 08:32:47',NULL,'{\"expira_en\":\"2026-05-25T08:37:41.961Z\"}'),
+('Cuenta','LOGIN_OK','1',35,1,'2026-05-25 08:34:34',NULL,NULL),
+('Cuenta','LOGIN_REQUEST','1',36,1,'2026-05-28 07:29:08',NULL,'{\"expira_en\":\"2026-05-28T07:34:02.629Z\"}'),
+('Cuenta','LOGIN_FAIL','1',37,1,'2026-05-28 07:29:57',NULL,'{\"motivo\":\"El código ya fue utilizado. Solicita uno nuevo.\"}'),
+('Cuenta','LOGIN_REQUEST','1',38,1,'2026-05-28 07:30:07',NULL,'{\"expira_en\":\"2026-05-28T07:35:01.846Z\"}'),
+('Cuenta','LOGIN_REQUEST','1',39,1,'2026-05-28 07:32:56',NULL,'{\"expira_en\":\"2026-05-28T07:37:51.549Z\"}'),
+('Cuenta','LOGIN_FAIL','1',40,1,'2026-05-28 07:33:39',NULL,'{\"motivo\":\"El código ya fue utilizado. Solicita uno nuevo.\"}'),
+('Cuenta','LOGIN_FAIL','1',41,1,'2026-05-28 07:33:40',NULL,'{\"motivo\":\"El código ya fue utilizado. Solicita uno nuevo.\"}'),
+('Cuenta','LOGIN_REQUEST','1',42,1,'2026-05-28 08:33:18',NULL,'{\"expira_en\":\"2026-05-28T08:38:12.154Z\"}'),
+('Cuenta','LOGIN_FAIL','1',43,1,'2026-05-28 08:33:41',NULL,'{\"motivo\":\"Código incorrecto. Te quedan 2 intentos.\"}'),
+('Cuenta','LOGIN_REQUEST','1',44,1,'2026-05-28 08:42:29',NULL,'{\"expira_en\":\"2026-05-28T08:47:23.858Z\"}'),
+('Cuenta','LOGIN_FAIL','1',45,1,'2026-05-28 08:42:45',NULL,'{\"motivo\":\"Código incorrecto. Te quedan 2 intentos.\"}'),
+('Cuenta','LOGIN_REQUEST','1',46,1,'2026-05-28 09:17:10',NULL,'{\"expira_en\":\"2026-05-28T09:22:04.353Z\"}'),
+('Cuenta','LOGIN_FAIL','1',47,1,'2026-05-28 09:17:25',NULL,'{\"motivo\":\"Código incorrecto. Te quedan 2 intentos.\"}'),
+('Cuenta','LOGIN_REQUEST','1',48,1,'2026-05-28 09:32:08',NULL,'{\"expira_en\":\"2026-05-28T09:37:03.408Z\"}'),
+('Cuenta','LOGIN_FAIL','1',49,1,'2026-05-28 09:32:20',NULL,'{\"motivo\":\"Código incorrecto. Te quedan 2 intentos.\"}'),
+('Cuenta','LOGIN_REQUEST','1',50,1,'2026-05-28 09:33:02',NULL,'{\"expira_en\":\"2026-05-28T09:37:57.088Z\"}'),
+('Cuenta','LOGIN_FAIL','1',51,1,'2026-05-28 09:33:14',NULL,'{\"motivo\":\"Código incorrecto. Te quedan 2 intentos.\"}'),
+('Cuenta','LOGIN_REQUEST','1',52,1,'2026-05-28 09:34:25',NULL,'{\"expira_en\":\"2026-05-28T09:39:20.053Z\"}'),
+('Cuenta','LOGIN_FAIL','1',53,1,'2026-05-28 09:34:38',NULL,'{\"motivo\":\"Código incorrecto. Te quedan 2 intentos.\"}'),
+('Cuenta','LOGIN_REQUEST','1',54,1,'2026-05-28 09:46:15',NULL,'{\"expira_en\":\"2026-05-28T09:51:09.665Z\"}'),
+('Cuenta','LOGIN_FAIL','1',55,1,'2026-05-28 09:46:46',NULL,'{\"motivo\":\"El código ya fue utilizado. Solicita uno nuevo.\"}'),
+('Cuenta','LOGIN_REQUEST','1',56,1,'2026-05-28 10:01:01',NULL,'{\"expira_en\":\"2026-05-28T10:05:56.482Z\"}'),
+('Cuenta','LOGIN_OK','1',57,1,'2026-05-28 10:01:24',NULL,NULL),
+('Cuenta','LOGIN_REQUEST','1',58,1,'2026-05-28 10:03:40',NULL,'{\"expira_en\":\"2026-05-28T10:08:35.263Z\"}'),
+('Cuenta','LOGIN_OK','1',59,1,'2026-05-28 10:03:55',NULL,NULL),
+('Cuenta','LOGIN_REQUEST','1',60,1,'2026-06-03 03:55:28',NULL,'{\"expira_en\":\"2026-06-03T04:00:22.474Z\"}'),
+('Cuenta','LOGIN_OK','1',61,1,'2026-06-03 03:55:46',NULL,NULL),
+('ReglaTurno','INSERT','8',62,1,'2026-06-03 04:03:01',NULL,'{\"id_regla\":8,\"id_sucursal\":1,\"id_tipo_turno\":2,\"dia_semana\":2,\"nombre\":\"Tarde Martes\",\"hora_entrada\":\"18:00\",\"hora_salida\":\"01:00\"}'),
+('ReglaTurno','INSERT','9',63,1,'2026-06-03 04:03:03',NULL,'{\"id_regla\":9,\"id_sucursal\":1,\"id_tipo_turno\":2,\"dia_semana\":1,\"nombre\":\"Tarde Lunes\",\"hora_entrada\":\"18:00\",\"hora_salida\":\"01:00\"}'),
+('Cuenta','LOGIN_REQUEST','1',64,1,'2026-06-03 05:56:15',NULL,'{\"expira_en\":\"2026-06-03T06:01:09.224Z\"}'),
+('Cuenta','LOGIN_REQUEST','1',65,1,'2026-06-03 06:01:43',NULL,'{\"expira_en\":\"2026-06-03T06:06:37.791Z\"}'),
+('Cuenta','LOGIN_OK','1',66,1,'2026-06-03 06:02:05',NULL,NULL),
+('ReglaTurno','INSERT','10',67,1,'2026-06-03 06:04:24',NULL,'{\"id_regla\":10,\"id_sucursal\":1,\"id_tipo_turno\":1,\"nombre\":\"Limpieza\",\"hora_entrada\":\"10:00\",\"hora_salida\":\"17:30\",\"dias\":[3]}'),
+('ReglaTurno','INSERT','11',68,1,'2026-06-03 06:05:29',NULL,'{\"id_regla\":11,\"id_sucursal\":1,\"id_tipo_turno\":2,\"nombre\":\"T1\",\"hora_entrada\":\"11:00\",\"hora_salida\":\"18:00\",\"dias\":[1,2,3,4]}'),
+('ReglaTurno','UPDATE','1',69,1,'2026-06-03 06:16:30','{\"nombre\":\"T1\",\"hora_entrada\":\"11:00:00\",\"hora_salida\":\"18:00:00\",\"dias\":[1,2,4,6,7]}','{\"nombre\":\"T1\",\"hora_entrada\":\"11:00\",\"hora_salida\":\"18:00\",\"dias\":[1,2,4,6]}'),
+('ReglaTurno','DELETE','11',70,1,'2026-06-03 06:16:37','{\"id_regla\":11,\"id_tipo_turno\":2,\"hora_entrada\":\"11:00:00\",\"hora_salida\":\"18:00:00\",\"nombre\":\"T1\",\"id_sucursal\":1,\"dias\":[1,2,3,4]}',NULL),
+('ReglaTurno','INSERT','12',71,1,'2026-06-03 06:17:09',NULL,'{\"id_regla\":12,\"id_sucursal\":1,\"id_tipo_turno\":1,\"nombre\":\"T3\",\"hora_entrada\":\"11:00\",\"hora_salida\":\"17:00\",\"dias\":[7]}'),
+('ReglaTurno','DELETE','12',72,1,'2026-06-03 06:20:26','{\"id_regla\":12,\"id_tipo_turno\":1,\"hora_entrada\":\"11:00:00\",\"hora_salida\":\"17:00:00\",\"nombre\":\"T3\",\"id_sucursal\":1,\"dias\":[7]}',NULL),
+('DetalleCuentaSucursal','UPDATE','5',73,5,'2026-06-03 06:23:13','{\"id_sucursal\":1}','{\"id_sucursal\":3}'),
+('Cuenta','LOGIN_REQUEST','5',74,5,'2026-06-03 06:32:10',NULL,'{\"expira_en\":\"2026-06-03T06:37:04.756Z\"}'),
+('Cuenta','LOGIN_OK','5',75,5,'2026-06-03 06:32:27',NULL,NULL),
+('ReglaTurno','INSERT','13',76,5,'2026-06-03 06:44:15',NULL,'{\"id_regla\":13,\"id_sucursal\":3,\"id_tipo_turno\":1,\"nombre\":\"T1\",\"hora_entrada\":\"11:00\",\"hora_salida\":\"18:00\",\"dias\":[1,2,3,4,5,6,7]}'),
+('ReglaTurno','INSERT','14',77,5,'2026-06-03 06:44:41',NULL,'{\"id_regla\":14,\"id_sucursal\":3,\"id_tipo_turno\":2,\"nombre\":\"T2\",\"hora_entrada\":\"18:00\",\"hora_salida\":\"01:00\",\"dias\":[1,2,3,4,5,6,7]}'),
+('Cuenta','LOGIN_REQUEST','5',78,5,'2026-06-04 02:24:26',NULL,'{\"expira_en\":\"2026-06-04T02:29:12.265Z\"}'),
+('Cuenta','LOGIN_OK','5',79,5,'2026-06-04 02:24:39',NULL,NULL),
+('Cuenta','LOGIN_REQUEST','5',80,5,'2026-06-04 04:25:04',NULL,'{\"expira_en\":\"2026-06-04T04:29:58.230Z\"}'),
+('Cuenta','LOGIN_OK','5',81,5,'2026-06-04 04:25:23',NULL,NULL),
+('Cuenta','LOGIN_REQUEST','5',82,5,'2026-06-04 05:08:55',NULL,'{\"expira_en\":\"2026-06-04T05:13:48.678Z\"}'),
+('Cuenta','LOGIN_OK','5',83,5,'2026-06-04 05:09:19',NULL,NULL),
+('Cuenta','LOGIN_REQUEST','5',84,5,'2026-06-04 08:12:46',NULL,'{\"expira_en\":\"2026-06-04T08:17:41.442Z\"}'),
+('Cuenta','LOGIN_OK','5',85,5,'2026-06-04 08:13:07',NULL,NULL);
 /*!40000 ALTER TABLE `AuditoriaCuenta` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -186,8 +238,8 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `CodigoCuenta` WRITE;
 /*!40000 ALTER TABLE `CodigoCuenta` DISABLE KEYS */;
 INSERT INTO `CodigoCuenta` VALUES
-(1,'$argon2id$v=19$m=65536,t=3,p=1$M8JZNBG5tVeUBY/vk+iXBQ$YwUJQDH8XTg8dRucD3F9LwGRxG04wh11NTakjKi52Ao','2026-05-23 08:17:39','2026-05-23 08:22:39',0,'2026-05-23 08:18:02'),
-(5,'$argon2id$v=19$m=65536,t=3,p=1$6UB+PwiHR7hanIaecRFCnw$nTsgpA1Z+/Nl8fp/4c9wo0HjE92ylxz8hBRzpwSmNT0','2026-05-20 10:09:45','2026-05-20 10:14:45',0,'2026-05-20 10:10:05');
+(1,'$argon2id$v=19$m=65536,t=3,p=1$k/qfl48/eZxErp7SLavh+g$j/BnEG/p4RlQFckefuipf9KqAZY/7UFaRdLu8Joj1Kw','2026-06-03 06:01:37','2026-06-03 06:06:37',0,'2026-06-03 06:02:05'),
+(5,'$argon2id$v=19$m=65536,t=3,p=1$mYGxK9QIoTSX7Em5RnSOYg$pvMpf7p6wNALf5FiVldiP8zUpI/ZtrVxMKELhzdnC04','2026-06-04 08:12:41','2026-06-04 08:17:41',0,'2026-06-04 08:13:07');
 /*!40000 ALTER TABLE `CodigoCuenta` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -247,9 +299,6 @@ CREATE TABLE `Cuenta` (
   `mail` varchar(100) NOT NULL,
   `id_local` int(11) NOT NULL,
   `id_tipo_cuenta` tinyint(4) NOT NULL,
-  `activada` tinyint(1) NOT NULL,
-  `bloqueada` tinyint(1) NOT NULL DEFAULT 0,
-  `FECHA_BLOQUEO` datetime DEFAULT NULL,
   PRIMARY KEY (`id_cuenta`),
   UNIQUE KEY `Cuenta_UNIQUE` (`mail`),
   KEY `Cuenta_Local_FK` (`id_local`),
@@ -267,8 +316,8 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `Cuenta` WRITE;
 /*!40000 ALTER TABLE `Cuenta` DISABLE KEYS */;
 INSERT INTO `Cuenta` VALUES
-(1,'Pablo','Gutiérrez','pablojgut03@gmail.com',1,1,1,0,NULL),
-(5,'Jhon','Doe','biglord069@gmail.com',1,2,1,0,NULL);
+(1,'Pablo','Gutiérrez','pablojgut03@gmail.com',1,1),
+(5,'Jhon','Doe','biglord069@gmail.com',1,2);
 /*!40000 ALTER TABLE `Cuenta` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -299,6 +348,9 @@ CREATE TABLE `DetalleCuenta` (
 SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `DetalleCuenta` WRITE;
 /*!40000 ALTER TABLE `DetalleCuenta` DISABLE KEYS */;
+INSERT INTO `DetalleCuenta` VALUES
+(1,1,'2026-05-25 05:21:44'),
+(5,1,'2026-05-25 05:21:44');
 /*!40000 ALTER TABLE `DetalleCuenta` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -334,8 +386,57 @@ INSERT INTO `DetalleCuentaSucursal` VALUES
 (1,2,'2026-03-03 00:00:00'),
 (1,3,'2026-03-03 00:00:00'),
 (1,4,'2026-03-03 00:00:00'),
-(5,1,'2026-05-07 02:53:04');
+(5,3,'2026-06-03 06:23:13');
 /*!40000 ALTER TABLE `DetalleCuentaSucursal` ENABLE KEYS */;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
+-- Table structure for table `DetalleDia`
+--
+
+DROP TABLE IF EXISTS `DetalleDia`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DetalleDia` (
+  `num` int(11) NOT NULL,
+  `id_regla` int(11) NOT NULL,
+  PRIMARY KEY (`num`,`id_regla`),
+  KEY `DetalleDias_ReglaTurno_FK` (`id_regla`),
+  CONSTRAINT `DetalleDias_DiaSemana_FK` FOREIGN KEY (`num`) REFERENCES `DiaSemana` (`num`),
+  CONSTRAINT `DetalleDias_ReglaTurno_FK` FOREIGN KEY (`id_regla`) REFERENCES `ReglaTurno` (`id_regla`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `DetalleDia`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `DetalleDia` WRITE;
+/*!40000 ALTER TABLE `DetalleDia` DISABLE KEYS */;
+INSERT INTO `DetalleDia` VALUES
+(1,1),
+(1,13),
+(1,14),
+(2,1),
+(2,13),
+(2,14),
+(3,10),
+(3,13),
+(3,14),
+(4,1),
+(4,13),
+(4,14),
+(5,13),
+(5,14),
+(6,1),
+(6,13),
+(6,14),
+(7,13),
+(7,14);
+/*!40000 ALTER TABLE `DetalleDia` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
@@ -438,9 +539,9 @@ LOCK TABLES `DetalleJornada` WRITE;
 /*!40000 ALTER TABLE `DetalleJornada` DISABLE KEYS */;
 INSERT INTO `DetalleJornada` VALUES
 (1,3,'2026-04-17 00:47:57'),
-(2,1,'2026-04-17 00:48:51'),
-(3,1,'2026-04-17 00:49:38'),
-(4,1,'2026-04-17 00:48:40'),
+(2,4,'2026-04-17 00:48:51'),
+(3,4,'2026-04-17 00:49:38'),
+(4,4,'2026-04-17 00:48:40'),
 (9,3,'2026-04-17 00:48:18'),
 (11,2,'2026-04-16 23:57:05'),
 (13,4,'2026-04-28 09:42:51'),
@@ -496,6 +597,43 @@ INSERT INTO `DetalleJornadaLocal` VALUES
 (1,4,'2026-04-15 00:00:00'),
 (1,5,'2026-04-15 00:00:00');
 /*!40000 ALTER TABLE `DetalleJornadaLocal` ENABLE KEYS */;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
+-- Table structure for table `DiaSemana`
+--
+
+DROP TABLE IF EXISTS `DiaSemana`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `DiaSemana` (
+  `num` int(11) NOT NULL AUTO_INCREMENT,
+  `dia` enum('LUNES','MARTES','MIÉRCOLES','JUEVES','VIERNES','SABADO','DOMINGO') NOT NULL,
+  `abreviatura` enum('LUN','MAR','MIE','JUE','VIE','SAB','DOM') NOT NULL,
+  PRIMARY KEY (`num`),
+  UNIQUE KEY `DiaSemana_UNIQUE` (`dia`),
+  UNIQUE KEY `DiaSemana_UNIQUE_1` (`abreviatura`)
+) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `DiaSemana`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `DiaSemana` WRITE;
+/*!40000 ALTER TABLE `DiaSemana` DISABLE KEYS */;
+INSERT INTO `DiaSemana` VALUES
+(1,'LUNES','LUN'),
+(2,'MARTES','MAR'),
+(3,'MIÉRCOLES','MIE'),
+(4,'JUEVES','JUE'),
+(5,'VIERNES','VIE'),
+(6,'SABADO','SAB'),
+(7,'DOMINGO','DOM');
+/*!40000 ALTER TABLE `DiaSemana` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
@@ -652,7 +790,7 @@ CREATE TABLE `EstadoCuenta` (
   `estado` varchar(15) NOT NULL,
   PRIMARY KEY (`id_estado`),
   UNIQUE KEY `EstadoCuenta_UNIQUE` (`estado`)
-) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -665,6 +803,7 @@ LOCK TABLES `EstadoCuenta` WRITE;
 INSERT INTO `EstadoCuenta` VALUES
 (1,'ACTIVO'),
 (3,'BLOQUEADO'),
+(4,'ELIMINADO'),
 (2,'INACTIVO');
 /*!40000 ALTER TABLE `EstadoCuenta` ENABLE KEYS */;
 UNLOCK TABLES;
@@ -823,10 +962,23 @@ INSERT INTO `Horario` VALUES
 (1,1,'2026-04-03',1,'11:00:00','18:00:00','07:00:00',1,1),
 (1,1,'2026-04-04',1,'11:00:00','18:00:00','07:00:00',1,1),
 (1,2,'2026-03-30',1,'11:00:00','18:00:00','07:00:00',1,1),
+(1,3,'2026-05-30',2,'11:50:00','02:00:00','14:10:00',1,1),
 (2,1,'2026-03-30',2,'11:00:00','18:00:00','07:00:00',1,2),
 (2,1,'2026-04-27',2,'11:00:00','18:00:00','07:00:00',1,2),
 (2,3,'2026-04-01',1,'11:00:00','18:30:00','07:30:00',1,2),
+(2,3,'2026-05-25',1,'11:50:00','18:00:00','06:10:00',1,2),
+(2,3,'2026-05-26',1,'11:00:00','18:00:00','07:00:00',1,2),
+(2,3,'2026-05-27',1,'11:00:00','18:30:00','07:30:00',1,2),
+(2,3,'2026-05-28',1,'11:00:00','18:30:00','07:30:00',1,2),
+(2,3,'2026-05-29',1,'11:00:00','18:30:00','07:30:00',1,2),
+(2,3,'2026-05-30',1,'11:50:00','18:00:00','06:10:00',1,2),
 (3,3,'2026-04-01',3,'11:00:00','18:30:00','07:30:00',1,3),
+(3,3,'2026-05-25',2,'18:00:00','01:00:00','07:00:00',2,1),
+(3,3,'2026-05-26',1,'18:00:00','01:00:00','07:00:00',2,1),
+(3,3,'2026-05-27',1,'18:00:00','01:00:00','07:00:00',2,1),
+(3,3,'2026-05-28',1,'18:30:00','01:00:00','06:30:00',2,1),
+(3,3,'2026-05-29',1,'18:30:00','02:00:00','07:30:00',2,1),
+(3,3,'2026-05-30',1,'18:00:00','02:00:00','08:00:00',2,1),
 (4,1,'2026-03-30',2,'11:00:00','18:30:00','07:30:00',1,1),
 (4,1,'2026-03-31',2,'11:00:00','18:00:00','07:00:00',1,2),
 (4,2,'2026-04-01',1,'11:00:00','18:00:00','07:00:00',1,1),
@@ -841,10 +993,24 @@ INSERT INTO `Horario` VALUES
 (18,1,'2026-05-26',2,'10:00:00','17:30:00','07:30:00',1,1),
 (18,1,'2026-05-27',1,'11:00:00','18:00:00','07:00:00',1,1),
 (18,2,'2026-05-27',1,'18:00:00','01:30:00','07:30:00',2,1),
+(21,3,'2026-05-25',3,'11:30:00','18:30:00','07:00:00',1,3),
 (22,1,'2026-04-28',2,'11:00:00','18:00:00','07:00:00',1,1),
 (26,3,'2026-04-01',1,'18:30:00','01:30:00','07:00:00',2,2),
+(26,3,'2026-05-25',1,'18:00:00','01:00:00','07:00:00',2,2),
+(26,3,'2026-05-26',2,'18:00:00','01:00:00','07:00:00',2,2),
+(26,3,'2026-05-27',2,'18:00:00','01:00:00','07:00:00',2,2),
+(26,3,'2026-05-28',2,'18:30:00','01:00:00','06:30:00',2,2),
+(26,3,'2026-05-29',2,'18:30:00','02:00:00','07:30:00',2,2),
+(26,3,'2026-05-31',1,'18:00:00','01:00:00','07:00:00',2,2),
 (27,3,'2026-04-01',2,'11:00:00','01:30:00','14:30:00',1,1),
-(28,3,'2026-04-01',2,'18:00:00','01:30:00','07:30:00',2,3);
+(27,3,'2026-05-25',2,'11:00:00','18:30:00','07:30:00',1,1),
+(27,3,'2026-05-26',2,'11:50:00','18:00:00','06:10:00',1,1),
+(27,3,'2026-05-27',2,'11:50:00','18:30:00','06:40:00',1,1),
+(27,3,'2026-05-28',2,'11:00:00','18:30:00','07:30:00',1,1),
+(27,3,'2026-05-29',2,'11:00:00','18:30:00','07:30:00',1,1),
+(27,3,'2026-05-31',1,'11:50:00','18:30:00','06:40:00',1,1),
+(28,3,'2026-04-01',2,'18:00:00','01:30:00','07:30:00',2,3),
+(28,3,'2026-05-25',3,'18:00:00','01:00:00','07:00:00',2,3);
 /*!40000 ALTER TABLE `Horario` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -894,6 +1060,7 @@ INSERT INTO `HorasLibro` VALUES
 (1,'2026-05-14','11:00:00','18:00:00','07:00:00'),
 (1,'2026-05-15','11:00:00','18:00:00','07:00:00'),
 (1,'2026-05-16','11:00:00','18:00:00','07:00:00'),
+(3,'2026-04-27','11:00:00','18:00:00','07:00:00'),
 (11,'2026-03-30','11:00:00','18:00:00','07:00:00'),
 (11,'2026-03-31','11:00:00','18:00:00','07:00:00'),
 (11,'2026-04-01','11:00:00','18:00:00','07:00:00'),
@@ -1154,7 +1321,6 @@ DROP TABLE IF EXISTS `ReglaTurno`;
 CREATE TABLE `ReglaTurno` (
   `id_regla` int(11) NOT NULL AUTO_INCREMENT,
   `id_tipo_turno` int(11) NOT NULL,
-  `dia_semana` tinyint(4) NOT NULL,
   `hora_entrada` time NOT NULL,
   `hora_salida` time NOT NULL,
   `nombre` varchar(20) DEFAULT NULL,
@@ -1164,7 +1330,7 @@ CREATE TABLE `ReglaTurno` (
   KEY `ReglaTurno_Sucursal_FK` (`id_sucursal`),
   CONSTRAINT `ReglaTurno_Sucursal_FK` FOREIGN KEY (`id_sucursal`) REFERENCES `Sucursal` (`id_sucursal`),
   CONSTRAINT `ReglaTurno_TipoTurno_FK` FOREIGN KEY (`id_tipo_turno`) REFERENCES `TipoTurno` (`id_tipo_turno`)
-) ENGINE=InnoDB AUTO_INCREMENT=8 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=15 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -1175,13 +1341,10 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `ReglaTurno` WRITE;
 /*!40000 ALTER TABLE `ReglaTurno` DISABLE KEYS */;
 INSERT INTO `ReglaTurno` VALUES
-(1,1,1,'11:00:00','18:00:00','Turno Mañana',1),
-(2,1,2,'10:00:00','17:30:00','Limpieza',1),
-(3,1,3,'11:00:00','18:00:00','Turno Mañana',1),
-(4,1,1,'11:00:00','18:00:00','Lunes',3),
-(5,1,4,'11:00:00','18:00:00','Turno Mañana',1),
-(6,1,5,'11:00:00','18:30:00','Turno Mañana',1),
-(7,1,6,'11:00:00','18:00:00','Turno Mañana',1);
+(1,1,'11:00:00','18:00:00','T1',1),
+(10,1,'10:00:00','17:30:00','Limpieza',1),
+(13,1,'11:00:00','18:00:00','T1',3),
+(14,2,'18:00:00','01:00:00','T2',3);
 /*!40000 ALTER TABLE `ReglaTurno` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -1813,4 +1976,4 @@ DELIMITER ;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*M!100616 SET NOTE_VERBOSITY=@OLD_NOTE_VERBOSITY */;
 
--- Dump completed on 2026-05-23  4:30:47
+-- Dump completed on 2026-06-04  5:04:33

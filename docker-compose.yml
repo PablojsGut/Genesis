@@ -1,0 +1,82 @@
+services:
+
+  mariadb:
+    image: mariadb:10.11
+    container_name: genesis-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - mariadb_data:/var/lib/mysql
+      - ./dump-Genesis-202606040504.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    ports:
+      - "3307:3306"
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  genesis-api-app:
+    build:
+      context: ./genesis-api-app
+    container_name: genesis-api-app
+    restart: unless-stopped
+    depends_on:
+      mariadb:
+        condition: service_healthy
+    environment:
+      DB_HOST: ${DB_HOST}
+      DB_PORT: ${DB_PORT}
+      DB_USER: ${DB_USER}
+      DB_PASSWORD: ${DB_PASSWORD}
+      DB_NAME: ${DB_NAME}
+      DB_DIALECT: ${DB_DIALECT}
+      PORT: 3003
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
+      API_KEY: ${API_KEY}
+      RESPONSE_ENCRYPTION_KEY: ${RESPONSE_ENCRYPTION_KEY}
+      MAIL_HOST: ${MAIL_HOST}
+      MAIL_PORT: ${MAIL_PORT}
+      MAIL_USER: ${MAIL_USER}
+      MAIL_PASS: ${MAIL_PASS}
+    ports:
+      - "3003:3003"
+
+  genesis-apis:
+    build:
+      context: ./genesis-apis
+    container_name: genesis-apis
+    restart: unless-stopped
+    environment:
+      PORT: 3004
+      API_KEY: ${API_KEY_APIS}
+      RESPONSE_ENCRYPTION_KEY: ${RESPONSE_ENCRYPTION_KEY}
+      DATE_HOLIDAYS: ${DATE_HOLIDAYS}
+      JSON_COMUNAS: ${JSON_COMUNAS}
+    ports:
+      - "3004:3004"
+
+  genesis-app-web:
+    build:
+      context: ./genesis-app-web
+      args:
+        VITE_API_APP: ${VITE_API_APP}
+        VITE_API_APP_KEY: ${VITE_API_APP_KEY}
+        VITE_APIS: ${VITE_APIS}
+        VITE_APIS_KEY: ${VITE_APIS_KEY}
+        VITE_ENCRYPTION_KEY: ${VITE_ENCRYPTION_KEY}
+    container_name: genesis-app-web
+    restart: unless-stopped
+    ports:
+      - "8080:80"
+    depends_on:
+      - genesis-api-app
+      - genesis-apis
+
+volumes:
+  mariadb_data:
