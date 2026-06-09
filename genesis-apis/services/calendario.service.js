@@ -99,6 +99,8 @@ export async function obtenerCalendarioMes(year, mesNumero) {
         abreviacion:     diaModel.abreviacion,
         es_feriado:      diaModel.es_feriado,
         nombre_feriado:  diaModel.nombre_feriado,
+        isIrrenunciable: diaModel.isIrrenunciable,
+        requiresSpecialValidation: diaModel.requiresSpecialValidation,
         fecha:           fechaStr,
         pertenece_mes:   fechaActual.getMonth() === (mesNumero-1),
         cambio_hora:     mapaCambiosHora[fechaStr] ?? null

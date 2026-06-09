@@ -2,81 +2,113 @@
   {
     "date": "01-01",
     "localName": "Año Nuevo",
-    "type": "constante"
+    "type": "constante",
+    "isIrrenunciable": true,
+    "requiresSpecialValidation": true
   },
   {
     "date": null,
     "localName": "Viernes Santo",
-    "type": "variable"
+    "type": "variable",
+    "isIrrenunciable": false,
+    "requiresSpecialValidation": false
   },
   {
     "date": null,
     "localName": "Sábado Santo",
-    "type": "variable"
+    "type": "variable",
+    "isIrrenunciable": false,
+    "requiresSpecialValidation": false
   },
   {
     "date": "01-05",
-    "localName": "Día del Trabajador",
-    "type": "constante"
+    "localName": "Día del Trabajo",
+    "type": "constante",
+    "isIrrenunciable": true,
+    "requiresSpecialValidation": true
   },
   {
     "date": "21-05",
     "localName": "Día de las Glorias Navales",
-    "type": "constante"
+    "type": "constante",
+    "isIrrenunciable": false,
+    "requiresSpecialValidation": false
   },
   {
     "date": null,
     "localName": "Corpus Christi",
-    "type": "variable"
+    "type": "variable",
+    "isIrrenunciable": false,
+    "requiresSpecialValidation": false
   },
   {
     "date": null,
     "localName": "San Pedro y San Pablo",
-    "type": "variable"
+    "type": "variable",
+    "isIrrenunciable": false,
+    "requiresSpecialValidation": false
   },
   {
     "date": "16-07",
     "localName": "Virgen del Carmen",
-    "type": "constante"
+    "type": "constante",
+    "isIrrenunciable": false,
+    "requiresSpecialValidation": false
   },
   {
     "date": null,
     "localName": "Asunción de la Virgen",
-    "type": "variable"
+    "type": "variable",
+    "isIrrenunciable": false,
+    "requiresSpecialValidation": false
   },
   {
     "date": "18-09",
-    "localName": "Independencia de Chile",
-    "type": "constante"
+    "localName": "Fiestas Patrias",
+    "type": "constante",
+    "isIrrenunciable": true,
+    "requiresSpecialValidation": true
   },
   {
     "date": "19-09",
     "localName": "Día de las Glorias del Ejército",
-    "type": "constante"
+    "type": "constante",
+    "isIrrenunciable": true,
+    "requiresSpecialValidation": true
   },
   {
     "date": null,
     "localName": "Encuentro de Dos Mundos",
-    "type": "variable"
+    "type": "variable",
+    "isIrrenunciable": false,
+    "requiresSpecialValidation": false
   },
   {
     "date": "31-10",
-    "localName": "Día de las Iglesias Evangélicas y Protestantes",
-    "type": "constante"
+    "localName": "Día Nacional de las Iglesias Evangélicas y Protestantes",
+    "type": "constante",
+    "isIrrenunciable": false,
+    "requiresSpecialValidation": false
   },
   {
     "date": null,
-    "localName": "Todos los Santos",
-    "type": "variable"
+    "localName": "Día de Todos los Santos",
+    "type": "variable",
+    "isIrrenunciable": false,
+    "requiresSpecialValidation": false
   },
   {
     "date": "08-12",
     "localName": "Inmaculada Concepción",
-    "type": "constante"
+    "type": "constante",
+    "isIrrenunciable": false,
+    "requiresSpecialValidation": false
   },
   {
     "date": "25-12",
-    "localName": "Navidad",
-    "type": "constante"
+    "localName": "Navidad / Natividad del Señor",
+    "type": "constante",
+    "isIrrenunciable": true,
+    "requiresSpecialValidation": true
   }
 ]

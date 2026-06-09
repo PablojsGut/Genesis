@@ -52,6 +52,7 @@ function CalendarioMes({ modo = "crear" }) {
           fecha: d.fecha,
           esFeriado: d.es_feriado,
           nombreFeriado: d.nombre_feriado,
+          isIrrenunciable: d.isIrrenunciable,
           pertenece_mes: d.pertenece_mes,
 
           // ⭐ IMPORTANTE

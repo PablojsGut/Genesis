@@ -17,49 +17,63 @@ const __dirname = path.dirname(__filename);
 // ================================
 function transformarEstructura(apiData) {
   return apiData.map(h => ({
-    date: h.date,   // ISO COMPLETO
+    date: h.date,
     localName: h.localName,
-    type: "constante"
+    type: "constante",
+    isIrrenunciable: h.isIrrenunciable ?? false,
+    requiresSpecialValidation: h.requiresSpecialValidation ?? false
   }));
 }
 
-
 // ================================
-// Cargar desde archivo por año
+// Normalizar fecha DD-MM → YYYY-MM-DD
 // ================================
-async function cargarArchivoPorYear(year) {
-  try {
-    const filePath = path.join(
-      __dirname,
-      `../assets/holidays/holidays_${year}.json`
-    );
-
-    const data = await fs.readFile(filePath, "utf-8");
-    return JSON.parse(data);
-  } catch {
-    return null;
-  }
+function normalizarFecha(date, year) {
+  if (!date) return null;
+  const [dd, mm] = date.split("-");
+  return `${year}-${mm}-${dd}`;
 }
 
 // ================================
 // Cargar archivo base
 // ================================
-async function cargarArchivoBase() {
+async function cargarArchivoBase(year) {
   try {
-    const filePath = path.join(
-      __dirname,
-      "../assets/holidays.json"
-    );
-
+    const filePath = path.join(__dirname, "../assets/holidays.json");
     const data = await fs.readFile(filePath, "utf-8");
-    return JSON.parse(data);
+    const raw = JSON.parse(data);
+
+    return raw.map(h => ({
+      ...h,
+      date: normalizarFecha(h.date, year)
+    }));
   } catch {
     return null;
   }
 }
 
 // ================================
-// Obtener holidays SIN guardar archivo
+// Enriquecer feriados con campos del base
+// ================================
+async function enriquecerConBase(feriados, year) {
+  const base = await cargarArchivoBase(year);
+  if (!base) return feriados;
+
+  return feriados.map(h => {
+    const match = base.find(b => b.localName === h.localName);
+    if (match) {
+      return {
+        ...h,
+        isIrrenunciable: match.isIrrenunciable ?? false,
+        requiresSpecialValidation: match.requiresSpecialValidation ?? false
+      };
+    }
+    return h;
+  });
+}
+
+// ================================
+// Obtener holidays del year
 // ================================
 export async function obtenerHolidaysDelYear(year) {
 
@@ -75,65 +89,20 @@ export async function obtenerHolidaysDelYear(year) {
     if (!response.ok) throw new Error("API error");
 
     const apiData = await response.json();
-    const transformed = transformarEstructura(apiData);
+    let transformed = transformarEstructura(apiData);
+    transformed = await enriquecerConBase(transformed, year);
 
     holidaysCache[year] = transformed;
     return transformed;
 
   } catch (err) {
-    console.warn("⚠ API falló, intentando archivo local...");
+    console.warn("⚠ API falló, usando archivo holidays.json base...");
   }
 
-  // 2️⃣ Archivo por año
-  const fileYear = await cargarArchivoPorYear(year);
-  if (fileYear) {
-    holidaysCache[year] = fileYear;
-    return fileYear;
-  }
-
-  // 3️⃣ Archivo base
-  const base = await cargarArchivoBase();
+  // 2️⃣ Archivo base (fallback)
+  const base = await cargarArchivoBase(year);
   holidaysCache[year] = base || [];
 
   return base || [];
-}
-
-// ================================
-// FUNCIÓN PARA GENERAR ARCHIVO (MANUAL)
-// ================================
-export async function generarArchivoHolidays(year) {
-
-  const dir = path.join(__dirname, "../assets/holidays");
-  const filePath = path.join(dir, `holidays_${year}.json`);
-
-  // ✅ NO GENERAR SI YA EXISTE
-  try {
-    await fs.access(filePath);
-    console.log("✔ Holidays ya existen");
-    return;
-  } catch {}
-
-  try {
-    const url = `${process.env.DATE_HOLIDAYS}/${year}/CL`;
-    const response = await fetch(url);
-
-    if (!response.ok) throw new Error("API error");
-
-    const apiData = await response.json();
-    const transformed = transformarEstructura(apiData);
-
-    await fs.mkdir(dir, { recursive: true });
-
-    await fs.writeFile(
-      filePath,
-      JSON.stringify(transformed, null, 2),
-      "utf-8"
-    );
-
-    console.log(`✅ Archivo generado: ${filePath}`);
-
-  } catch (err) {
-    console.error("❌ No se pudo generar archivo:", err.message);
-  }
 }
 

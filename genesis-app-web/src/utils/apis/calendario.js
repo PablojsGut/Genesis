@@ -16,23 +16,35 @@ const parseEncryptedJson = async (response) => {
 export const getCalendario = async (año, mes) => {
   try {
 
-    // 🔹 Obtener calendario y cumpleaños en paralelo
-    const [calResponse, cumpleanios] = await Promise.all([
-      fetch(`${URL}/calendario/${año}/${mes}`, {
-        method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-api-key': KEY
-        },
-      }),
-      getCumpleaniosMes(mes)
-    ]);
+    // 🔹 Obtener calendario primero
+    const calResponse = await fetch(`${URL}/calendario/${año}/${mes}`, {
+      method: 'GET',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': KEY
+      },
+    });
 
     if (!calResponse.ok) {
       throw new Error(`Error al obtener el calendario ${mes}/${año}`);
     }
 
     const calendario = await calResponse.json();
+
+    // 🔹 Identificar meses que aparecen en el grid (para cubrir días overflow)
+    const mesesEnCalendario = new Set();
+    calendario.semanas.forEach(semana => {
+      semana.dias.forEach(dia => {
+        const [, mm] = dia.fecha.split("/");
+        mesesEnCalendario.add(parseInt(mm));
+      });
+    });
+
+    // 🔹 Obtener cumpleaños de TODOS esos meses en paralelo
+    const cumpleaniosArrays = await Promise.all(
+      [...mesesEnCalendario].map(m => getCumpleaniosMes(m))
+    );
+    const cumpleanios = cumpleaniosArrays.flat();
 
     // ================================
     // 🧠 Indexar cumpleaños por fecha

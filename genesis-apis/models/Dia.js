@@ -20,21 +20,23 @@ async function cargarDias() {
 
 export default class Dia {
 
-  constructor(numero, nombre, abreviacion, es_feriado=false, nombre_feriado=null) {
+  constructor(numero, nombre, abreviacion, es_feriado = false, nombre_feriado = null, isIrrenunciable = null, requiresSpecialValidation = null) {
     this.numero = numero;
     this.nombre = nombre;
     this.abreviacion = abreviacion;
     this.es_feriado = es_feriado;
     this.nombre_feriado = nombre_feriado;
+    this.isIrrenunciable = isIrrenunciable;
+    this.requiresSpecialValidation = requiresSpecialValidation;
   }
 
-  static async crearDesdeFecha(fecha, feriados=[]) {
+  static async crearDesdeFecha(fecha, feriados = []) {
     const dias = await cargarDias();
 
     const jsDay = fecha.getDay() || 7;
     const info = dias.find(d => d.numero === jsDay);
 
-    const iso = fecha.toISOString().slice(0,10);
+    const iso = fecha.toISOString().slice(0, 10);
     const feriado = feriados.find(f => f.date === iso);
 
     return new Dia(
@@ -42,7 +44,10 @@ export default class Dia {
       info.nombre,
       info.abreviacion,
       !!feriado,
-      feriado?.localName || null
+      feriado?.localName || null,
+      feriado?.isIrrenunciable ?? null,
+      feriado?.requiresSpecialValidation ?? null
     );
   }
 }
+

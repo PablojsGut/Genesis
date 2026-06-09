@@ -37,11 +37,17 @@ function SemanasAccordion({ semanas, onClickDia, mostrarDias = true, onClickSema
                 <div className="accordion-body d-flex gap-2 flex-wrap">
                   {semana.dias.map((dia) => {
                     let emojis = "";
-                    if (dia.esFeriado) emojis += " 🎉";
+                    if (dia.esFeriado) {
+                      emojis += dia.isIrrenunciable ? " ⚠️" : " 🎉";
+                    }
                     if (dia.cumpleanios && dia.cumpleanios.length > 0) emojis += " 🎂";
 
                     let popoverMsgs = [];
-                    if (dia.esFeriado) popoverMsgs.push(`Feriado: ${dia.nombreFeriado}`);
+                    if (dia.esFeriado) {
+                      popoverMsgs.push(dia.isIrrenunciable
+                        ? `⚠️ Feriado Irrenunciable: ${dia.nombreFeriado}`
+                        : `Feriado: ${dia.nombreFeriado}`);
+                    }
                     if (dia.cumpleanios && dia.cumpleanios.length > 0) {
                       const cumpleText = dia.cumpleanios
                         .map(c => c.nombre)

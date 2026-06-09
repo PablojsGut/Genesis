@@ -2,6 +2,7 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { getHorariosPorFiltro, getReglasBySucursal } from "../utils/apis/api-app/get";
+import { getCalendario } from "../utils/apis/calendario";
 import TarjetaTurno from "../components/crear_horarios/TarjetaTurno";
 import HorarioTabla from "../components/ver_horarios/HorarioTabla";
 import { getHorariosSemana } from "../utils/apis/api-app/get";
@@ -21,6 +22,7 @@ function TurnosDia() {
   const navigate = useNavigate();
   const dia = location.state?.dia;
   const idSucursal = location.state?.id_sucursal;
+  const [diaInfo, setDiaInfo] = useState(dia);
 
   const fechaParaApi = (fechaUrl) => {
     const [dd, mm, yyyy] = fechaUrl.split("-");
@@ -44,8 +46,11 @@ function TurnosDia() {
       {
         state: {
           dia: {
-            ...dia,
-            fecha: `${nuevoDD}/${nuevoMM}/${nuevoYYYY}`
+            fecha: `${nuevoDD}/${nuevoMM}/${nuevoYYYY}`,
+            esFeriado: false,
+            nombreFeriado: null,
+            isIrrenunciable: null,
+            cumpleanios: []
           },
           id_sucursal: idSucursal
         }
@@ -153,6 +158,32 @@ function TurnosDia() {
       setReglasPorTipo(data || []);
     })();
   }, [idSucursal]);
+
+  // ── Cargar info del día (feriado, cumpleaños) ──
+  useEffect(() => {
+    const cargarInfoDia = async () => {
+      if (!fecha) return;
+      const [dd, mm, yyyy] = fecha.split("-");
+      const data = await getCalendario(parseInt(yyyy), parseInt(mm));
+      if (!data?.semanas) return;
+      const semana = data.semanas.find(s =>
+        s.dias.some(d => d.fecha === `${dd}/${mm}/${yyyy}`)
+      );
+      const diaData = semana?.dias?.find(d => d.fecha === `${dd}/${mm}/${yyyy}`);
+      if (diaData) {
+        setDiaInfo({
+          texto: `${diaData.abreviacion} ${String(diaData.numero).padStart(2, "0")}`,
+          fecha: diaData.fecha,
+          esFeriado: diaData.es_feriado,
+          nombreFeriado: diaData.nombre_feriado,
+          isIrrenunciable: diaData.isIrrenunciable,
+          pertenece_mes: diaData.pertenece_mes,
+          cumpleanios: diaData.cumpleanios || []
+        });
+      }
+    };
+    cargarInfoDia();
+  }, [fecha]);
 
   // ── Polling cada 30 segundos ──
   useEffect(() => {
@@ -371,12 +402,14 @@ const obtenerResumenSemanalEmpleado = (idEmpleado, { excluirFecha = null, exclui
 
       {/* ===== Badges Info Día ===== */}
       {(() => {
-        const feriado = dia.esFeriado ? dia.nombreFeriado : null;
-        const cumpleanios = dia.cumpleanios?.map(c => c.nombre) || [];
+        const feriado = diaInfo.esFeriado ? diaInfo.nombreFeriado : null;
+        const cumpleanios = diaInfo.cumpleanios?.map(c => c.nombre) || [];
         return (
           <div className="text-center mb-3">
             {feriado && (
-              <span className="badge bg-warning text-dark ms-2">Feriado: {feriado}</span>
+              <span className={`badge ${diaInfo.isIrrenunciable ? 'bg-danger' : 'bg-warning text-dark'} ms-2`}>
+                {diaInfo.isIrrenunciable && '⚠️ '}Feriado: {feriado}
+              </span>
             )}
             {cumpleanios.length > 0 && (
               <span className="badge bg-success ms-2">Cumpleaños: {cumpleanios.join(", ")}</span>
