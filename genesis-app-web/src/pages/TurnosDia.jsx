@@ -22,6 +22,7 @@ function TurnosDia() {
   const navigate = useNavigate();
   const dia = location.state?.dia;
   const idSucursal = location.state?.id_sucursal;
+  const limitesGrid = location.state?.limitesGrid;
   const [diaInfo, setDiaInfo] = useState(dia);
 
   const fechaParaApi = (fechaUrl) => {
@@ -34,6 +35,15 @@ function TurnosDia() {
     const fechaActual = new Date(yyyy, mm - 1, dd);
 
     fechaActual.setDate(fechaActual.getDate() + direccion);
+
+    // 🔒 Validar que no se salga del grid completo
+    if (limitesGrid) {
+      const [pdd, pmm, paaaa] = limitesGrid.primeraFecha.split("/");
+      const [udd, umm, uaaa] = limitesGrid.ultimaFecha.split("/");
+      const minDate = new Date(paaaa, pmm - 1, pdd);
+      const maxDate = new Date(uaaa, umm - 1, udd);
+      if (fechaActual < minDate || fechaActual > maxDate) return;
+    }
 
     const nuevoDD = String(fechaActual.getDate()).padStart(2, "0");
     const nuevoMM = String(fechaActual.getMonth() + 1).padStart(2, "0");
@@ -52,7 +62,8 @@ function TurnosDia() {
             isIrrenunciable: null,
             cumpleanios: []
           },
-          id_sucursal: idSucursal
+          id_sucursal: idSucursal,
+          limitesGrid
         }
       }
     );
@@ -353,23 +364,35 @@ const obtenerResumenSemanalEmpleado = (idEmpleado, { excluirFecha = null, exclui
 
   const diaActualISO = fechaParaApi(fecha); // "YYYY-MM-DD"
 
+  // 🔒 Calcular límites para ocultar fechas (basado en fechas exactas del grid)
+  const esPrimerDiaGrid = limitesGrid
+    ? dia.fecha === limitesGrid.primeraFecha
+    : false;
+  const esUltimoDiaGrid = limitesGrid
+    ? dia.fecha === limitesGrid.ultimaFecha
+    : false;
+
   return (
     <div className="container mt-4">
 
       <div className="d-flex align-items-center justify-content-between mb-3">
 
-        <button
-          className="btn btn-outline-primary rounded-circle"
-          onClick={() => cambiarDia(-1)}
-          style={{
-            width: 45,
-            height: 45
-          }}
-        >
-          <i className="bi bi-chevron-left"></i>
-        </button>
+        {!esPrimerDiaGrid ? (
+          <button
+            className="btn btn-outline-primary rounded-circle"
+            onClick={() => cambiarDia(-1)}
+            style={{
+              width: 45,
+              height: 45
+            }}
+          >
+            <i className="bi bi-chevron-left"></i>
+          </button>
+        ) : (
+          <div style={{ width: 45, height: 45 }}></div>
+        )}
 
-        <div className="text-center">
+        <div className="text-center flex-grow-1">
           <h2 className="mb-1">
             {decodeURIComponent(sucursal)}
           </h2>
@@ -379,16 +402,20 @@ const obtenerResumenSemanalEmpleado = (idEmpleado, { excluirFecha = null, exclui
           </h4>
         </div>
 
-        <button
-          className="btn btn-outline-primary rounded-circle"
-          onClick={() => cambiarDia(1)}
-          style={{
-            width: 45,
-            height: 45
-          }}
-        >
-          <i className="bi bi-chevron-right"></i>
-        </button>
+        {!esUltimoDiaGrid ? (
+          <button
+            className="btn btn-outline-primary rounded-circle"
+            onClick={() => cambiarDia(1)}
+            style={{
+              width: 45,
+              height: 45
+            }}
+          >
+            <i className="bi bi-chevron-right"></i>
+          </button>
+        ) : (
+          <div style={{ width: 45, height: 45 }}></div>
+        )}
 
       </div>
 

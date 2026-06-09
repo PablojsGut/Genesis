@@ -103,9 +103,23 @@ function CalendarioMes({ modo = "crear" }) {
   const irADetalleDia = (dia) => {
     const fechaURL = dia.fecha.replaceAll("/", "-");
 
+    // Calcular primera y última fecha del grid completo
+    const primeraFecha = semanas[0]?.dias[0]?.fecha;
+    const ultimaSemana = semanas[semanas.length - 1];
+    const ultimaFecha = ultimaSemana?.dias[ultimaSemana.dias.length - 1]?.fecha;
+
     navigate(
       `/crear+horarios/${sucursal}/turnos/${fechaURL}`,
-      { state: { dia, id_sucursal: idSucursal } }
+      {
+        state: {
+          dia,
+          id_sucursal: idSucursal,
+          limitesGrid: {
+            primeraFecha,
+            ultimaFecha
+          }
+        }
+      }
     );
   };
 
