@@ -13,9 +13,7 @@ import { authorizeRoles } from "./middleware/roles.js";
 import detalleFuncionRoutes from "./routes/detalle_funcion.routes.js";
 import empleadoRoutes from "./routes/empleado.routes.js";
 import funcionRoutes from "./routes/funcion.routes.js";
-import historialDisponibilidadRoutes from "./routes/historial_disponibilidad.routes.js";
 import sucursalRoutes from "./routes/sucursal.routes.js";
-import tipoDisponibilidadRoutes from "./routes/tipo_disponibilidad.routes.js";
 import cuentaRoutes from "./routes/cuenta.routes.js";
 import tipoTurnoRoutes from "./routes/tipo_turno.routes.js";
 import horarioRoutes from "./routes/horario.routes.js";
@@ -131,8 +129,6 @@ sequelize.authenticate()
 app.use("/detalle-funcion",          checkApiKey, authenticateToken, authedLimiter, detalleFuncionRoutes);
 app.use("/empleado",                 checkApiKey, authenticateToken, authedLimiter, empleadoRoutes);
 app.use("/funcion",                  checkApiKey, authenticateToken, authedLimiter, funcionRoutes);
-app.use("/historial-disponibilidad", checkApiKey, authenticateToken, authedLimiter, historialDisponibilidadRoutes);
-app.use("/tipo-disponibilidad",      checkApiKey, authenticateToken, authedLimiter, tipoDisponibilidadRoutes);
 app.use("/sucursal",                 checkApiKey, authenticateToken, authedLimiter, sucursalRoutes);
 app.use("/tipo-turno",               checkApiKey, authenticateToken, authedLimiter, tipoTurnoRoutes);
 app.use("/horario",                  checkApiKey, authenticateToken, authedLimiter, horarioRoutes);

@@ -23,35 +23,6 @@ export const postFuncionesEmpleado = async (id_empleado, funciones) => {
   }
 };
 
-export const postHistorialDisponibilidad = async (
-  id_empleado,
-  id_tipo_disponibilidad,
-  fecha_inicio,
-  fecha_termino
-) => {
-  try {
-    const body = {
-      id_empleado,
-      id_tipo_disponibilidad
-    };
-
-    if (fecha_inicio) body.fecha_inicio = fecha_inicio;
-    if (fecha_termino) body.fecha_termino = fecha_termino;
-
-    const response = await fetch(`${URL}/historial-disponibilidad/`, {
-      method: "POST",
-      headers: getAuthHeaders(),
-      body: JSON.stringify(body)
-    });
-
-    return await handleResponse(response, "Error al registrar disponibilidad");
-
-  } catch (error) {
-    console.error("❌ Error en postHistorialDisponibilidad:", error.message);
-    throw error;
-  }
-};
-
 export const postEmpleadoCompleto = async (empleadoData) => {
   try {
     const response = await fetch(`${URL}/empleado/`, {

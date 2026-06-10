@@ -7,7 +7,6 @@ function Empleados() {
   const [sucursales, setSucursales] = useState([]);       // detalle con empleados
   const [sucursalesCbo, setSucursalesCbo] = useState([]); // lista plana para LocalCard
   const [funciones, setFunciones] = useState([]);
-  const [tiposDisponibilidad, setTiposDisponibilidad] = useState([]);
   const [activeTab, setActiveTab] = useState(null);
   const [loading, setLoading] = useState(true);
   const [jornadas, setJornadas] = useState([]);
@@ -33,14 +32,6 @@ function Empleados() {
           (combos.funciones ?? []).map((f) => ({
             ...f,
             Color: { codigo_css: f.codigo_css },
-          }))
-        );
-
-        // 🔹 DisponibilidadCard espera d.tipo_disponibilidad — adaptamos el campo
-        setTiposDisponibilidad(
-          (combos.disponibilidades ?? []).map((d) => ({
-            ...d,
-            tipo_disponibilidad: d.nombre,
           }))
         );
 
@@ -93,7 +84,6 @@ function Empleados() {
               idx={idx}
               sucursales={sucursalesCbo}       // 👈 lista plana del combo para LocalCard
               funciones={funciones}
-              tiposDisponibilidad={tiposDisponibilidad}
               jornadas={jornadas}
             />
           ))

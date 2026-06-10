@@ -4,7 +4,6 @@ import Sucursal from "../models/Sucursal.js";
 import DetalleFuncion from "../models/DetalleFuncion.js";
 import Funcion from "../models/Funcion.js";
 import Color from "../models/Color.js";
-import TipoDisponibilidad from "../models/TipoDisponibilidad.js";
 import DetalleJornadaLocal from "../models/DetalleJornadaLocal.js";
 import TipoJornada from "../models/TipoJornada.js";
 import { Op } from "sequelize";
@@ -104,24 +103,6 @@ export default class CombosService {
     });
   }
 
-  async getDisponibilidadesCombo() {
-    const tipos = await TipoDisponibilidad.findAll({
-      attributes: ["id_tipo_disponibilidad", "tipo_disponibilidad"],
-      order: [["tipo_disponibilidad", "ASC"]],
-    });
-
-    // TipoDisponibilidad no tiene Color en el modelo,
-    // se retorna igual para mantener consistencia con los otros CBOs
-    return tipos.map((t) => {
-      const plain = t.get({ plain: true });
-      return {
-        id_tipo_disponibilidad: plain.id_tipo_disponibilidad,
-        nombre:                 plain.tipo_disponibilidad,
-        codigo_css:             null,
-      };
-    });
-  }
-
   async getJornadasCombo(id_local) {
     if (!id_local) throw new Error("id_local es requerido");
 
@@ -172,13 +153,12 @@ export default class CombosService {
   }
 
   async getComboPantallaEmpleados(id_local) {
-    const [sucursales, funciones, disponibilidades, jornadas] = await Promise.all([
+    const [sucursales, funciones, jornadas] = await Promise.all([
       this.getSucursalesCombo(id_local),
       this.getFuncionesCombo(id_local),
-      this.getDisponibilidadesCombo(),
-      this.getJornadasCombo(id_local),  // 👈
+      this.getJornadasCombo(id_local),
     ]);
 
-    return { sucursales, funciones, disponibilidades, jornadas };
+    return { sucursales, funciones, jornadas };
   }
 }

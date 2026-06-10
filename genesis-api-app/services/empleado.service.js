@@ -6,35 +6,12 @@ import Empleado from "../models/Empleado.js";
 import Direccion from "../models/Direccion.js";
 import Sucursal from "../models/Sucursal.js";
 import DetalleFuncion from "../models/DetalleFuncion.js";
-import HistorialDisponibilidad from "../models/HistorialDisponibilidad.js";
 import NombreHuellero from "../models/NombreHuellero.js";
 import Funcion from "../models/Funcion.js";
 import Color from "../models/Color.js";
-import TipoDisponibilidad from "../models/TipoDisponibilidad.js";
 import DetalleCuentaSucursal from "../models/DetalleCuentaSucursal.js";
 import DetalleJornada from "../models/DetalleJornada.js";
 import TipoJornada from "../models/TipoJornada.js";
-
-function calcularEstadoDisponibilidad(historial = [], fechaHoy) {
-    if (!historial.length) return "SIN REGISTRO";
-
-    const registroPeriodo = historial.find((h) => {
-        if (!h.fecha_inicio || !h.fecha_termino) return false;
-        return fechaHoy >= h.fecha_inicio && fechaHoy <= h.fecha_termino;
-    });
-
-    if (registroPeriodo) {
-        return registroPeriodo.TipoDisponibilidad?.tipo_disponibilidad ?? "SIN REGISTRO";
-    }
-
-    const registrosPasados = historial
-        .filter((h) => h.registro <= fechaHoy)
-        .sort((a, b) => (a.registro > b.registro ? -1 : 1));
-
-    if (!registrosPasados.length) return "SIN REGISTRO";
-
-    return registrosPasados[0].TipoDisponibilidad?.tipo_disponibilidad ?? "SIN REGISTRO";
-}
 
 export default class EmpleadoService {
     constructor() {}
@@ -64,8 +41,6 @@ export default class EmpleadoService {
     }
 
     async getDetalleEmpleadosSucursal(id_cuenta) {
-        const hoy = new Date().toISOString().split("T")[0];
-
         const detalles = await DetalleCuentaSucursal.findAll({
             where: { id_cuenta },
             include: [
@@ -106,16 +81,6 @@ export default class EmpleadoService {
                             ],
                         },
                         {
-                            model: HistorialDisponibilidad,
-                            attributes: ["registro", "fecha_inicio", "fecha_termino"],
-                            include: [
-                                {
-                                    model: TipoDisponibilidad,
-                                    attributes: ["id_tipo_disponibilidad", "tipo_disponibilidad"],
-                                },
-                            ],
-                        },
-                        {
                             model: NombreHuellero,
                             attributes: ["id_nombre_huellero", "nombre_empleado", "num"],
                             include: [{ model: Sucursal, attributes: ["nombre"] }],
@@ -146,10 +111,6 @@ export default class EmpleadoService {
 
                         return {
                             ...plain,
-                            estado_disponibilidad: calcularEstadoDisponibilidad(
-                                plain.HistorialDisponibilidads,
-                                hoy
-                            ),
                             id_jornada: jornadaReciente?.TipoJornada?.id_jornada ?? null,
                             jornada_actual: jornadaReciente
                                 ? {
@@ -328,18 +289,6 @@ export default class EmpleadoService {
                 { transaction: t }
             );
 
-            // ── Disponibilidad inicial: siempre DISPONIBLE ────────────────
-            await HistorialDisponibilidad.create(
-                {
-                    id_empleado:            empleado.id_empleado,
-                    id_tipo_disponibilidad: 1,
-                    registro:               new Date().toISOString().split("T")[0],
-                    fecha_inicio:           null,
-                    fecha_termino:          null,
-                },
-                { transaction: t }
-            );
-
             await t.commit();
             return await this.getById(empleado.id_empleado);
 
@@ -392,13 +341,6 @@ export default class EmpleadoService {
         if (id_sucursal) whereEmpleado.id_sucursal = id_sucursal;
 
         const include = [];
-
-        include.push({
-            model: HistorialDisponibilidad,
-            required: true,
-            where: { id_tipo_disponibilidad: 1 },
-            attributes: [],
-        });
 
         if (id_funcion) {
             include.push({

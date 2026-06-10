@@ -3,10 +3,9 @@ import React from "react";
 import DatosCard from "./DatosCard";
 import DireccionCard from "./DireccionCard";
 import LocalCard from "./LocalCard";
-import DisponibilidadCard from "./DisponibilidadCard";
 import HuelleroCard from "./HuelleroCard";
 
-const DatosEmpleado = ({ empleado, sucursal, sucursales, mostrarExtras = true, funciones, tiposDisponibilidad, jornadas, onChange, onSucursalChange }) => {
+const DatosEmpleado = ({ empleado, sucursal, sucursales, mostrarExtras = true, funciones, jornadas, onChange, onSucursalChange }) => {
   if (!empleado) return <p className="text-muted">No se encontraron datos del empleado.</p>;
 
   return (
@@ -25,12 +24,6 @@ const DatosEmpleado = ({ empleado, sucursal, sucursales, mostrarExtras = true, f
         onSucursalChange={onSucursalChange}
       />
 
-      {mostrarExtras && (
-        <DisponibilidadCard
-          empleado={empleado}
-          tiposDisponibilidad={tiposDisponibilidad}  // 👈 ya no fetchea
-        />
-      )}
       {mostrarExtras && <HuelleroCard empleado={empleado} sucursales={sucursales} />}
     </div>
   );

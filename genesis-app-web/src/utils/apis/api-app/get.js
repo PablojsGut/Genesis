@@ -51,37 +51,6 @@ export const getFunciones = async () => {
   }
 };
 
-export const getDisponibilidades = async () => {
-  try {
-    const response = await fetch(`${URL}/tipo-disponibilidad/`, {
-      headers: getAuthHeaders()
-    });
-
-    return await handleResponse(response, "Error al obtener tipo de disponibilidades");
-
-  } catch (error) {
-    console.error("❌ Error en getDisponibilidades:", error);
-    return [];
-  }
-};
-
-export const getDisponibilidadEmpleadoPorFecha = async (id_empleado, fecha) => {
-  try {
-    const response = await fetch(
-      `${URL}/historial-disponibilidad/disponibilidad/${id_empleado}/${fecha}`,
-      {
-        headers: getAuthHeaders()
-      }
-    );
-
-    return await handleResponse(response, "Error al obtener disponibilidad del empleado para la fecha indicada");
-
-  } catch (error) {
-    console.error("❌ Error en getDisponibilidadEmpleadoPorFecha:", error);
-    return null;
-  }
-};
-
 export const getCumpleaniosMes = async (mes) => {
   try {
     const response = await fetch(`${URL}/empleado/cumpleanios/${mes}`, {
