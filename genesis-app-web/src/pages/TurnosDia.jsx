@@ -641,7 +641,8 @@ const obtenerFechasSemanaEmpleado = (idEmpleado) => {
                     horariosSemana={horariosSemana}
                     diaActualISO={diaActualISO}
                     idSucursal={idSucursal}
-                  />              
+                    reglasLaborales={reglasLaborales}
+                  />
                 </div>
               </div>
               <div className="card mt-3 border-0 shadow-sm">

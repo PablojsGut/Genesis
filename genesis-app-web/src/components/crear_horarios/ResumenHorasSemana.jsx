@@ -1,4 +1,7 @@
-import React, { useMemo } from "react";
+import React, { useMemo, useState, useEffect, useRef } from "react";
+import { getDomingosMesEmpleado } from "../../utils/apis/api-app/get";
+import { getCalendario } from "../../utils/apis/calendario";
+import { evaluarAvisosEmpleadoSemana } from "../../utils/validacionesLaborales";
 
 // "HH:MM:SS" o "HH:MM" → minutos (soporta >24h, ej. "44:00:00")
 const toMin = (hora) => {
@@ -25,7 +28,7 @@ const formatear = (min) => {
  * @param {string} diaActualISO    fecha del día seleccionado "YYYY-MM-DD"
  * @param {number} idSucursal      sucursal seleccionada en pantalla
  */
-function ResumenHorasSemana({ horariosSemana, diaActualISO, idSucursal }) {
+function ResumenHorasSemana({ horariosSemana, diaActualISO, idSucursal, reglasLaborales = {} }) {
   const resumen = useMemo(() => {
     // 1) IDs de empleados presentes en el día seleccionado SOLO en la sucursal actual
     const idsDelDia = new Set();
@@ -71,6 +74,101 @@ function ResumenHorasSemana({ horariosSemana, diaActualISO, idSucursal }) {
       .sort((a, b) => b.minutos - a.minutos);
   }, [horariosSemana, diaActualISO, idSucursal]);
 
+  // ── Avisos laborales por empleado (para el indicador ⚠️) ──
+  const [avisosPorEmpleado, setAvisosPorEmpleado] = useState({});
+  const [popover, setPopover] = useState(null); // { id, x, y }
+  const calCacheRef = useRef({}); // "YYYY-MM" -> Set<"YYYY-MM-DD"> irrenunciables (no cambian)
+  const domCacheRef = useRef({}); // "id-anio-mes" -> resumenMes
+
+  useEffect(() => {
+    let cancelado = false;
+    (async () => {
+      if (resumen.length === 0) {
+        setAvisosPorEmpleado({});
+        return;
+      }
+
+      // Meses presentes en la semana visible
+      const meses = new Set();
+      horariosSemana.forEach((suc) =>
+        suc.horarios?.forEach((d) => meses.add(d.dia.slice(0, 7)))
+      );
+
+      // 1) Feriados irrenunciables (cache por mes: los feriados no cambian)
+      await Promise.all(
+        [...meses].map(async (ym) => {
+          if (calCacheRef.current[ym]) return;
+          const [yy, mm] = ym.split("-").map(Number);
+          const set = new Set();
+          try {
+            const cal = await getCalendario(yy, mm);
+            cal?.semanas?.forEach((s) =>
+              s.dias?.forEach((dd) => {
+                if (dd.isIrrenunciable && dd.fecha) {
+                  const [d2, m2, y2] = dd.fecha.split("/");
+                  set.add(`${y2}-${m2}-${d2}`);
+                }
+              })
+            );
+          } catch (e) {
+            console.error("Error cargando calendario:", e);
+          }
+          calCacheRef.current[ym] = set;
+        })
+      );
+      const fechasIrrenunciables = new Set();
+      [...meses].forEach((ym) =>
+        calCacheRef.current[ym]?.forEach((f) => fechasIrrenunciables.add(f))
+      );
+
+      // 2) Domingos del mes por empleado (regla 3), solo si el rubro lo exige
+      const anioRef = Number(diaActualISO.slice(0, 4));
+      const mesRef = Number(diaActualISO.slice(5, 7));
+      if (reglasLaborales?.requiere_domingos_libres) {
+        await Promise.all(
+          resumen.map(async (emp) => {
+            const key = `${emp.id_empleado}-${anioRef}-${mesRef}`;
+            if (domCacheRef.current[key]) return;
+            const r = await getDomingosMesEmpleado(emp.id_empleado, anioRef, mesRef);
+            if (r) domCacheRef.current[key] = r;
+          })
+        );
+      }
+
+      // 3) Construir avisos por empleado
+      const map = {};
+      resumen.forEach((emp) => {
+        const key = `${emp.id_empleado}-${anioRef}-${mesRef}`;
+        const avisos = evaluarAvisosEmpleadoSemana({
+          idEmpleado: emp.id_empleado,
+          horariosSemana,
+          reglasLaborales,
+          resumenMes: domCacheRef.current[key] || null,
+          fechasIrrenunciables,
+        });
+        if (avisos.length) map[emp.id_empleado] = avisos;
+      });
+
+      if (!cancelado) setAvisosPorEmpleado(map);
+    })();
+    return () => {
+      cancelado = true;
+    };
+  }, [resumen, horariosSemana, diaActualISO, reglasLaborales]);
+
+  // Cerrar el popover al hacer clic fuera
+  useEffect(() => {
+    if (!popover) return;
+    const cerrar = () => setPopover(null);
+    window.addEventListener("click", cerrar);
+    return () => window.removeEventListener("click", cerrar);
+  }, [popover]);
+
+  const abrirPopover = (e, id) => {
+    e.stopPropagation();
+    setPopover((prev) => (prev?.id === id ? null : { id, x: e.clientX, y: e.clientY }));
+  };
+
   if (resumen.length === 0) {
     return (
       <p className="text-muted small fst-italic mb-0">
@@ -91,6 +189,7 @@ function ResumenHorasSemana({ horariosSemana, diaActualISO, idSucursal }) {
   };
 
   return (
+    <>
     <div className="d-flex flex-column">
       {resumen.map((emp) => {
         const tieneExtra = emp.extraMin > 0;
@@ -110,6 +209,16 @@ function ResumenHorasSemana({ horariosSemana, diaActualISO, idSucursal }) {
               <i className="bi bi-person-circle text-secondary fs-5" />
               <span className="text-truncate">{emp.apodo || emp.nombre}</span>
               {badgeJornada(emp)}
+              {avisosPorEmpleado[emp.id_empleado]?.length > 0 && (
+                <button
+                  type="button"
+                  className="btn btn-link p-0 border-0 lh-1 flex-shrink-0"
+                  title="Ver advertencias laborales"
+                  onClick={(e) => abrirPopover(e, emp.id_empleado)}
+                >
+                  <i className="bi bi-exclamation-triangle-fill text-warning fs-6" />
+                </button>
+              )}
             </div>
 
             <div className="d-flex align-items-center gap-2 flex-shrink-0">
@@ -134,6 +243,54 @@ function ResumenHorasSemana({ horariosSemana, diaActualISO, idSucursal }) {
         );
       })}
     </div>
+
+    {popover && (() => {
+      const lista = avisosPorEmpleado[popover.id] || [];
+      const emp = resumen.find((r) => r.id_empleado === popover.id);
+      return (
+        <div
+          className="card shadow border-0"
+          style={{
+            position: "fixed",
+            top: popover.y + 10,
+            left: Math.max(8, Math.min(popover.x - 150, window.innerWidth - 330)),
+            zIndex: 9999,
+            width: 320,
+            maxHeight: 360,
+            overflowY: "auto",
+          }}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="card-header py-2 d-flex align-items-center justify-content-between bg-warning-subtle">
+            <span className="fw-semibold small text-truncate">
+              <i className="bi bi-exclamation-triangle-fill text-warning me-2" />
+              {emp?.apodo || emp?.nombre || "Empleado"}
+            </span>
+            <button
+              type="button"
+              className="btn-close"
+              style={{ fontSize: "0.7rem" }}
+              aria-label="Cerrar"
+              onClick={() => setPopover(null)}
+            />
+          </div>
+          <ul className="list-group list-group-flush">
+            {lista.map((a) => (
+              <li key={a.id} className="list-group-item py-2">
+                <div className="fw-semibold small">
+                  <i className="bi bi-exclamation-circle-fill text-warning me-2" />
+                  {a.titulo}
+                </div>
+                <div className="text-muted" style={{ fontSize: "0.8rem" }}>
+                  {a.detalle}
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      );
+    })()}
+    </>
   );
 }
 

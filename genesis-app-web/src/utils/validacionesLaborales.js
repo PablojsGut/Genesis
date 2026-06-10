@@ -188,3 +188,168 @@ export function evaluarAvisosLaborales(ctx) {
 
   return avisos;
 }
+
+// Diferencia en días entre dos fechas ISO "YYYY-MM-DD"
+const diffDias = (isoA, isoB) => {
+  const [ya, ma, da] = isoA.split("-").map(Number);
+  const [yb, mb, db] = isoB.split("-").map(Number);
+  return Math.round((new Date(yb, mb - 1, db) - new Date(ya, ma - 1, da)) / 86400000);
+};
+
+// "YYYY-MM-DD" → "DD/MM"
+const fechaCorta = (iso) => {
+  const p = iso.split("-");
+  return `${p[2]}/${p[1]}`;
+};
+
+/**
+ * Evalúa las reglas laborales sobre el horario YA GUARDADO de un empleado en la
+ * semana visible. A diferencia de evaluarAvisosLaborales (que proyecta un turno
+ * puntual al crear), aquí se mira la semana completa para el indicador del
+ * resumen de horas. Reglas cubiertas: 1, 2, 4, 5, 6 y jornada semanal; además la
+ * 3 (domingos libres) si se entrega `resumenMes`.
+ *
+ * @param {object} ctx
+ * @param {number|string} ctx.idEmpleado
+ * @param {Array}  ctx.horariosSemana        estructura completa (todas las sucursales)
+ * @param {object} ctx.reglasLaborales       { aplica_articulo_38, requiere_domingos_libres }
+ * @param {object|null} ctx.resumenMes        { total_domingos, domingos_trabajados_fechas } o null
+ * @param {Set<string>} ctx.fechasIrrenunciables  feriados irrenunciables "YYYY-MM-DD" de la semana
+ * @returns {Array<{id:string,titulo:string,detalle:string}>}
+ */
+export function evaluarAvisosEmpleadoSemana({
+  idEmpleado,
+  horariosSemana = [],
+  reglasLaborales = {},
+  resumenMes = null,
+  fechasIrrenunciables = new Set(),
+}) {
+  const idEmp = Number(idEmpleado);
+  const aplicaArt38 = !!reglasLaborales.aplica_articulo_38;
+  const requiereDomLibres = !!reglasLaborales.requiere_domingos_libres;
+
+  // Agrupar los turnos del empleado por día (todas las sucursales del local)
+  const porDia = {}; // "YYYY-MM-DD" -> [{ entrada, salida }]
+  let cantHoras = null; // tope semanal "HH:MM:SS" o null (por hora)
+  horariosSemana.forEach((suc) => {
+    suc.horarios?.forEach((d) => {
+      d.empleados?.forEach((e) => {
+        if (Number(e.id_empleado) !== idEmp) return;
+        if (e.cant_horas !== undefined && e.cant_horas !== null) cantHoras = e.cant_horas;
+        (porDia[d.dia] ||= []).push({ entrada: e.hora_entrada, salida: e.hora_salida });
+      });
+    });
+  });
+
+  const dias = Object.keys(porDia).sort();
+  const avisos = [];
+  if (dias.length === 0) return avisos;
+
+  const diasTrabajados = dias.length;
+
+  // ── (P2) Feriado irrenunciable trabajado ─────────────────────────────
+  const diasIrrenun = dias.filter((d) => fechasIrrenunciables.has(d));
+  if (diasIrrenun.length > 0) {
+    avisos.push({
+      id: "feriado_irrenunciable",
+      titulo: "Trabaja feriado irrenunciable",
+      detalle: `Tiene turno el ${diasIrrenun.map(fechaCorta).join(", ")} (feriado irrenunciable; el comercio no debería abrir).`,
+    });
+  }
+
+  // ── (P3) Descanso mínimo entre turnos (11 h, días consecutivos) ───────
+  let menorGap = null;
+  let parGap = null;
+  for (let i = 0; i < dias.length - 1; i++) {
+    if (diffDias(dias[i], dias[i + 1]) !== 1) continue; // solo días calendario contiguos
+    const finA = Math.max(
+      ...porDia[dias[i]].map((t) => {
+        const e = toMin(t.entrada);
+        const s = toMin(t.salida);
+        return s <= e ? s + 1440 : s; // turno nocturno
+      })
+    );
+    const inicioB = Math.min(...porDia[dias[i + 1]].map((t) => toMin(t.entrada)));
+    const gap = 1440 + inicioB - finA;
+    if (menorGap === null || gap < menorGap) {
+      menorGap = gap;
+      parGap = [dias[i], dias[i + 1]];
+    }
+  }
+  if (menorGap !== null && menorGap < 11 * 60) {
+    avisos.push({
+      id: "descanso_entre_turnos",
+      titulo: "Menos de 11 h entre turnos",
+      detalle: `Entre ${fechaCorta(parGap[0])} y ${fechaCorta(parGap[1])} solo hay ${fmtHM(menorGap)} de descanso (mínimo 11 h).`,
+    });
+  }
+
+  // ── (P4) Máx. 10 h ordinarias diarias ────────────────────────────────
+  const diasExceso = dias
+    .map((d) => ({
+      d,
+      min: porDia[d].reduce((a, t) => a + minTurno(t.entrada, t.salida), 0),
+    }))
+    .filter((x) => x.min > 10 * 60);
+  if (diasExceso.length > 0) {
+    avisos.push({
+      id: "horas_diarias",
+      titulo: "Excede 10 h diarias",
+      detalle: `${diasExceso.map((x) => `${fechaCorta(x.d)}: ${fmtHM(x.min)}`).join(" · ")} (máximo 10 h).`,
+    });
+  }
+
+  // ── (P5) Jornada semanal ──────────────────────────────────────────────
+  const totalSemanaMin = dias.reduce(
+    (acc, d) => acc + porDia[d].reduce((a, t) => a + minTurno(t.entrada, t.salida), 0),
+    0
+  );
+  const topeMin = cantHoras ? toMin(cantHoras) : null;
+  if (topeMin != null && totalSemanaMin > topeMin) {
+    avisos.push({
+      id: "jornada_semanal",
+      titulo: "Excede la jornada semanal",
+      detalle: `Acumula ${fmtHM(totalSemanaMin)} en la semana (jornada ${fmtHM(topeMin)}, exceso ${fmtHM(totalSemanaMin - topeMin)}).`,
+    });
+  }
+
+  // ── (P7) Mínimo 2 domingos libres al mes ──────────────────────────────
+  if (requiereDomLibres && resumenMes) {
+    const domTrab = new Set(resumenMes.domingos_trabajados_fechas || []);
+    // Sumar los domingos de la semana visible (datos en vivo, por si el mes
+    // cacheado aún no los refleja).
+    dias.forEach((d) => { if (esDomingo(d)) domTrab.add(d); });
+    const domingosLibres = (resumenMes.total_domingos ?? 0) - domTrab.size;
+    if (domingosLibres < 2) {
+      avisos.push({
+        id: "domingos_libres",
+        titulo: "Menos de 2 domingos libres al mes",
+        detalle: `Tiene ${Math.max(0, domingosLibres)} domingo(s) libre(s) este mes (mínimo 2).`,
+      });
+    }
+  }
+
+  // ── (P8) Descanso compensatorio (solo Artículo 38) ────────────────────
+  if (aplicaArt38) {
+    const trabajaDomingo = dias.some((d) => esDomingo(d));
+    const trabajaIrrenun = diasIrrenun.length > 0;
+    if ((trabajaDomingo || trabajaIrrenun) && diasTrabajados >= 7) {
+      avisos.push({
+        id: "descanso_compensatorio",
+        titulo: "Falta descanso compensatorio",
+        detalle: `Trabaja ${trabajaDomingo ? "domingo" : "feriado"} y los 7 días de la semana (sin día de descanso compensatorio).`,
+      });
+    }
+  }
+
+  // ── (P10) Distribución semanal: máximo 6 días ─────────────────────────
+  if (diasTrabajados > 6) {
+    avisos.push({
+      id: "distribucion_semanal",
+      titulo: "Más de 6 días por semana",
+      detalle: `Trabaja ${diasTrabajados} días esta semana (máximo recomendado 6).`,
+    });
+  }
+
+  return avisos;
+}
