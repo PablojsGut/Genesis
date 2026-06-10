@@ -1,7 +1,7 @@
 // src/pages/TurnosDia.jsx
 import React, { useEffect, useState, useCallback } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
-import { getHorariosPorFiltro, getReglasBySucursal } from "../utils/apis/api-app/get";
+import { getHorariosPorFiltro, getReglasBySucursal, getReglasLaboralesLocal } from "../utils/apis/api-app/get";
 import { getCalendario } from "../utils/apis/calendario";
 import TarjetaTurno from "../components/crear_horarios/TarjetaTurno";
 import HorarioTabla from "../components/ver_horarios/HorarioTabla";
@@ -16,6 +16,10 @@ function TurnosDia() {
   const [ultimaActualizacion, setUltimaActualizacion] = useState(null);
   const [horariosSemana, setHorariosSemana] = useState([]);
   const [reglasPorTipo, setReglasPorTipo] = useState([]);
+  const [reglasLaborales, setReglasLaborales] = useState({
+    aplica_articulo_38: false,
+    requiere_domingos_libres: false,
+  });
 
   const { fecha, sucursal } = useParams();
   const location = useLocation();
@@ -169,6 +173,14 @@ function TurnosDia() {
       setReglasPorTipo(data || []);
     })();
   }, [idSucursal]);
+
+  // ── Flags laborales del local (Artículo 38 / domingos libres) ──
+  useEffect(() => {
+    (async () => {
+      const data = await getReglasLaboralesLocal();
+      if (data) setReglasLaborales(data);
+    })();
+  }, []);
 
   // ── Cargar info del día (feriado, cumpleaños) ──
   useEffect(() => {
@@ -362,6 +374,19 @@ const obtenerResumenSemanalEmpleado = (idEmpleado, { excluirFecha = null, exclui
   return { minutos, topeMin, jornada };
 };
 
+// Fechas "YYYY-MM-DD" que el empleado ya tiene trabajadas en la semana visible
+// (todas las sucursales del local). NO incluye el turno que se está creando.
+const obtenerFechasSemanaEmpleado = (idEmpleado) => {
+  const fechas = new Set();
+  horariosSemana.forEach((suc) => {
+    suc.horarios?.forEach((d) => {
+      const trabaja = d.empleados?.some((e) => e.id_empleado === Number(idEmpleado));
+      if (trabaja) fechas.add(d.dia); // "YYYY-MM-DD"
+    });
+  });
+  return fechas;
+};
+
   const diaActualISO = fechaParaApi(fecha); // "YYYY-MM-DD"
 
   // 🔒 Calcular límites para ocultar fechas (basado en fechas exactas del grid)
@@ -533,6 +558,9 @@ const obtenerResumenSemanalEmpleado = (idEmpleado, { excluirFecha = null, exclui
                             turno={t}
                             prefillHoras={t ? null : obtenerHorasPorDefecto(turno.id_tipo_turno)}
                             obtenerResumenSemanal={obtenerResumenSemanalEmpleado}
+                            obtenerFechasSemana={obtenerFechasSemanaEmpleado}
+                            diaInfo={diaInfo}
+                            reglasLaborales={reglasLaborales}
                             onGuardar={(data) => {
                               setTurnosPorTipo(prev => ({
                                 ...prev,

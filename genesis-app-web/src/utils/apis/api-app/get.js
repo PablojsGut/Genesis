@@ -257,6 +257,33 @@ export const getReglasBySucursal = async (id_sucursal) => {
   }
 };
 
+// Flags laborales del local (Artículo 38 / domingos libres) — vía RubroLocal
+export const getReglasLaboralesLocal = async () => {
+  try {
+    const response = await fetch(`${URL}/horario/reglas-laborales`, {
+      headers: getAuthHeaders()
+    });
+    return await handleResponse(response, "Error al obtener reglas laborales");
+  } catch (error) {
+    console.error("❌ Error en getReglasLaboralesLocal:", error);
+    return { aplica_articulo_38: false, requiere_domingos_libres: false };
+  }
+};
+
+// Domingos del mes calendario + domingos ya trabajados por el empleado
+export const getDomingosMesEmpleado = async (id_empleado, anio, mes) => {
+  try {
+    const params = new URLSearchParams({ id_empleado, anio, mes });
+    const response = await fetch(`${URL}/horario/domingos-mes-empleado?${params.toString()}`, {
+      headers: getAuthHeaders()
+    });
+    return await handleResponse(response, "Error al obtener domingos del mes");
+  } catch (error) {
+    console.error("❌ Error en getDomingosMesEmpleado:", error);
+    return null;
+  }
+};
+
 export const getRegistrosHuelleroPorRango = async (id_sucursal, desde, hasta) => {
   try {
     const params = new URLSearchParams({ id_sucursal, desde, hasta });

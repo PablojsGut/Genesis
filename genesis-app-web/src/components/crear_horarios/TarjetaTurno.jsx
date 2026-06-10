@@ -1,9 +1,10 @@
 // src/components/TarjetaTurno.jsx
 import React, { useState, useEffect } from "react";
-import { getEmpleadoFiltroTurno, getFunciones, getListaSucursales, getHorariosEmpleadoFecha } from "../../utils/apis/api-app/get";
+import { getEmpleadoFiltroTurno, getFunciones, getListaSucursales, getHorariosEmpleadoFecha, getDomingosMesEmpleado } from "../../utils/apis/api-app/get";
 import { putHorario } from "../../utils/apis/api-app/put";
 import { postHorario } from "../../utils/apis/api-app/post";
 import { deleteHorario } from "../../utils/apis/api-app/delete";
+import { evaluarAvisosLaborales, esDomingo } from "../../utils/validacionesLaborales";
 import Alerts from "../Alerts";
 
 // ── Helper: convierte "HH:MM" o "HH:MM:SS" a minutos desde medianoche ──
@@ -47,7 +48,7 @@ const calcularTotalHoras = (entrada, salida) => {
 const normalizarHora = (hora) => hora ? hora.slice(0, 5) : "";
 
 // Agrega numero a las props
-const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefillHoras=null, numero, fecha, idTipoTurno, obtenerResumenSemanal }) => {
+const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefillHoras=null, numero, fecha, idTipoTurno, obtenerResumenSemanal, obtenerFechasSemana, diaInfo, reglasLaborales }) => {
   const [empleados, setEmpleados] = useState([]);
   const [funciones, setFunciones] = useState([]);
   const [sucursales, setSucursales] = useState([]);
@@ -69,7 +70,8 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
     return `${h}h ${String(m).padStart(2, "0")}m`;
   };
 
-  const [modalExceso, setModalExceso] = useState(null); // { acumuladoMin, topeMin, totalTurnoMin }
+  const [avisos, setAvisos] = useState([]);     // avisos laborales no bloqueantes (modal consolidado)
+  const [validando, setValidando] = useState(false); // evaluando reglas (fetch en curso)
 
   // Re-sincroniza el formulario cuando cambian el turno o las horas por defecto
   // (p.ej. al navegar entre días). Solo si no se está editando, para no pisar
@@ -193,18 +195,72 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
     setEditando(false);
   };
 
-  const handleGuardar = async () => {
+  // "YYYY-MM-DD" desplazada n días (hora local, sin desfase UTC)
+  const desplazarFechaISO = (fechaISO, n) => {
+    const [y, m, d] = fechaISO.split("-").map(Number);
+    const dt = new Date(y, m - 1, d);
+    dt.setDate(dt.getDate() + n);
+    const pad = (x) => String(x).padStart(2, "0");
+    return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+  };
+
+  // Reúne los datos (con algunos fetch) y evalúa las reglas laborales.
+  // Devuelve un arreglo de avisos { id, titulo, detalle } (vacío = todo OK).
+  const construirAvisos = async (otrosHorarios) => {
+    const idEmp = Number(formData.id_empleado);
+
+    // Turnos contiguos para el descanso entre turnos (cualquier sucursal).
+    const fechaAnterior  = desplazarFechaISO(fecha, -1);
+    const fechaSiguiente = desplazarFechaISO(fecha, 1);
+
+    // El resumen del mes solo hace falta si el rubro exige domingos libres y
+    // el turno cae domingo (única acción que afecta los domingos libres).
+    const necesitaMes = reglasLaborales?.requiere_domingos_libres && esDomingo(fecha);
+
+    const [turnosDiaAnterior, turnosDiaSiguiente, resumenMes] = await Promise.all([
+      getHorariosEmpleadoFecha(idEmp, fechaAnterior),
+      getHorariosEmpleadoFecha(idEmp, fechaSiguiente),
+      necesitaMes
+        ? getDomingosMesEmpleado(idEmp, Number(fecha.slice(0, 4)), Number(fecha.slice(5, 7)))
+        : Promise.resolve(null),
+    ]);
+
+    const fechasSemanaEmpleado = obtenerFechasSemana ? obtenerFechasSemana(idEmp) : new Set();
+
+    return evaluarAvisosLaborales({
+      nombre: nombreEmpleado(),
+      fecha,
+      entrada: formData.hora_entrada,
+      salida:  formData.hora_salida,
+      esEdicion: !!turno,
+      idSucursal,
+      otrosHorariosDelDia: otrosHorarios || [],
+      turnosDiaAnterior:   turnosDiaAnterior || [],
+      turnosDiaSiguiente:  turnosDiaSiguiente || [],
+      fechasSemanaEmpleado,
+      diaInfo: diaInfo || {},
+      reglasLaborales: reglasLaborales || {},
+      resumenMes,
+      jornadaSemanal: resumenSem.topeMin != null
+        ? { superaTope, proyectadoMin, topeMin: resumenSem.topeMin }
+        : null,
+    });
+  };
+
+  const handleGuardar = async (forzar = false) => {
     setAlerta(null);
 
-    // ── Validar campos vacíos ──
+    // ── Validar campos vacíos ── (siempre bloquea)
     if (!formData.id_empleado || !formData.id_funcion || !formData.hora_entrada || !formData.hora_salida) {
       setAlerta({ tipo: "danger", mensaje: "Debes completar todos los campos antes de guardar." });
       return;
     }
 
     // ── Validar conflictos (TODAS las sucursales, incluyendo la actual) ──
+    // El solapamiento SIEMPRE bloquea, incluso al "Guardar de todas formas".
+    let otrosHorarios = [];
     try {
-      const otrosHorarios = await getHorariosEmpleadoFecha(
+      otrosHorarios = await getHorariosEmpleadoFecha(
         Number(formData.id_empleado),
         fecha
       );
@@ -237,15 +293,21 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
       console.error("Error validando conflictos:", err);
     }
 
-    // ── Aviso no bloqueante: excede la jornada semanal ──
-    if (superaTope && !modalExceso) {
-      setModalExceso({
-        acumuladoMin: resumenSem.minutos,
-        topeMin: resumenSem.topeMin,
-        totalTurnoMin: minutosEsteTurno,
-        proyectadoMin,
-      });
-      return; // detiene este intento; el usuario confirma en el modal y reintenta
+    // ── Avisos laborales NO bloqueantes (modal consolidado) ──
+    // Solo en el primer intento; al confirmar el modal se reintenta con forzar=true.
+    if (!forzar) {
+      try {
+        setValidando(true);
+        const nuevosAvisos = await construirAvisos(otrosHorarios);
+        if (nuevosAvisos.length > 0) {
+          setAvisos(nuevosAvisos);
+          return;
+        }
+      } catch (err) {
+        console.error("Error evaluando reglas laborales:", err);
+      } finally {
+        setValidando(false);
+      }
     }
 
     // ── Guardar ──
@@ -262,7 +324,7 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
             id_empleado_nuevo: Number(formData.id_empleado)
           })
         });
-      } catch (err) {
+      } catch {
         setAlerta({ tipo: "danger", mensaje: "Error al actualizar el horario. Intenta nuevamente." }); // 👈
         return;
       }
@@ -280,9 +342,9 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
         });
         onGuardar?.({ ...formData, totalHoras, id_empleado: creado.id_empleado });
         setEditando(false);
-        setModalExceso(null);
+        setAvisos([]);
         return;
-      } catch (err) {
+      } catch {
         setAlerta({ tipo: "danger", mensaje: "Error al crear el horario. Es posible que el empleado ya tenga un turno asignado para este día en esta sucursal." }); // 👈
         return;
       }
@@ -290,7 +352,7 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
 
     onGuardar?.({ ...formData, totalHoras });
     setEditando(false);
-    setModalExceso(null);
+    setAvisos([]);
   };
 
   // ── Render ──────────────────────────────────────
@@ -478,9 +540,12 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
                 <button
                   className="btn btn-success btn-sm"
                   title="Guardar"
-                  onClick={handleGuardar}
+                  onClick={() => handleGuardar()}
+                  disabled={validando}
                 >
-                  <i className="bi bi-check-lg"></i>
+                  {validando
+                    ? <span className="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    : <i className="bi bi-check-lg"></i>}
                 </button>
                 <button
                   className="btn btn-secondary btn-sm"
@@ -527,43 +592,50 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
 
         </div>
       </div>
-      {modalExceso && (
+      {avisos.length > 0 && (
         <div
           className="modal d-block"
           tabIndex="-1"
           style={{ backgroundColor: "rgba(0,0,0,0.5)" }}
-          onClick={() => setModalExceso(null)}
+          onClick={() => setAvisos([])}
         >
           <div
-            className="modal-dialog modal-dialog-centered modal-sm"
+            className="modal-dialog modal-dialog-centered"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="modal-content">
               <div className="modal-header">
                 <h5 className="modal-title">
                   <i className="bi bi-exclamation-triangle-fill text-warning me-2" />
-                  Excede la jornada
+                  Advertencias laborales{avisos.length > 1 ? ` (${avisos.length})` : ""}
                 </h5>
-                <button type="button" className="btn-close" onClick={() => setModalExceso(null)} />
+                <button type="button" className="btn-close" onClick={() => setAvisos([])} />
               </div>
               <div className="modal-body">
-                <p className="mb-2">
-                  Con este turno, <strong>{nombreEmpleado()}</strong> acumularía{" "}
-                  <strong className="text-danger">{formatearMin(modalExceso.proyectadoMin)}</strong> en la semana,
-                  superando su jornada de{" "}
-                  <strong>{formatearMin(modalExceso.topeMin)}</strong>.
+                <p className="mb-2 small text-muted">
+                  El turno de <strong>{nombreEmpleado()}</strong> no cumple{" "}
+                  {avisos.length === 1 ? "la siguiente regla" : "las siguientes reglas"}.
+                  Puedes guardar de todas formas.
                 </p>
-                <p className="mb-0 small text-muted">
-                  Exceso: {formatearMin(modalExceso.proyectadoMin - modalExceso.topeMin)}. Puedes guardar de todas formas.
-                </p>
+                <ul className="list-group list-group-flush">
+                  {avisos.map((a) => (
+                    <li key={a.id} className="list-group-item px-0">
+                      <div className="fw-semibold">
+                        <i className="bi bi-exclamation-circle-fill text-warning me-2" />
+                        {a.titulo}
+                      </div>
+                      <div className="small text-muted ms-4">{a.detalle}</div>
+                    </li>
+                  ))}
+                </ul>
               </div>
               <div className="modal-footer">
-                <button className="btn btn-outline-secondary" onClick={() => setModalExceso(null)}>
+                <button className="btn btn-outline-secondary" onClick={() => setAvisos([])}>
                   Cancelar
                 </button>
                 <button
                   className="btn btn-warning"
-                  onClick={() => { handleGuardar(); }}
+                  onClick={() => handleGuardar(true)}
                 >
                   Guardar de todas formas
                 </button>

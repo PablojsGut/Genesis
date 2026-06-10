@@ -7,6 +7,8 @@ import Sucursal from "../models/Sucursal.js";
 import TipoTurno from "../models/TipoTurno.js";
 import DetalleJornada from "../models/DetalleJornada.js";
 import TipoJornada from "../models/TipoJornada.js";
+import Local from "../models/Local.js";
+import RubroLocal from "../models/RubroLocal.js";
 
 const calcularTotalHora = (hora_entrada, hora_salida) => {
   const [hE, mE] = hora_entrada.split(":").map(Number);
@@ -302,5 +304,81 @@ export default class HorarioService {
         hora_salida:     plain.hora_salida
       };
     });
+  }
+
+  // ── Flags de reglas laborales del local (vía RubroLocal) ──
+  // Usado por la validación de turnos en el front: define si el local está
+  // afecto al Artículo 38 y si exige domingos libres mínimos.
+  async getReglasLaboralesLocal(id_local) {
+    if (!id_local) throw new Error("id_local es requerido");
+
+    const local = await Local.findByPk(id_local, {
+      attributes: ["id_local"],
+      include: [
+        {
+          model: RubroLocal,
+          attributes: ["aplica_articulo_38", "requiere_domingos_libres"]
+        }
+      ]
+    });
+
+    if (!local) throw new Error("Local no encontrado");
+
+    return {
+      aplica_articulo_38:       local.RubroLocal?.aplica_articulo_38 ?? false,
+      requiere_domingos_libres: local.RubroLocal?.requiere_domingos_libres ?? false
+    };
+  }
+
+  // ── Domingos del mes para un empleado ──
+  // Devuelve cuántos domingos tiene el mes calendario y en qué domingos el
+  // empleado ya tiene turno asignado (cualquier sucursal). El front proyecta
+  // el turno en edición y calcula los domingos libres restantes.
+  async getDomingosMesEmpleado(id_empleado, anio, mes) {
+    if (!id_empleado || !anio || !mes) {
+      throw new Error("id_empleado, anio y mes son requeridos");
+    }
+
+    const a = Number(anio);
+    const m = Number(mes);
+    const pad = (n) => String(n).padStart(2, "0");
+    const ultimoDia = new Date(a, m, 0).getDate(); // día 0 del mes siguiente = último de este
+
+    const fecha_inicio = `${a}-${pad(m)}-01`;
+    const fecha_fin    = `${a}-${pad(m)}-${pad(ultimoDia)}`;
+
+    // Total de domingos del mes (getUTCDay para evitar corrimientos por zona horaria)
+    let total_domingos = 0;
+    for (let d = 1; d <= ultimoDia; d++) {
+      if (new Date(Date.UTC(a, m - 1, d)).getUTCDay() === 0) total_domingos++;
+    }
+
+    const filas = await Horario.findAll({
+      attributes: ["fecha"],
+      where: {
+        id_empleado,
+        fecha: { [Op.between]: [fecha_inicio, fecha_fin] }
+      }
+    });
+
+    const domingos = new Set();
+    filas.forEach((f) => {
+      let fch = f.get({ plain: true }).fecha;
+      if (fch instanceof Date) {
+        fch = `${fch.getUTCFullYear()}-${pad(fch.getUTCMonth() + 1)}-${pad(fch.getUTCDate())}`;
+      }
+      const [yy, mm, dd] = String(fch).split("-").map(Number);
+      if (new Date(Date.UTC(yy, mm - 1, dd)).getUTCDay() === 0) {
+        domingos.add(String(fch));
+      }
+    });
+
+    return {
+      anio: a,
+      mes:  m,
+      total_domingos,
+      domingos_trabajados:        domingos.size,
+      domingos_trabajados_fechas: [...domingos]
+    };
   }
 }

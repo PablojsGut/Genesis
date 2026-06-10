@@ -298,37 +298,7 @@ si horas_descanso < 11:
 
 ---
 
-# 15. Datos que Debe Tener un Empleado
-
-```json
-{
-  "id": 1,
-  "nombre": "Juan Pérez",
-  "articulo38": true,
-  "horas_semanales_contrato": 42,
-  "dias_vacaciones_disponibles": 15,
-  "activo": true
-}
-```
-
----
-
-# 16. Datos que Debe Tener un Turno
-
-```json
-{
-  "fecha": "2026-06-15",
-  "hora_inicio": "08:00",
-  "hora_fin": "17:00",
-  "colacion_minutos": 60,
-  "es_domingo": false,
-  "es_feriado": false
-}
-```
-
----
-
-# 17. Validaciones Obligatorias para el Generador de Turnos
+# 15. Validaciones Obligatorias para el Generador de Turnos
 
 Antes de guardar un horario:
 
@@ -349,7 +319,7 @@ VALIDAR:
 
 ---
 
-# 18. Prioridad de Validaciones
+# 16. Prioridad de Validaciones
 
 Las validaciones deben ejecutarse en este orden:
 
@@ -367,5 +337,5 @@ Las validaciones deben ejecutarse en este orden:
 Si cualquier validación crítica falla:
 
 ```text
-NO GENERAR HORARIO
+SOLO AVISAR EN MENSAJE
 ```

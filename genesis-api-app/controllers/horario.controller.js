@@ -76,3 +76,29 @@ export const getHorariosEmpleadoFecha = async (req, res) => {
     res.status(400).json({ error: err.message });
   }
 };
+
+// 📏 GET /horario/reglas-laborales  → flags del rubro del local (token)
+export const getReglasLaborales = async (req, res) => {
+  try {
+    const id_local = req.user.local; // 👈 viene del token
+    const data = await service.getReglasLaboralesLocal(Number(id_local));
+    res.json(data);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
+
+// 📅 GET /horario/domingos-mes-empleado?id_empleado=&anio=&mes=
+export const getDomingosMesEmpleado = async (req, res) => {
+  try {
+    const { id_empleado, anio, mes } = req.query;
+    const data = await service.getDomingosMesEmpleado(
+      Number(id_empleado),
+      Number(anio),
+      Number(mes)
+    );
+    res.json(data);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
