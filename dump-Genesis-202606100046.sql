@@ -35,7 +35,7 @@ CREATE TABLE `AuditoriaCuenta` (
   PRIMARY KEY (`id_auditoria_cuenta`),
   KEY `Auditoria_Cuenta_FK` (`id_cuenta`),
   CONSTRAINT `Auditoria_Cuenta_FK` FOREIGN KEY (`id_cuenta`) REFERENCES `Cuenta` (`id_cuenta`)
-) ENGINE=InnoDB AUTO_INCREMENT=86 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=94 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -130,7 +130,15 @@ INSERT INTO `AuditoriaCuenta` VALUES
 ('Cuenta','LOGIN_REQUEST','5',82,5,'2026-06-04 05:08:55',NULL,'{\"expira_en\":\"2026-06-04T05:13:48.678Z\"}'),
 ('Cuenta','LOGIN_OK','5',83,5,'2026-06-04 05:09:19',NULL,NULL),
 ('Cuenta','LOGIN_REQUEST','5',84,5,'2026-06-04 08:12:46',NULL,'{\"expira_en\":\"2026-06-04T08:17:41.442Z\"}'),
-('Cuenta','LOGIN_OK','5',85,5,'2026-06-04 08:13:07',NULL,NULL);
+('Cuenta','LOGIN_OK','5',85,5,'2026-06-04 08:13:07',NULL,NULL),
+('Cuenta','LOGIN_REQUEST','5',86,5,'2026-06-09 02:56:16',NULL,'{\"expira_en\":\"2026-06-09T03:01:10.509Z\"}'),
+('Cuenta','LOGIN_OK','5',87,5,'2026-06-09 02:56:29',NULL,NULL),
+('Cuenta','LOGIN_REQUEST','5',88,5,'2026-06-09 05:07:28',NULL,'{\"expira_en\":\"2026-06-09T05:12:22.889Z\"}'),
+('Cuenta','LOGIN_OK','5',89,5,'2026-06-09 05:07:50',NULL,NULL),
+('Cuenta','LOGIN_REQUEST','5',90,5,'2026-06-09 07:42:24',NULL,'{\"expira_en\":\"2026-06-09T07:47:17.205Z\"}'),
+('Cuenta','LOGIN_OK','5',91,5,'2026-06-09 07:42:38',NULL,NULL),
+('Cuenta','LOGIN_REQUEST','5',92,5,'2026-06-10 01:04:24',NULL,'{\"expira_en\":\"2026-06-10T01:09:19.318Z\"}'),
+('Cuenta','LOGIN_OK','5',93,5,'2026-06-10 01:04:49',NULL,NULL);
 /*!40000 ALTER TABLE `AuditoriaCuenta` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -239,7 +247,7 @@ LOCK TABLES `CodigoCuenta` WRITE;
 /*!40000 ALTER TABLE `CodigoCuenta` DISABLE KEYS */;
 INSERT INTO `CodigoCuenta` VALUES
 (1,'$argon2id$v=19$m=65536,t=3,p=1$k/qfl48/eZxErp7SLavh+g$j/BnEG/p4RlQFckefuipf9KqAZY/7UFaRdLu8Joj1Kw','2026-06-03 06:01:37','2026-06-03 06:06:37',0,'2026-06-03 06:02:05'),
-(5,'$argon2id$v=19$m=65536,t=3,p=1$mYGxK9QIoTSX7Em5RnSOYg$pvMpf7p6wNALf5FiVldiP8zUpI/ZtrVxMKELhzdnC04','2026-06-04 08:12:41','2026-06-04 08:17:41',0,'2026-06-04 08:13:07');
+(5,'$argon2id$v=19$m=65536,t=3,p=1$gpLKo2al6RGXmPa9MfWVWg$WWZlQSo5U8IabnI23YiVp4aKUl8zGwCItrRDgNxXHOI','2026-06-10 01:04:19','2026-06-10 01:09:19',0,'2026-06-10 01:04:49');
 /*!40000 ALTER TABLE `CodigoCuenta` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -1081,6 +1089,75 @@ COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 --
+-- Table structure for table `Inhabilidad`
+--
+
+DROP TABLE IF EXISTS `Inhabilidad`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Inhabilidad` (
+  `id_inhabilidad` int(11) NOT NULL AUTO_INCREMENT,
+  `id_empleado` int(11) NOT NULL,
+  `id_tipo_inhabilidad` int(11) NOT NULL,
+  `fecha_inicio` date NOT NULL,
+  `fecha_fin` date NOT NULL,
+  `estado` enum('ACTIVA','FINALIZADA') NOT NULL DEFAULT 'ACTIVA',
+  `observacion` text DEFAULT NULL,
+  PRIMARY KEY (`id_inhabilidad`),
+  KEY `fk_inhabilidad_empleado` (`id_empleado`),
+  KEY `fk_inhabilidad_tipo` (`id_tipo_inhabilidad`),
+  CONSTRAINT `fk_inhabilidad_empleado` FOREIGN KEY (`id_empleado`) REFERENCES `Empleado` (`id_empleado`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_inhabilidad_tipo` FOREIGN KEY (`id_tipo_inhabilidad`) REFERENCES `TipoInhabilidad` (`id_tipo_inhabilidad`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Inhabilidad`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `Inhabilidad` WRITE;
+/*!40000 ALTER TABLE `Inhabilidad` DISABLE KEYS */;
+/*!40000 ALTER TABLE `Inhabilidad` ENABLE KEYS */;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
+-- Table structure for table `LicenciaMedica`
+--
+
+DROP TABLE IF EXISTS `LicenciaMedica`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `LicenciaMedica` (
+  `id_licencia` int(11) NOT NULL AUTO_INCREMENT,
+  `id_empleado` int(11) NOT NULL,
+  `numero_licencia` varchar(50) DEFAULT NULL,
+  `fecha_inicio` date NOT NULL,
+  `fecha_fin` date NOT NULL,
+  `dias` int(11) NOT NULL,
+  `estado` enum('PENDIENTE','APROBADA','RECHAZADA') NOT NULL DEFAULT 'APROBADA',
+  `observacion` text DEFAULT NULL,
+  PRIMARY KEY (`id_licencia`),
+  KEY `fk_licencia_empleado` (`id_empleado`),
+  CONSTRAINT `fk_licencia_empleado` FOREIGN KEY (`id_empleado`) REFERENCES `Empleado` (`id_empleado`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `LicenciaMedica`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `LicenciaMedica` WRITE;
+/*!40000 ALTER TABLE `LicenciaMedica` DISABLE KEYS */;
+/*!40000 ALTER TABLE `LicenciaMedica` ENABLE KEYS */;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
 -- Table structure for table `Local`
 --
 
@@ -1093,10 +1170,13 @@ CREATE TABLE `Local` (
   `nombre_local` varchar(30) NOT NULL,
   `mail` varchar(100) DEFAULT NULL,
   `suspendido` tinyint(1) NOT NULL,
+  `id_rubro` int(11) NOT NULL,
   PRIMARY KEY (`id_local`),
   UNIQUE KEY `Local_UNIQUE` (`rut`),
   UNIQUE KEY `Local_UNIQUE_1` (`nombre_local`),
-  UNIQUE KEY `Local_UNIQUE_2` (`mail`)
+  UNIQUE KEY `Local_UNIQUE_2` (`mail`),
+  KEY `Local_RubroLocal_FK` (`id_rubro`),
+  CONSTRAINT `Local_RubroLocal_FK` FOREIGN KEY (`id_rubro`) REFERENCES `RubroLocal` (`id_rubro`)
 ) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
@@ -1108,8 +1188,8 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `Local` WRITE;
 /*!40000 ALTER TABLE `Local` DISABLE KEYS */;
 INSERT INTO `Local` VALUES
-(1,'76.991.998-8','Relativo Burger',NULL,0),
-(2,'16.875.883-9','Noblots',NULL,1);
+(1,'76.991.998-8','Relativo Burger',NULL,0,1),
+(2,'16.875.883-9','Noblots',NULL,1,1);
 /*!40000 ALTER TABLE `Local` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -1153,6 +1233,41 @@ INSERT INTO `NombreHuellero` VALUES
 (28,3,'Marialberth Gonzalez',6,12),
 (1,3,'Pablo Gutierrez',1,13);
 /*!40000 ALTER TABLE `NombreHuellero` ENABLE KEYS */;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
+-- Table structure for table `Permiso`
+--
+
+DROP TABLE IF EXISTS `Permiso`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Permiso` (
+  `id_permiso` int(11) NOT NULL AUTO_INCREMENT,
+  `id_empleado` int(11) NOT NULL,
+  `id_tipo_permiso` int(11) NOT NULL,
+  `fecha_inicio` date NOT NULL,
+  `fecha_fin` date NOT NULL,
+  `estado` enum('PENDIENTE','APROBADA','RECHAZADA') NOT NULL DEFAULT 'APROBADA',
+  `observacion` text DEFAULT NULL,
+  PRIMARY KEY (`id_permiso`),
+  KEY `fk_permiso_empleado` (`id_empleado`),
+  KEY `fk_permiso_tipo` (`id_tipo_permiso`),
+  CONSTRAINT `fk_permiso_empleado` FOREIGN KEY (`id_empleado`) REFERENCES `Empleado` (`id_empleado`) ON UPDATE CASCADE,
+  CONSTRAINT `fk_permiso_tipo` FOREIGN KEY (`id_tipo_permiso`) REFERENCES `TipoPermiso` (`id_tipo_permiso`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Permiso`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `Permiso` WRITE;
+/*!40000 ALTER TABLE `Permiso` DISABLE KEYS */;
+/*!40000 ALTER TABLE `Permiso` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
@@ -1351,6 +1466,111 @@ COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 --
+-- Table structure for table `RubroLocal`
+--
+
+DROP TABLE IF EXISTS `RubroLocal`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `RubroLocal` (
+  `id_rubro` int(11) NOT NULL AUTO_INCREMENT,
+  `id_tipo_rubro` int(11) NOT NULL,
+  `nombre` varchar(100) NOT NULL,
+  `aplica_articulo_38` tinyint(1) NOT NULL DEFAULT 0,
+  `requiere_domingos_libres` tinyint(1) NOT NULL DEFAULT 0,
+  `descripcion` varchar(255) DEFAULT NULL,
+  `activo` tinyint(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id_rubro`),
+  UNIQUE KEY `nombre` (`nombre`),
+  KEY `fk_rubro_tipo` (`id_tipo_rubro`),
+  CONSTRAINT `fk_rubro_tipo` FOREIGN KEY (`id_tipo_rubro`) REFERENCES `TipoRubro` (`id_tipo_rubro`)
+) ENGINE=InnoDB AUTO_INCREMENT=71 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `RubroLocal`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `RubroLocal` WRITE;
+/*!40000 ALTER TABLE `RubroLocal` DISABLE KEYS */;
+INSERT INTO `RubroLocal` VALUES
+(1,1,'Restaurante',1,1,'Restaurantes y locales de comida',1),
+(2,1,'Cafetería',1,1,'Cafeterías y coffee shops',1),
+(3,1,'Fuente de soda',1,1,'Fuentes de soda',1),
+(4,1,'Fast Food',1,1,'Locales de comida rápida',1),
+(5,1,'Pastelería con atención al público',1,1,'Pastelerías',1),
+(6,1,'Panadería con atención continua',1,1,'Panaderías',1),
+(7,1,'Heladería',1,1,'Heladerías',1),
+(8,1,'Pub',1,1,'Pubs',1),
+(9,1,'Bar',1,1,'Bares',1),
+(10,1,'Discoteca',1,1,'Centros nocturnos',1),
+(11,2,'Hotel',1,1,'Servicios hoteleros',1),
+(12,2,'Hostal',1,1,'Hostales',1),
+(13,2,'Residencial',1,1,'Residenciales',1),
+(14,2,'Motel',1,1,'Moteles',1),
+(15,2,'Apart Hotel',1,1,'Apart hoteles',1),
+(16,3,'Supermercado',1,1,'Supermercados',1),
+(17,3,'Minimarket',1,1,'Minimarkets',1),
+(18,3,'Tienda de conveniencia',1,1,'Convenience stores',1),
+(19,3,'Retail',1,1,'Grandes tiendas',1),
+(20,3,'Ferretería con atención dominical',1,1,'Ferreterías',1),
+(21,3,'Farmacia',1,1,'Farmacias',1),
+(22,3,'Librería comercial',1,1,'Librerías',1),
+(23,3,'Local comercial',1,1,'Comercio minorista',1),
+(24,3,'Mall o centro comercial',1,1,'Locales dentro de malls',1),
+(25,4,'Hospital',1,0,'Hospitales',1),
+(26,4,'Clínica',1,0,'Clínicas',1),
+(27,4,'Centro médico',1,0,'Centros médicos',1),
+(28,4,'SAPU',1,0,'Atención primaria',1),
+(29,4,'Laboratorio clínico',1,0,'Laboratorios',1),
+(30,4,'Centro de imágenes',1,0,'Diagnóstico',1),
+(31,4,'Residencia de adultos mayores',1,0,'ELEAM',1),
+(32,5,'Seguridad privada',1,0,'Guardias',1),
+(33,5,'Conserjería',1,0,'Condominios',1),
+(34,5,'Vigilancia',1,0,'Vigilancia',1),
+(35,5,'Monitoreo de alarmas',1,0,'Alarmas',1),
+(36,6,'Transporte de pasajeros',1,0,'Pasajeros',1),
+(37,6,'Transporte de carga',1,0,'Carga',1),
+(38,6,'Terminal de buses',1,0,'Terminales',1),
+(39,6,'Aeropuerto',1,0,'Aeropuertos',1),
+(40,6,'Taxi o radiotaxi',1,0,'Taxi',1),
+(41,7,'Estación de servicio',1,0,'Bencineras',1),
+(42,7,'Servicios funerarios',1,0,'Funerarias',1),
+(43,7,'Cementerio',1,0,'Cementerios',1),
+(44,7,'Emergencias',1,0,'Emergencias',1),
+(45,7,'Call Center 24/7',1,0,'Atención continua',1),
+(46,8,'Oficina administrativa',0,0,'Administración',1),
+(47,8,'Empresa de software',0,0,'Software',1),
+(48,8,'Consultora',0,0,'Consultoría',1),
+(49,8,'Estudio jurídico',0,0,'Abogados',1),
+(50,8,'Oficina contable',0,0,'Contabilidad',1),
+(51,8,'Agencia de marketing',0,0,'Marketing',1),
+(52,8,'Recursos Humanos',0,0,'RRHH',1),
+(53,8,'Arquitectura',0,0,'Arquitectura',1),
+(54,8,'Ingeniería',0,0,'Ingeniería',1),
+(55,8,'Constructora (administración)',0,0,'Administración',1),
+(56,9,'Colegio',0,0,'Escolar',1),
+(57,9,'Jardín infantil',0,0,'Preescolar',1),
+(58,9,'Universidad',0,0,'Universidades',1),
+(59,9,'Instituto profesional',0,0,'IP y CFT',1),
+(60,9,'Centro de capacitación',0,0,'OTEC',1),
+(61,9,'Biblioteca',0,0,'Bibliotecas',1),
+(62,10,'Municipalidad',0,0,'Municipios',1),
+(63,10,'Servicio público',0,0,'Instituciones públicas',1),
+(64,10,'Fundación',0,0,'Fundaciones',1),
+(65,10,'ONG',0,0,'Organizaciones sin fines de lucro',1),
+(66,10,'Corporación',0,0,'Corporaciones',1),
+(67,11,'Bodega',0,0,'Almacenamiento',1),
+(68,11,'Taller mecánico',0,0,'Talleres',1),
+(69,11,'Manufactura',0,0,'Producción',1),
+(70,12,'Otro',0,0,'Rubro no clasificado',1);
+/*!40000 ALTER TABLE `RubroLocal` ENABLE KEYS */;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
 -- Table structure for table `Sucursal`
 --
 
@@ -1455,6 +1675,42 @@ COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 --
+-- Table structure for table `TipoInhabilidad`
+--
+
+DROP TABLE IF EXISTS `TipoInhabilidad`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `TipoInhabilidad` (
+  `id_tipo_inhabilidad` int(11) NOT NULL AUTO_INCREMENT,
+  `nombre` varchar(100) NOT NULL,
+  `descripcion` varchar(255) DEFAULT NULL,
+  `activo` tinyint(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id_tipo_inhabilidad`),
+  UNIQUE KEY `nombre` (`nombre`)
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `TipoInhabilidad`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `TipoInhabilidad` WRITE;
+/*!40000 ALTER TABLE `TipoInhabilidad` DISABLE KEYS */;
+INSERT INTO `TipoInhabilidad` VALUES
+(1,'Suspensión interna','Suspensión administrativa',1),
+(2,'Capacitación obligatoria','No disponible por capacitación',1),
+(3,'Restricción médica','Inhabilidad médica temporal',1),
+(4,'Investigación interna','Proceso disciplinario',1),
+(5,'No disponible','No asignable temporalmente',1),
+(6,'Otro','Otro motivo',1);
+/*!40000 ALTER TABLE `TipoInhabilidad` ENABLE KEYS */;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
 -- Table structure for table `TipoJornada`
 --
 
@@ -1512,6 +1768,87 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `TipoPago` WRITE;
 /*!40000 ALTER TABLE `TipoPago` DISABLE KEYS */;
 /*!40000 ALTER TABLE `TipoPago` ENABLE KEYS */;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
+-- Table structure for table `TipoPermiso`
+--
+
+DROP TABLE IF EXISTS `TipoPermiso`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `TipoPermiso` (
+  `id_tipo_permiso` int(11) NOT NULL AUTO_INCREMENT,
+  `nombre` varchar(100) NOT NULL,
+  `remunerado` tinyint(1) NOT NULL DEFAULT 1,
+  `descripcion` varchar(255) DEFAULT NULL,
+  `activo` tinyint(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id_tipo_permiso`),
+  UNIQUE KEY `nombre` (`nombre`)
+) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `TipoPermiso`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `TipoPermiso` WRITE;
+/*!40000 ALTER TABLE `TipoPermiso` DISABLE KEYS */;
+INSERT INTO `TipoPermiso` VALUES
+(1,'Administrativo',1,'Permiso administrativo',1),
+(2,'Matrimonio',1,'Permiso por matrimonio',1),
+(3,'Nacimiento',1,'Permiso por nacimiento de hijo',1),
+(4,'Fallecimiento',1,'Permiso por fallecimiento',1),
+(5,'Sin goce de sueldo',0,'Permiso sin remuneración',1),
+(6,'Capacitación',1,'Asistencia a capacitaciones',1),
+(7,'Trámite personal',1,'Permiso personal',1),
+(8,'Otro',1,'Otro tipo de permiso',1);
+/*!40000 ALTER TABLE `TipoPermiso` ENABLE KEYS */;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
+-- Table structure for table `TipoRubro`
+--
+
+DROP TABLE IF EXISTS `TipoRubro`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `TipoRubro` (
+  `id_tipo_rubro` int(11) NOT NULL AUTO_INCREMENT,
+  `nombre` varchar(100) NOT NULL,
+  `descripcion` varchar(255) DEFAULT NULL,
+  `activo` tinyint(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id_tipo_rubro`),
+  UNIQUE KEY `nombre` (`nombre`)
+) ENGINE=InnoDB AUTO_INCREMENT=13 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `TipoRubro`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `TipoRubro` WRITE;
+/*!40000 ALTER TABLE `TipoRubro` DISABLE KEYS */;
+INSERT INTO `TipoRubro` VALUES
+(1,'Gastronomía','Servicios de alimentación y entretenimiento gastronómico',1),
+(2,'Hospedaje','Servicios de alojamiento',1),
+(3,'Comercio','Venta de bienes al consumidor',1),
+(4,'Salud','Prestaciones y servicios de salud',1),
+(5,'Seguridad','Servicios de vigilancia y protección',1),
+(6,'Transporte','Transporte de pasajeros y carga',1),
+(7,'Servicios esenciales','Servicios que requieren continuidad operacional',1),
+(8,'Oficinas y profesionales','Servicios administrativos y profesionales',1),
+(9,'Educación','Instituciones educativas y de formación',1),
+(10,'Sector público y social','Instituciones públicas y organizaciones sociales',1),
+(11,'Industria y operaciones','Producción, manufactura y operaciones',1),
+(12,'Otros','Rubros no clasificados',1);
+/*!40000 ALTER TABLE `TipoRubro` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
@@ -1622,6 +1959,54 @@ INSERT INTO `Uniforme` VALUES
 UNLOCK TABLES;
 COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
+-- Table structure for table `Vacacion`
+--
+
+DROP TABLE IF EXISTS `Vacacion`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8mb4 */;
+CREATE TABLE `Vacacion` (
+  `id_vacacion` int(11) NOT NULL AUTO_INCREMENT,
+  `id_empleado` int(11) NOT NULL,
+  `fecha_inicio` date NOT NULL,
+  `fecha_fin` date NOT NULL,
+  `dias_habiles` int(11) NOT NULL,
+  `estado` enum('PENDIENTE','APROBADA','RECHAZADA') NOT NULL DEFAULT 'APROBADA',
+  `observacion` text DEFAULT NULL,
+  PRIMARY KEY (`id_vacacion`),
+  KEY `fk_vacacion_empleado` (`id_empleado`),
+  CONSTRAINT `fk_vacacion_empleado` FOREIGN KEY (`id_empleado`) REFERENCES `Empleado` (`id_empleado`) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `Vacacion`
+--
+
+SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
+LOCK TABLES `Vacacion` WRITE;
+/*!40000 ALTER TABLE `Vacacion` DISABLE KEYS */;
+/*!40000 ALTER TABLE `Vacacion` ENABLE KEYS */;
+UNLOCK TABLES;
+COMMIT;
+SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
+
+--
+-- Temporary table structure for view `vw_bloqueos_empleado`
+--
+
+DROP TABLE IF EXISTS `vw_bloqueos_empleado`;
+/*!50001 DROP VIEW IF EXISTS `vw_bloqueos_empleado`*/;
+SET @saved_cs_client     = @@character_set_client;
+SET character_set_client = utf8mb4;
+/*!50001 CREATE VIEW `vw_bloqueos_empleado` AS SELECT
+ 1 AS `id_empleado`,
+  1 AS `fecha_inicio`,
+  1 AS `fecha_fin`,
+  1 AS `origen` */;
+SET character_set_client = @saved_cs_client;
 
 --
 -- Dumping events for database 'Genesis'
@@ -1966,6 +2351,24 @@ DELIMITER ;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;
 /*!50003 SET character_set_results = @saved_cs_results */ ;
 /*!50003 SET collation_connection  = @saved_col_connection */ ;
+
+--
+-- Final view structure for view `vw_bloqueos_empleado`
+--
+
+/*!50001 DROP VIEW IF EXISTS `vw_bloqueos_empleado`*/;
+/*!50001 SET @saved_cs_client          = @@character_set_client */;
+/*!50001 SET @saved_cs_results         = @@character_set_results */;
+/*!50001 SET @saved_col_connection     = @@collation_connection */;
+/*!50001 SET character_set_client      = utf8mb4 */;
+/*!50001 SET character_set_results     = utf8mb4 */;
+/*!50001 SET collation_connection      = utf8mb4_general_ci */;
+/*!50001 CREATE ALGORITHM=UNDEFINED */
+/*!50013  SQL SECURITY DEFINER */
+/*!50001 VIEW `vw_bloqueos_empleado` AS select `Vacacion`.`id_empleado` AS `id_empleado`,`Vacacion`.`fecha_inicio` AS `fecha_inicio`,`Vacacion`.`fecha_fin` AS `fecha_fin`,'VACACION' AS `origen` from `Vacacion` where `Vacacion`.`estado` = 'aprobada' union all select `LicenciaMedica`.`id_empleado` AS `id_empleado`,`LicenciaMedica`.`fecha_inicio` AS `fecha_inicio`,`LicenciaMedica`.`fecha_fin` AS `fecha_fin`,'LICENCIA_MEDICA' AS `LICENCIA_MEDICA` from `LicenciaMedica` where `LicenciaMedica`.`estado` = 'aprobada' union all select `p`.`id_empleado` AS `id_empleado`,`p`.`fecha_inicio` AS `fecha_inicio`,`p`.`fecha_fin` AS `fecha_fin`,concat('PERMISO:',`tp`.`nombre`) AS `CONCAT('PERMISO:', tp.nombre)` from (`Permiso` `p` join `TipoPermiso` `tp` on(`tp`.`id_tipo_permiso` = `p`.`id_tipo_permiso`)) where `p`.`estado` = 'aprobada' union all select `i`.`id_empleado` AS `id_empleado`,`i`.`fecha_inicio` AS `fecha_inicio`,`i`.`fecha_fin` AS `fecha_fin`,concat('INHABILIDAD:',`ti`.`nombre`) AS `CONCAT('INHABILIDAD:', ti.nombre)` from (`Inhabilidad` `i` join `TipoInhabilidad` `ti` on(`ti`.`id_tipo_inhabilidad` = `i`.`id_tipo_inhabilidad`)) where `i`.`estado` = 'activa' */;
+/*!50001 SET character_set_client      = @saved_cs_client */;
+/*!50001 SET character_set_results     = @saved_cs_results */;
+/*!50001 SET collation_connection      = @saved_col_connection */;
 /*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
 
 /*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
@@ -1976,4 +2379,4 @@ DELIMITER ;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*M!100616 SET NOTE_VERBOSITY=@OLD_NOTE_VERBOSITY */;
 
--- Dump completed on 2026-06-04  5:04:33
+-- Dump completed on 2026-06-10  0:46:48
