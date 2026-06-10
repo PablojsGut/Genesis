@@ -247,20 +247,35 @@ function ResumenHorasSemana({ horariosSemana, diaActualISO, idSucursal, reglasLa
     {popover && (() => {
       const lista = avisosPorEmpleado[popover.id] || [];
       const emp = resumen.find((r) => r.id_empleado === popover.id);
+
+      // Alto y posición: el menor entre ~4 ítems y el espacio disponible en
+      // pantalla. Si abajo no cabe y arriba hay más espacio, abre hacia arriba.
+      const GAP = 10;            // separación respecto al clic
+      const MARGEN = 12;         // aire respecto al borde del viewport
+      const ALTO_ENCABEZADO = 46;
+      const TOPE_ITEMS_PX = 280; // ~4 ítems
+      const vh = window.innerHeight;
+      const espacioAbajo = vh - (popover.y + GAP) - MARGEN;
+      const espacioArriba = popover.y - GAP - MARGEN;
+      const abrirArriba =
+        espacioAbajo < ALTO_ENCABEZADO + 120 && espacioArriba > espacioAbajo;
+      const espacio = abrirArriba ? espacioArriba : espacioAbajo;
+      const altoLista = Math.max(80, Math.min(TOPE_ITEMS_PX, espacio - ALTO_ENCABEZADO));
+      const left = Math.max(8, Math.min(popover.x - 150, window.innerWidth - 330));
+
       return (
         <div
           className="card shadow border-0"
           style={{
             position: "fixed",
-            top: popover.y + 10,
-            left: Math.max(8, Math.min(popover.x - 150, window.innerWidth - 330)),
+            left,
+            ...(abrirArriba ? { bottom: vh - (popover.y - GAP) } : { top: popover.y + GAP }),
             zIndex: 9999,
             width: 320,
-            maxHeight: 360,
-            overflowY: "auto",
           }}
           onClick={(e) => e.stopPropagation()}
         >
+          {/* Encabezado fijo: no scrollea */}
           <div className="card-header py-2 d-flex align-items-center justify-content-between bg-warning-subtle">
             <span className="fw-semibold small text-truncate">
               <i className="bi bi-exclamation-triangle-fill text-warning me-2" />
@@ -274,7 +289,11 @@ function ResumenHorasSemana({ horariosSemana, diaActualISO, idSucursal, reglasLa
               onClick={() => setPopover(null)}
             />
           </div>
-          <ul className="list-group list-group-flush">
+          {/* Solo la lista scrollea */}
+          <ul
+            className="list-group list-group-flush"
+            style={{ overflowY: "auto", maxHeight: altoLista, marginBottom: 0 }}
+          >
             {lista.map((a) => (
               <li key={a.id} className="list-group-item py-2">
                 <div className="fw-semibold small">
