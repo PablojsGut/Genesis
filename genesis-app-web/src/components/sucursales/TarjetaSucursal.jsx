@@ -4,10 +4,13 @@ import L from "leaflet";
 import Alerts from "../Alerts.jsx";
 import FormEditarSucursal from "./FormEditarSucursal.jsx";
 import { deleteSucursal } from "../../utils/apis/api-app/delete.js";
-import {
-  getNombreComuna,
-  getRegionPorCodigoComuna,
-} from "../../utils/apis/regiones_comuna";
+
+delete L.Icon.Default.prototype._getIconUrl;
+L.Icon.Default.mergeOptions({
+  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+  iconUrl:       "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
+  shadowUrl:     "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+});
 
 const AjustarMapa = ({ coords }) => {
   const map = useMap();
@@ -15,6 +18,20 @@ const AjustarMapa = ({ coords }) => {
     if (coords) map.setView([coords.lat, coords.lng], 16);
   }, [coords]);
   return null;
+};
+
+const parseCoordsFromLink = (link) => {
+  if (!link) return null;
+  try {
+    const url = new URL(link);
+    const q   = url.searchParams.get("q");
+    if (!q) return null;
+    const [lat, lng] = q.split(",").map(Number);
+    if (isNaN(lat) || isNaN(lng)) return null;
+    return { lat, lng };
+  } catch {
+    return null;
+  }
 };
 
 const geocodeCache = new Map();
@@ -45,7 +62,6 @@ const TarjetaSucursal = ({ sucursal: sucursalInicial, colores, onEliminado }) =>
   const [borrando, setBorrando]             = useState(false);
   const [alerta, setAlerta]                 = useState(null);
   const [coords, setCoords]                 = useState(null);
-  const [direccionTexto, setDireccionTexto] = useState("—");
 
   const dir = sucursal.Direccion;
 
@@ -53,28 +69,24 @@ const TarjetaSucursal = ({ sucursal: sucursalInicial, colores, onEliminado }) =>
     let cancelado = false;
 
     const init = async () => {
-      if (!dir?.calle || !dir?.id_comuna) return;
+      if (dir?.link_maps) {
+        const coordsFromLink = parseCoordsFromLink(dir.link_maps);
+        if (!cancelado && coordsFromLink) {
+          setCoords(coordsFromLink);
+          return;
+        }
+      }
 
-      const comuna = await getNombreComuna(dir.id_comuna);
-      const region = await getRegionPorCodigoComuna(dir.id_comuna);
-
-      if (cancelado) return;
-
-      let texto = `${dir.calle} ${dir.num || ""}`;
-      if (dir.dpto)  texto += `, ${dir.dpto}`;
-      if (comuna)    texto += `, ${comuna}`;
-      setDireccionTexto(texto + ".");
-
-      const query = [dir.calle, dir.num, comuna, region, "Chile"].filter(Boolean).join(", ");
-      const c = await geocodificar(query);
-      if (!cancelado && c) setCoords(c);
+      if (dir?.direccion) {
+        const c = await geocodificar(dir.direccion + ", Chile");
+        if (!cancelado && c) setCoords(c);
+      }
     };
 
-    setCoords(null);          // resetear mapa al cambiar dirección
-    setDireccionTexto("—");
+    setCoords(null);
     init();
     return () => (cancelado = true);
-  }, [dir?.calle, dir?.num, dir?.dpto, dir?.id_comuna]);
+  }, [dir?.direccion, dir?.link_maps]);
 
   const handleGuardado = (sucursalActualizada) => {
     setSucursal(sucursalActualizada);
@@ -87,7 +99,6 @@ const TarjetaSucursal = ({ sucursal: sucursalInicial, colores, onEliminado }) =>
     try {
       await deleteSucursal(sucursal.id_sucursal);
       onEliminado?.(sucursal.id_sucursal);
-      // No hace falta limpiar más estado: el componente se desmonta al filtrarse en el padre
     } catch (err) {
       setAlerta({ tipo: "danger", mensaje: err.message });
     } finally {
@@ -190,10 +201,24 @@ const TarjetaSucursal = ({ sucursal: sucursalInicial, colores, onEliminado }) =>
         </div>
       ) : (
         <div className="card-body">
-          <p className="mb-3">
+          <p className="mb-1">
             <i className="bi bi-geo-alt me-2 text-secondary"></i>
-            {direccionTexto}
+            {dir?.direccion || "Sin dirección registrada."}
           </p>
+
+          {dir?.link_maps && (
+            <p className="mb-3">
+              <a
+                href={dir.link_maps}
+                target="_blank"
+                rel="noreferrer"
+                className="small"
+              >
+                <i className="bi bi-box-arrow-up-right me-1"></i>
+                Ver en Google Maps
+              </a>
+            </p>
+          )}
 
           {coords ? (
             <div style={{ height: "220px" }}>
@@ -209,14 +234,12 @@ const TarjetaSucursal = ({ sucursal: sucursalInicial, colores, onEliminado }) =>
                 </Marker>
               </MapContainer>
             </div>
-          ) : dir?.calle ? (
+          ) : dir?.direccion ? (
             <div className="text-center text-muted py-3">
               <div className="spinner-border spinner-border-sm me-2" />
               Cargando mapa...
             </div>
-          ) : (
-            <p className="text-muted small mb-0">Sin dirección registrada.</p>
-          )}
+          ) : null}
         </div>
       )}
     </div>

@@ -15,6 +15,21 @@ import DetalleCuentaSucursal from "../models/DetalleCuentaSucursal.js";
 import DireccionService from "./direccion.service.js";
 const direccionService = new DireccionService();
 
+const geocodificarDireccion = async (texto) => {
+  try {
+    const res = await fetch(
+      `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(texto)}&limit=1&countrycodes=cl`,
+      { headers: { "User-Agent": "GenesisApp/1.0" } }
+    );
+    if (!res.ok) return null;
+    const data = await res.json();
+    if (!data.length) return null;
+    return `https://maps.google.com/?q=${data[0].lat},${data[0].lon}`;
+  } catch {
+    return null;
+  }
+};
+
 export default class SucursalService {
   constructor() {}
 
@@ -34,7 +49,7 @@ export default class SucursalService {
         },
         {
           model: Direccion,
-          attributes: ["calle", "num", "dpto", "id_comuna"],
+          attributes: ["id_direccion", "direccion", "link_maps"],
         },
         {
           model: Empleado,
@@ -43,8 +58,8 @@ export default class SucursalService {
         {
           model: Cuenta,
           attributes: [],
-          where: { id_cuenta }, // 🔥 FILTRO REAL
-          through: { attributes: [] } // no traer tabla intermedia
+          where: { id_cuenta },
+          through: { attributes: [] }
         }
       ],
 
@@ -90,7 +105,6 @@ export default class SucursalService {
   async getSucursalesByLocal(id_local) {
     if (!id_local) throw new Error("id_local es requerido");
 
-    // 🔹 Las tres consultas en paralelo
     const [local, sucursales, colores] = await Promise.all([
       Local.findByPk(id_local, {
         attributes: ["id_local", "nombre_local"],
@@ -100,7 +114,7 @@ export default class SucursalService {
         attributes: ["id_sucursal", "nombre"],
         include: [
           { model: Color,     attributes: ["nombre", "codigo_css"] },
-          { model: Direccion, attributes: ["calle", "num", "dpto", "id_comuna"] },
+          { model: Direccion, attributes: ["id_direccion", "direccion", "link_maps"] },
         ],
         order: [["nombre", "ASC"]],
       }),
@@ -115,7 +129,7 @@ export default class SucursalService {
     return {
       id_local:     local.id_local,
       nombre_local: local.nombre_local,
-      colores:      colores.map((c) => ({       // 👈 va antes de sucursales
+      colores:      colores.map((c) => ({
         id_color:   c.id_color,
         nombre:     c.nombre,
         codigo_css: c.codigo_css,
@@ -130,24 +144,21 @@ export default class SucursalService {
             codigo_css: plain.Color?.codigo_css ?? null,
           },
           Direccion: {
-            calle:     plain.Direccion?.calle ?? null,
-            num:       plain.Direccion?.num ?? null,
-            dpto:      plain.Direccion?.dpto ?? null,
-            id_comuna: plain.Direccion?.id_comuna ?? null,
+            id_direccion: plain.Direccion?.id_direccion ?? null,
+            direccion:    plain.Direccion?.direccion ?? null,
+            link_maps:    plain.Direccion?.link_maps ?? null,
           },
         };
       }),
     };
   }
 
-  async updateSucursal(id_sucursal, { nombre, id_color, direccion }) {
-    // ── 1. Validar que la sucursal existe ──
+  async updateSucursal(id_sucursal, { nombre, id_color, direccion, link_maps }) {
     const sucursal = await Sucursal.findByPk(id_sucursal, {
       include: [{ model: Direccion }]
     });
     if (!sucursal) throw new Error("Sucursal no encontrada");
 
-    // ── 2. Validar nombre único (excluir la propia sucursal) ──
     if (nombre) {
       const nombreOcupado = await Sucursal.findOne({
         where: {
@@ -158,12 +169,10 @@ export default class SucursalService {
       if (nombreOcupado) throw new Error("Ya existe una sucursal con ese nombre");
     }
 
-    // ── 3. Validar color ──
     if (id_color) {
       const color = await Color.findByPk(id_color);
       if (!color) throw new Error("Color no encontrado");
 
-      // Color único entre sucursales (excluir la propia)
       const colorOcupado = await Sucursal.findOne({
         where: {
           id_color,
@@ -173,23 +182,17 @@ export default class SucursalService {
       if (colorOcupado) throw new Error(`El color ya está asignado a la sucursal "${colorOcupado.nombre}"`);
     }
 
-    // ── 4. Actualizar dirección en su propia fila ──
-    if (direccion) {
-      const { calle, num, dpto, id_comuna } = direccion;
-
-      if (!calle || !num || !id_comuna) {
-        throw new Error("Calle, número y comuna son obligatorios en la dirección");
+    if (direccion !== undefined) {
+      let linkMapsFinal = link_maps || null;
+      if (direccion && !linkMapsFinal) {
+        linkMapsFinal = await geocodificarDireccion(direccion);
       }
-
       await direccionService.update(sucursal.id_direccion, {
-        calle,
-        num,
-        dpto: dpto ?? null,
-        id_comuna,
+        direccion: direccion || null,
+        link_maps: linkMapsFinal,
       });
     }
 
-    // ── 5. Actualizar sucursal ──
     const camposActualizar = {};
     if (nombre)   camposActualizar.nombre   = nombre;
     if (id_color) camposActualizar.id_color = id_color;
@@ -201,22 +204,14 @@ export default class SucursalService {
     return { message: "Sucursal actualizada correctamente" };
   }
 
-  async createSucursal({ nombre, id_color, direccion, id_local, id_cuenta }) {
-    // ── Validaciones ──────────────────────────────────────────────────
+  async createSucursal({ nombre, id_color, direccion, link_maps, id_local, id_cuenta }) {
     if (!nombre || !id_color || !id_local || !id_cuenta) {
       throw new Error("Nombre, color, local y cuenta son obligatorios");
     }
 
-    const { calle, num, dpto, id_comuna } = direccion ?? {};
-    if (!calle || !num || !id_comuna) {
-      throw new Error("Calle, número y comuna son obligatorios en la dirección");
-    }
-
-    // ── Nombre único ──────────────────────────────────────────────────
     const nombreOcupado = await Sucursal.findOne({ where: { nombre } });
     if (nombreOcupado) throw new Error("Ya existe una sucursal con ese nombre");
 
-    // ── Color válido y único ──────────────────────────────────────────
     const color = await Color.findByPk(id_color);
     if (!color) throw new Error("Color no encontrado");
 
@@ -225,15 +220,18 @@ export default class SucursalService {
       throw new Error(`El color ya está asignado a la sucursal "${colorOcupado.nombre}"`);
     }
 
-    // ── Local válido ──────────────────────────────────────────────────
     const local = await Local.findByPk(id_local);
     if (!local) throw new Error("Local no encontrado");
 
-    // ── Transacción: Direccion → Sucursal → DetalleCuentaSucursal ─────
+    let linkMapsFinal = link_maps || null;
+    if (direccion && !linkMapsFinal) {
+      linkMapsFinal = await geocodificarDireccion(direccion);
+    }
+
     const t = await sequelize.transaction();
     try {
       const nuevaDireccion = await Direccion.create(
-        { calle, num, dpto: dpto ?? null, id_comuna },
+        { direccion: direccion || null, link_maps: linkMapsFinal },
         { transaction: t }
       );
 
@@ -247,7 +245,6 @@ export default class SucursalService {
         { transaction: t }
       );
 
-      // 🔹 Asignar la sucursal a la cuenta del admin que la creó
       await DetalleCuentaSucursal.create(
         {
           id_cuenta,
@@ -267,10 +264,9 @@ export default class SucursalService {
           codigo_css: color.codigo_css,
         },
         Direccion: {
-          calle,
-          num,
-          dpto:      dpto ?? null,
-          id_comuna,
+          id_direccion: nuevaDireccion.id_direccion,
+          direccion:    direccion || null,
+          link_maps:    linkMapsFinal,
         },
       };
     } catch (error) {

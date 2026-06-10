@@ -140,7 +140,7 @@ const DireccionCard = ({ empleado, sucursal, modoFormulario = false, onChange, o
         return () => { cancelado = true; };
     }, [sucursal?.id_sucursal]);
 
-    // ── Buscador Photon ──────────────────────────────────────────────
+    // ── Buscador Photon + Nominatim fallback ─────────────────────────
     const buscarDirecciones = async (texto) => {
         setBusqueda(texto);
 
@@ -150,16 +150,36 @@ const DireccionCard = ({ empleado, sucursal, modoFormulario = false, onChange, o
         }
 
         try {
+            // 1. Intentar Photon primero
             const res = await fetch(
                 `https://photon.komoot.io/api/?q=${encodeURIComponent(texto + ", Chile")}&limit=5`
             );
-            if (!res.ok) return;
-            const data = await res.json();
+            if (res.ok) {
+                const data = await res.json();
+                if (data.features?.length > 0) {
+                    setResultados(
+                        data.features.map((f) => ({
+                            label: buildLabel(f.properties),
+                            lat:   f.geometry.coordinates[1],
+                            lng:   f.geometry.coordinates[0],
+                        }))
+                    );
+                    return;
+                }
+            }
+
+            // 2. Fallback: Nominatim
+            const res2 = await fetch(
+                `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(texto + ", Chile")}&limit=5&countrycodes=cl`,
+                { headers: { "User-Agent": "GenesisApp/1.0" } }
+            );
+            if (!res2.ok) return;
+            const data2 = await res2.json();
             setResultados(
-                (data.features || []).map((feature) => ({
-                    label: buildLabel(feature.properties),
-                    lat:   feature.geometry.coordinates[1],
-                    lng:   feature.geometry.coordinates[0],
+                data2.map((item) => ({
+                    label: item.display_name,
+                    lat:   parseFloat(item.lat),
+                    lng:   parseFloat(item.lon),
                 }))
             );
         } catch (err) {

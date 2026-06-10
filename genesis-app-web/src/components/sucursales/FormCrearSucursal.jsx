@@ -1,56 +1,91 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Alerts from "../Alerts.jsx";
 import PaletaColores from "./PaletaColores.jsx";
 import { postSucursal } from "../../utils/apis/api-app/post.js";
-import {
-  getListaRegiones,
-  getComunasPorRegion,
-} from "../../utils/apis/regiones_comuna";
+
+const buildLabel = (p) => {
+  const linea1 = [p?.street, p?.housenumber].filter(Boolean).join(" ");
+  const linea2 = [p?.city, p?.state].filter(Boolean).join(", ");
+  return [linea1, linea2].filter(Boolean).join(", ") || p?.name || "Dirección";
+};
 
 const FormCrearSucursal = ({ colores, onCreado, onCancelar }) => {
   const [alerta, setAlerta]       = useState(null);
   const [guardando, setGuardando] = useState(false);
 
-  const [formData, setFormData] = useState({
-    nombre:    "",
-    id_color:  null,
-    calle:     "",
-    num:       "",
-    dpto:      "",
-    id_comuna: "",
-  });
+  const [nombre, setNombre]             = useState("");
+  const [idColor, setIdColor]           = useState(null);
+  const [direccion, setDireccion]       = useState("");
+  const [linkMaps, setLinkMaps]         = useState("");
 
-  const [regiones, setRegiones]         = useState([]);
-  const [comunas, setComunas]           = useState([]);
-  const [regionSeleccionada, setRegion] = useState("");
+  const [busqueda, setBusqueda]         = useState("");
+  const [resultados, setResultados]     = useState([]);
 
-  useEffect(() => {
-    const init = async () => {
-      const regs = await getListaRegiones();
-      setRegiones(regs || []);
-    };
-    init();
-  }, []);
+  const buscarDirecciones = async (texto) => {
+    setBusqueda(texto);
+    if (texto.trim().length < 3) {
+      setResultados([]);
+      return;
+    }
+    try {
+      // 1. Intentar Photon primero
+      const res = await fetch(
+        `https://photon.komoot.io/api/?q=${encodeURIComponent(texto + ", Chile")}&limit=5`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        if (data.features?.length > 0) {
+          setResultados(
+            data.features.map((f) => ({
+              label: buildLabel(f.properties),
+              lat:   f.geometry.coordinates[1],
+              lng:   f.geometry.coordinates[0],
+            }))
+          );
+          return;
+        }
+      }
 
-  const handleRegionChange = async (e) => {
-    const region = e.target.value;
-    setRegion(region);
-    setFormData((prev) => ({ ...prev, id_comuna: "" }));
-    const coms = await getComunasPorRegion(region);
-    setComunas(coms || []);
+      // 2. Fallback: Nominatim
+      const res2 = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(texto + ", Chile")}&limit=5&countrycodes=cl`,
+        { headers: { "User-Agent": "GenesisApp/1.0" } }
+      );
+      if (!res2.ok) return;
+      const data2 = await res2.json();
+      setResultados(
+        data2.map((item) => ({
+          label: item.display_name,
+          lat:   parseFloat(item.lat),
+          lng:   parseFloat(item.lon),
+        }))
+      );
+    } catch (err) {
+      console.error(err);
+    }
+  };
+
+  const seleccionarDireccion = (r) => {
+    setDireccion(r.label);
+    setLinkMaps(`https://maps.google.com/?q=${r.lat},${r.lng}`);
+    setBusqueda("");
+    setResultados([]);
+  };
+
+  const handleLimpiar = () => {
+    setDireccion("");
+    setLinkMaps("");
+    setBusqueda("");
+    setResultados([]);
   };
 
   const handleGuardar = async () => {
-    if (!formData.nombre.trim()) {
+    if (!nombre.trim()) {
       setAlerta({ tipo: "danger", mensaje: "El nombre es obligatorio" });
       return;
     }
-    if (!formData.id_color) {
+    if (!idColor) {
       setAlerta({ tipo: "danger", mensaje: "Debe seleccionar un color" });
-      return;
-    }
-    if (!formData.calle || !formData.num || !formData.id_comuna) {
-      setAlerta({ tipo: "danger", mensaje: "Calle, número y comuna son obligatorios" });
       return;
     }
 
@@ -59,18 +94,13 @@ const FormCrearSucursal = ({ colores, onCreado, onCancelar }) => {
 
     try {
       const nueva = await postSucursal({
-        nombre:   formData.nombre,
-        id_color: formData.id_color,
-        direccion: {
-          calle:     formData.calle,
-          num:       formData.num,
-          dpto:      formData.dpto || null,
-          id_comuna: formData.id_comuna,
-        },
+        nombre,
+        id_color: idColor,
+        direccion:   direccion || null,
+        link_maps:   linkMaps || null,
       });
 
-      // Enriquecer con Color completo para que TarjetaSucursal lo muestre sin recargar
-      const colorCompleto = colores.find((c) => c.id_color === formData.id_color);
+      const colorCompleto = colores.find((c) => c.id_color === idColor);
       onCreado({
         ...nueva,
         Color: colorCompleto ?? nueva.Color,
@@ -107,8 +137,8 @@ const FormCrearSucursal = ({ colores, onCreado, onCancelar }) => {
           <input
             className="form-control form-control-sm mt-1"
             placeholder="Ej: San Bernardo"
-            value={formData.nombre}
-            onChange={(e) => setFormData((p) => ({ ...p, nombre: e.target.value }))}
+            value={nombre}
+            onChange={(e) => setNombre(e.target.value)}
           />
         </div>
 
@@ -116,73 +146,63 @@ const FormCrearSucursal = ({ colores, onCreado, onCancelar }) => {
         <div className="mb-3">
           <PaletaColores
             colores={colores}
-            colorSeleccionado={formData.id_color}
-            onChange={(id) => setFormData((p) => ({ ...p, id_color: id }))}
+            colorSeleccionado={idColor}
+            onChange={setIdColor}
           />
         </div>
 
-        {/* Dirección */}
-        <div className="mb-2">
+        {/* Dirección con buscador */}
+        <div className="mb-3">
           <strong>Dirección:</strong>
-        </div>
+          <div className="position-relative mt-1">
+            <input
+              type="text"
+              className="form-control form-control-sm"
+              placeholder="Buscar dirección..."
+              value={busqueda}
+              onChange={(e) => buscarDirecciones(e.target.value)}
+            />
+            {resultados.length > 0 && (
+              <div
+                className="list-group position-absolute w-100 shadow-sm"
+                style={{ zIndex: 9999, maxHeight: "220px", overflowY: "auto" }}
+              >
+                {resultados.map((r, index) => (
+                  <button
+                    key={index}
+                    type="button"
+                    className="list-group-item list-group-item-action"
+                    onClick={() => seleccionarDireccion(r)}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
 
-        <div className="row mb-2">
-          <div className="col-md-6">
-            <small>Calle <span className="text-danger">*</span></small>
-            <input
-              className="form-control form-control-sm"
-              value={formData.calle}
-              onChange={(e) => setFormData((p) => ({ ...p, calle: e.target.value }))}
-            />
-          </div>
-          <div className="col-md-3">
-            <small>Número <span className="text-danger">*</span></small>
-            <input
-              className="form-control form-control-sm"
-              value={formData.num}
-              onChange={(e) => setFormData((p) => ({ ...p, num: e.target.value }))}
-            />
-          </div>
-          <div className="col-md-3">
-            <small>Dpto.</small>
-            <input
-              className="form-control form-control-sm"
-              value={formData.dpto}
-              onChange={(e) => setFormData((p) => ({ ...p, dpto: e.target.value }))}
-            />
-          </div>
-        </div>
-
-        <div className="row mb-3">
-          <div className="col-md-6">
-            <small>Región <span className="text-danger">*</span></small>
-            <select
-              className="form-select form-select-sm"
-              value={regionSeleccionada}
-              onChange={handleRegionChange}
-            >
-              <option value="">Seleccione región</option>
-              {regiones.map((r) => (
-                <option key={r.region_number} value={r.region}>
-                  {r.region_number} - {r.region}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="col-md-6">
-            <small>Comuna <span className="text-danger">*</span></small>
-            <select
-              className="form-select form-select-sm"
-              value={formData.id_comuna}
-              onChange={(e) => setFormData((p) => ({ ...p, id_comuna: e.target.value }))}
-              disabled={!regionSeleccionada}
-            >
-              <option value="">Seleccione comuna</option>
-              {comunas.map((c) => (
-                <option key={c.code} value={c.code}>{c.name}</option>
-              ))}
-            </select>
-          </div>
+          {direccion && (
+            <div className="mt-2">
+              <div className="d-flex align-items-start justify-content-between">
+                <div>
+                  <small className="text-muted">Dirección seleccionada:</small>
+                  <p className="mb-1">{direccion}</p>
+                  {linkMaps && (
+                    <a href={linkMaps} target="_blank" rel="noreferrer" className="small">
+                      <i className="bi bi-box-arrow-up-right me-1"></i>Ver en Google Maps
+                    </a>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-outline-danger btn-sm"
+                  onClick={handleLimpiar}
+                >
+                  <i className="bi bi-trash"></i>
+                </button>
+              </div>
+            </div>
+          )}
         </div>
 
         <div className="d-flex justify-content-end gap-2">

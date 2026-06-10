@@ -35,7 +35,7 @@ CREATE TABLE `AuditoriaCuenta` (
   PRIMARY KEY (`id_auditoria_cuenta`),
   KEY `Auditoria_Cuenta_FK` (`id_cuenta`),
   CONSTRAINT `Auditoria_Cuenta_FK` FOREIGN KEY (`id_cuenta`) REFERENCES `Cuenta` (`id_cuenta`)
-) ENGINE=InnoDB AUTO_INCREMENT=94 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=100 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -138,7 +138,13 @@ INSERT INTO `AuditoriaCuenta` VALUES
 ('Cuenta','LOGIN_REQUEST','5',90,5,'2026-06-09 07:42:24',NULL,'{\"expira_en\":\"2026-06-09T07:47:17.205Z\"}'),
 ('Cuenta','LOGIN_OK','5',91,5,'2026-06-09 07:42:38',NULL,NULL),
 ('Cuenta','LOGIN_REQUEST','5',92,5,'2026-06-10 01:04:24',NULL,'{\"expira_en\":\"2026-06-10T01:09:19.318Z\"}'),
-('Cuenta','LOGIN_OK','5',93,5,'2026-06-10 01:04:49',NULL,NULL);
+('Cuenta','LOGIN_OK','5',93,5,'2026-06-10 01:04:49',NULL,NULL),
+('Cuenta','LOGIN_REQUEST','5',94,5,'2026-06-10 05:58:55',NULL,'{\"expira_en\":\"2026-06-10T06:03:45.214Z\"}'),
+('Cuenta','LOGIN_OK','5',95,5,'2026-06-10 05:59:10',NULL,NULL),
+('Cuenta','LOGIN_REQUEST','5',96,5,'2026-06-10 07:56:45',NULL,'{\"expira_en\":\"2026-06-10T08:01:34.869Z\"}'),
+('Cuenta','LOGIN_OK','5',97,5,'2026-06-10 07:56:58',NULL,NULL),
+('Cuenta','LOGIN_REQUEST','1',98,1,'2026-06-10 08:25:41',NULL,'{\"expira_en\":\"2026-06-10T08:30:35.937Z\"}'),
+('Cuenta','LOGIN_OK','1',99,1,'2026-06-10 08:25:51',NULL,NULL);
 /*!40000 ALTER TABLE `AuditoriaCuenta` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -246,8 +252,8 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `CodigoCuenta` WRITE;
 /*!40000 ALTER TABLE `CodigoCuenta` DISABLE KEYS */;
 INSERT INTO `CodigoCuenta` VALUES
-(1,'$argon2id$v=19$m=65536,t=3,p=1$k/qfl48/eZxErp7SLavh+g$j/BnEG/p4RlQFckefuipf9KqAZY/7UFaRdLu8Joj1Kw','2026-06-03 06:01:37','2026-06-03 06:06:37',0,'2026-06-03 06:02:05'),
-(5,'$argon2id$v=19$m=65536,t=3,p=1$gpLKo2al6RGXmPa9MfWVWg$WWZlQSo5U8IabnI23YiVp4aKUl8zGwCItrRDgNxXHOI','2026-06-10 01:04:19','2026-06-10 01:09:19',0,'2026-06-10 01:04:49');
+(1,'$argon2id$v=19$m=65536,t=3,p=1$Trvvw2orAgH3N0uKeMnXVg$zO5lGnF3OFkVhNXXcjazJq125hj3Eb/xUZ0m8mEcOfY','2026-06-10 08:25:35','2026-06-10 08:30:35',0,'2026-06-10 08:25:50'),
+(5,'$argon2id$v=19$m=65536,t=3,p=1$yY0cjmKg67ClXz/IukzBFQ$evigoQegP/nrd0I0V4JqnwwP7EAlM0/cJBA9FoiEEIQ','2026-06-10 07:56:34','2026-06-10 08:01:34',0,'2026-06-10 07:56:58');
 /*!40000 ALTER TABLE `CodigoCuenta` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -655,10 +661,6 @@ DROP TABLE IF EXISTS `Direccion`;
 /*!40101 SET character_set_client = utf8mb4 */;
 CREATE TABLE `Direccion` (
   `id_direccion` int(11) NOT NULL AUTO_INCREMENT,
-  `calle` varchar(100) DEFAULT NULL,
-  `num` varchar(10) DEFAULT NULL,
-  `dpto` varchar(10) DEFAULT NULL,
-  `id_comuna` varchar(10) DEFAULT NULL,
   `direccion` varchar(255) DEFAULT NULL,
   `link_maps` varchar(255) DEFAULT NULL,
   PRIMARY KEY (`id_direccion`)
@@ -673,16 +675,11 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `Direccion` WRITE;
 /*!40000 ALTER TABLE `Direccion` DISABLE KEYS */;
 INSERT INTO `Direccion` VALUES
-(1,'Nataniel Cox','136',NULL,'13101',NULL,NULL),
-(2,'Valenzuela Castillo','1277',NULL,'13123',NULL,NULL),
-(3,'Av. Príncipe de Gales','6681',NULL,'13113',NULL,NULL),
-(4,'Dresden','4238',NULL,'13130',NULL,NULL),
-(6,'San Eugenio','1065','13-D','13120',NULL,NULL),
-(7,'Av. Libertador','123','4B','13101',NULL,NULL),
-(8,'Eduardo de La Barra','1436',NULL,'13123',NULL,NULL),
-(10,'San Eugenio','1080','13-D','13120',NULL,NULL),
-(13,'Los Leones','123','45B','13101',NULL,NULL),
-(17,NULL,NULL,NULL,NULL,'San Eugenio 1065, Ñuñoa, Región Metropolitana de Santiago','https://maps.google.com/?q=-33.4620235,-70.625321');
+(1,'Nataniel Cox 136, Santiago, Región Metropolitana de Santiago','https://maps.google.com/?q=-33.4461571,-70.6537580'),
+(2,'Providencia, Región Metropolitana de Santiago','https://maps.google.com/?q=-33.4288379,-70.6113373'),
+(3,'Avenida Príncipe de Gales 6681, Santiago, Región Metropolitana de Santiago','https://maps.google.com/?q=-33.4387226,-70.5627322'),
+(4,'Dresden 4238, Santiago, Región Metropolitana de Santiago','https://maps.google.com/?q=-33.4938512,-70.6468385'),
+(17,'San Eugenio 1065, Ñuñoa, Región Metropolitana de Santiago','https://maps.google.com/?q=-33.4620235,-70.625321');
 /*!40000 ALTER TABLE `Direccion` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -708,6 +705,7 @@ CREATE TABLE `Empleado` (
   `rut` varchar(10) DEFAULT NULL,
   `apodo` varchar(15) DEFAULT NULL,
   `id_direccion` int(11) DEFAULT NULL,
+  `estado` enum('ACTIVO','INACTIVO','DESPEDIDO') NOT NULL DEFAULT 'ACTIVO',
   PRIMARY KEY (`id_empleado`),
   KEY `Empleado_Sucursal_FK` (`id_sucursal`),
   KEY `Empleado_Direccion_FK` (`id_direccion`),
@@ -724,32 +722,32 @@ SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
 LOCK TABLES `Empleado` WRITE;
 /*!40000 ALTER TABLE `Empleado` DISABLE KEYS */;
 INSERT INTO `Empleado` VALUES
-(1,'Pablo','Gutiérrez','Urquhart','2001-07-03','933516105',NULL,2,1,NULL,NULL,NULL),
-(2,'Carlos Alexander','Toro','Fernandez','2001-09-18',NULL,NULL,3,1,NULL,'Carlos',NULL),
-(3,'Fernando','Pacheco',NULL,NULL,NULL,NULL,3,0,NULL,NULL,NULL),
-(4,'Jhon','Doe',NULL,NULL,'912345678','jhon.doe@example.com',1,0,NULL,'Mol',17),
-(5,'Francisco','Gutiérrez','Urquhart','2005-02-02',NULL,NULL,2,1,NULL,NULL,NULL),
-(6,'Luckas','Reyes',NULL,NULL,NULL,NULL,1,1,NULL,NULL,NULL),
-(9,'Diego','Soto','Rojas','1998-05-12','912345678','diego@mail.com',2,1,'12123378-9',NULL,NULL),
-(10,'Jordy','Wild','Tercero',NULL,NULL,NULL,4,0,NULL,NULL,NULL),
-(11,'Peter','Parker',NULL,NULL,NULL,NULL,1,0,NULL,'Spidy',NULL),
-(12,'Briyexi','Rodriguez',NULL,NULL,NULL,NULL,2,0,NULL,'Briyi',NULL),
-(13,'Angely Carolina','Garcia','Castellanos',NULL,NULL,NULL,1,1,NULL,'Angely',NULL),
-(14,'Yasnelys del Carmen','Mota','Buriel',NULL,NULL,NULL,1,1,NULL,'Yasne',NULL),
-(15,'Dailet Paola','Gutiérrez','Vargas',NULL,NULL,NULL,1,1,NULL,'Dailet',NULL),
-(16,'Loudia','Bell','Bell',NULL,NULL,NULL,1,1,NULL,'Natasha',NULL),
-(17,'Richard Alexander','Cerquera','Mejia',NULL,NULL,NULL,1,0,NULL,'Ale',NULL),
-(18,'Jose','Daniel',NULL,NULL,NULL,NULL,1,0,NULL,NULL,NULL),
-(19,'Anggi Karina','Garcia','Castellanos',NULL,NULL,NULL,2,1,NULL,'Anggi',NULL),
-(20,'Ursula Belen','Arayana','Rojas',NULL,NULL,NULL,2,1,NULL,'Ursula',NULL),
-(21,'Briyexi Onorith','Seijas','Rodriguez',NULL,NULL,NULL,2,1,NULL,'Briyexi',NULL),
-(22,'Adan Jose','Perdomo','Mendoza',NULL,NULL,NULL,2,1,NULL,'Adan',NULL),
-(23,'Jose Miguel','Agreda','Linares',NULL,NULL,NULL,2,1,NULL,'Jose',NULL),
-(24,'Jonathan','Sosa',NULL,NULL,NULL,NULL,2,0,NULL,'Jonathan',NULL),
-(25,'Edianny del Carmen','Caridad','Herrera',NULL,NULL,NULL,2,0,NULL,'Edi',NULL),
-(26,'Yessica','Seijas',NULL,NULL,NULL,NULL,3,0,NULL,NULL,NULL),
-(27,'Carlos Alberto','Arango','Chacon',NULL,NULL,NULL,3,0,NULL,'Parse',NULL),
-(28,'Marialberth Angelica','Colmenares','Gonzalez',NULL,NULL,NULL,3,1,NULL,'Marialberth',NULL);
+(1,'Pablo','Gutiérrez','Urquhart','2001-07-03','933516105',NULL,2,1,NULL,NULL,NULL,'ACTIVO'),
+(2,'Carlos Alexander','Toro','Fernandez','2001-09-18',NULL,NULL,3,1,NULL,'Carlos',NULL,'ACTIVO'),
+(3,'Fernando','Pacheco',NULL,NULL,NULL,NULL,3,0,NULL,NULL,NULL,'ACTIVO'),
+(4,'Jhon','Doe',NULL,NULL,'912345678','jhon.doe@example.com',1,0,NULL,'Mol',17,'ACTIVO'),
+(5,'Francisco','Gutiérrez','Urquhart','2005-02-02',NULL,NULL,2,1,NULL,NULL,NULL,'ACTIVO'),
+(6,'Luckas','Reyes',NULL,NULL,NULL,NULL,1,1,NULL,NULL,NULL,'ACTIVO'),
+(9,'Diego','Soto','Rojas','1998-05-12','912345678','diego@mail.com',2,1,'12123378-9',NULL,NULL,'DESPEDIDO'),
+(10,'Jordy','Wild','Tercero',NULL,NULL,NULL,4,0,NULL,NULL,NULL,'ACTIVO'),
+(11,'Peter','Parker',NULL,NULL,NULL,NULL,1,0,NULL,'Spidy',NULL,'ACTIVO'),
+(12,'Briyexi','Rodriguez',NULL,NULL,NULL,NULL,2,0,NULL,'Briyi',NULL,'ACTIVO'),
+(13,'Angely Carolina','Garcia','Castellanos',NULL,NULL,NULL,1,1,NULL,'Angely',NULL,'ACTIVO'),
+(14,'Yasnelys del Carmen','Mota','Buriel',NULL,NULL,NULL,1,1,NULL,'Yasne',NULL,'ACTIVO'),
+(15,'Dailet Paola','Gutiérrez','Vargas',NULL,NULL,NULL,1,1,NULL,'Dailet',NULL,'ACTIVO'),
+(16,'Loudia','Bell','Bell',NULL,NULL,NULL,1,1,NULL,'Natasha',NULL,'ACTIVO'),
+(17,'Richard Alexander','Cerquera','Mejia',NULL,NULL,NULL,1,0,NULL,'Ale',NULL,'ACTIVO'),
+(18,'Jose','Daniel',NULL,NULL,NULL,NULL,1,0,NULL,NULL,NULL,'ACTIVO'),
+(19,'Anggi Karina','Garcia','Castellanos',NULL,NULL,NULL,2,1,NULL,'Anggi',NULL,'ACTIVO'),
+(20,'Ursula Belen','Arayana','Rojas',NULL,NULL,NULL,2,1,NULL,'Ursula',NULL,'ACTIVO'),
+(21,'Briyexi Onorith','Seijas','Rodriguez',NULL,NULL,NULL,2,1,NULL,'Briyexi',NULL,'ACTIVO'),
+(22,'Adan Jose','Perdomo','Mendoza',NULL,NULL,NULL,2,1,NULL,'Adan',NULL,'ACTIVO'),
+(23,'Jose Miguel','Agreda','Linares',NULL,NULL,NULL,2,1,NULL,'Jose',NULL,'ACTIVO'),
+(24,'Jonathan','Sosa',NULL,NULL,NULL,NULL,2,0,NULL,'Jonathan',NULL,'ACTIVO'),
+(25,'Edianny del Carmen','Caridad','Herrera',NULL,NULL,NULL,2,0,NULL,'Edi',NULL,'ACTIVO'),
+(26,'Yessica','Seijas',NULL,NULL,NULL,NULL,3,0,NULL,NULL,NULL,'ACTIVO'),
+(27,'Carlos Alberto','Arango','Chacon',NULL,NULL,NULL,3,0,NULL,'Parse',NULL,'ACTIVO'),
+(28,'Marialberth Angelica','Colmenares','Gonzalez',NULL,NULL,NULL,3,1,NULL,'Marialberth',NULL,'ACTIVO');
 /*!40000 ALTER TABLE `Empleado` ENABLE KEYS */;
 UNLOCK TABLES;
 COMMIT;
@@ -856,77 +854,6 @@ COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 --
--- Table structure for table `HistorialDisponibilidad`
---
-
-DROP TABLE IF EXISTS `HistorialDisponibilidad`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `HistorialDisponibilidad` (
-  `id_empleado` int(11) NOT NULL,
-  `id_tipo_disponibilidad` int(11) NOT NULL,
-  `registro` date NOT NULL,
-  `fecha_inicio` date DEFAULT NULL,
-  `fecha_termino` date DEFAULT NULL,
-  PRIMARY KEY (`id_empleado`,`id_tipo_disponibilidad`,`registro`),
-  KEY `HistorialDisponibilidad_TipoDisponibilidad_FK` (`id_tipo_disponibilidad`),
-  CONSTRAINT `HistorialDisponibilidad_Empleado_FK` FOREIGN KEY (`id_empleado`) REFERENCES `Empleado` (`id_empleado`),
-  CONSTRAINT `HistorialDisponibilidad_TipoDisponibilidad_FK` FOREIGN KEY (`id_tipo_disponibilidad`) REFERENCES `TipoDisponibilidad` (`id_tipo_disponibilidad`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `HistorialDisponibilidad`
---
-
-SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
-LOCK TABLES `HistorialDisponibilidad` WRITE;
-/*!40000 ALTER TABLE `HistorialDisponibilidad` DISABLE KEYS */;
-INSERT INTO `HistorialDisponibilidad` VALUES
-(1,1,'2026-01-20',NULL,NULL),
-(1,1,'2026-01-22',NULL,NULL),
-(1,1,'2026-04-27',NULL,NULL),
-(1,2,'2026-01-21','2026-01-20','2026-01-21'),
-(1,2,'2026-04-25','2026-04-25','2026-04-26'),
-(2,1,'2025-07-25',NULL,NULL),
-(3,1,'2025-07-25',NULL,NULL),
-(4,1,'2025-07-22',NULL,NULL),
-(4,1,'2026-04-17',NULL,NULL),
-(4,1,'2026-05-05',NULL,NULL),
-(4,1,'2026-05-07',NULL,NULL),
-(4,1,'2026-05-12',NULL,NULL),
-(4,2,'2025-07-26','2025-07-26','2026-04-16'),
-(9,1,'2026-01-30',NULL,NULL),
-(9,4,'2026-05-12',NULL,NULL),
-(11,1,'2026-01-30',NULL,NULL),
-(11,1,'2026-04-19',NULL,NULL),
-(11,1,'2026-05-05',NULL,NULL),
-(11,1,'2026-05-07',NULL,NULL),
-(11,1,'2026-05-13',NULL,NULL),
-(11,2,'2026-04-17','2026-04-17','2026-04-18'),
-(11,4,'2026-05-12',NULL,NULL),
-(13,1,'2026-04-28',NULL,NULL),
-(14,1,'2026-04-28',NULL,NULL),
-(15,1,'2026-04-28',NULL,NULL),
-(16,1,'2026-04-28',NULL,NULL),
-(17,1,'2026-04-28',NULL,NULL),
-(18,1,'2026-04-28',NULL,NULL),
-(19,1,'2026-04-28',NULL,NULL),
-(20,1,'2026-04-28',NULL,NULL),
-(21,1,'2026-04-28',NULL,NULL),
-(22,1,'2026-04-28',NULL,NULL),
-(23,1,'2026-04-28',NULL,NULL),
-(24,1,'2026-04-28',NULL,NULL),
-(25,1,'2026-04-28',NULL,NULL),
-(26,1,'2026-04-28',NULL,NULL),
-(27,1,'2026-04-28',NULL,NULL),
-(28,1,'2026-04-28',NULL,NULL);
-/*!40000 ALTER TABLE `HistorialDisponibilidad` ENABLE KEYS */;
-UNLOCK TABLES;
-COMMIT;
-SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
-
---
 -- Table structure for table `Horario`
 --
 
@@ -980,6 +907,7 @@ INSERT INTO `Horario` VALUES
 (2,3,'2026-05-28',1,'11:00:00','18:30:00','07:30:00',1,2),
 (2,3,'2026-05-29',1,'11:00:00','18:30:00','07:30:00',1,2),
 (2,3,'2026-05-30',1,'11:50:00','18:00:00','06:10:00',1,2),
+(2,3,'2026-05-31',2,'18:00:00','01:00:00','07:00:00',2,2),
 (3,3,'2026-04-01',3,'11:00:00','18:30:00','07:30:00',1,3),
 (3,3,'2026-05-25',2,'18:00:00','01:00:00','07:00:00',2,1),
 (3,3,'2026-05-26',1,'18:00:00','01:00:00','07:00:00',2,1),
@@ -1643,38 +1571,6 @@ COMMIT;
 SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
 
 --
--- Table structure for table `TipoDisponibilidad`
---
-
-DROP TABLE IF EXISTS `TipoDisponibilidad`;
-/*!40101 SET @saved_cs_client     = @@character_set_client */;
-/*!40101 SET character_set_client = utf8mb4 */;
-CREATE TABLE `TipoDisponibilidad` (
-  `id_tipo_disponibilidad` int(11) NOT NULL AUTO_INCREMENT,
-  `tipo_disponibilidad` varchar(30) NOT NULL,
-  PRIMARY KEY (`id_tipo_disponibilidad`),
-  UNIQUE KEY `TipoDisponibilidad_UNIQUE` (`tipo_disponibilidad`)
-) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-/*!40101 SET character_set_client = @saved_cs_client */;
-
---
--- Dumping data for table `TipoDisponibilidad`
---
-
-SET @OLD_AUTOCOMMIT=@@AUTOCOMMIT, @@AUTOCOMMIT=0;
-LOCK TABLES `TipoDisponibilidad` WRITE;
-/*!40000 ALTER TABLE `TipoDisponibilidad` DISABLE KEYS */;
-INSERT INTO `TipoDisponibilidad` VALUES
-(1,'DISPONIBLE'),
-(2,'LICENCIA'),
-(4,'NO DISPONIBLE'),
-(3,'VACACIONES');
-/*!40000 ALTER TABLE `TipoDisponibilidad` ENABLE KEYS */;
-UNLOCK TABLES;
-COMMIT;
-SET AUTOCOMMIT=@OLD_AUTOCOMMIT;
-
---
 -- Table structure for table `TipoInhabilidad`
 --
 
@@ -2012,7 +1908,7 @@ SET character_set_client = @saved_cs_client;
 -- Dumping events for database 'Genesis'
 --
 /*!50106 SET @save_time_zone= @@TIME_ZONE */ ;
-/*!50106 DROP EVENT IF EXISTS `evt_eliminar_empleados_despedidos` */;
+/*!50106 DROP EVENT IF EXISTS `evt_finalizar_inhabilidades` */;
 DELIMITER ;;
 /*!50003 SET @saved_cs_client      = @@character_set_client */ ;;
 /*!50003 SET @saved_cs_results     = @@character_set_results */ ;;
@@ -2024,136 +1920,10 @@ DELIMITER ;;
 /*!50003 SET sql_mode              = 'IGNORE_SPACE,STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;;
 /*!50003 SET @saved_time_zone      = @@time_zone */ ;;
 /*!50003 SET time_zone             = 'SYSTEM' */ ;;
-/*!50106 CREATE*/ /*!50117 */ /*!50106 EVENT `evt_eliminar_empleados_despedidos` ON SCHEDULE EVERY 1 DAY STARTS '2026-04-17 03:10:00' ON COMPLETION PRESERVE ENABLE DO BEGIN
-
-    -- eliminar dependencias primero
-
-    DELETE FROM EntregaUniforme
-    WHERE id_empleado IN (
-
-        SELECT h.id_empleado
-        FROM HistorialDisponibilidad h
-        WHERE h.id_tipo_disponibilidad = 4
-
-        -- no tiene horario
-        AND NOT EXISTS (
-            SELECT 1
-            FROM Horario ho
-            WHERE ho.id_empleado = h.id_empleado
-        )
-
-        -- no tiene horas libro
-        AND NOT EXISTS (
-            SELECT 1
-            FROM HorasLibro hl
-            WHERE hl.id_empleado = h.id_empleado
-        )
-
-        -- no tiene registros huellero
-        AND NOT EXISTS (
-            SELECT 1
-            FROM NombreHuellero nh
-            JOIN RegistroHuellero rh
-                ON rh.id_nombre_huellero = nh.id_nombre_huellero
-            WHERE nh.id_empleado = h.id_empleado
-        )
-    );
-
-    DELETE FROM DetalleFuncion
-    WHERE id_empleado IN (
-        SELECT h.id_empleado
-        FROM HistorialDisponibilidad h
-        WHERE h.id_tipo_disponibilidad = 4
-        AND NOT EXISTS (
-            SELECT 1 FROM Horario ho
-            WHERE ho.id_empleado = h.id_empleado
-        )
-        AND NOT EXISTS (
-            SELECT 1 FROM HorasLibro hl
-            WHERE hl.id_empleado = h.id_empleado
-        )
-        AND NOT EXISTS (
-            SELECT 1
-            FROM NombreHuellero nh
-            JOIN RegistroHuellero rh
-                ON rh.id_nombre_huellero = nh.id_nombre_huellero
-            WHERE nh.id_empleado = h.id_empleado
-        )
-    );
-
-    DELETE FROM DetalleJornada
-    WHERE id_empleado IN (
-        SELECT h.id_empleado
-        FROM HistorialDisponibilidad h
-        WHERE h.id_tipo_disponibilidad = 4
-        AND NOT EXISTS (
-            SELECT 1 FROM Horario ho
-            WHERE ho.id_empleado = h.id_empleado
-        )
-        AND NOT EXISTS (
-            SELECT 1 FROM HorasLibro hl
-            WHERE hl.id_empleado = h.id_empleado
-        )
-        AND NOT EXISTS (
-            SELECT 1
-            FROM NombreHuellero nh
-            JOIN RegistroHuellero rh
-                ON rh.id_nombre_huellero = nh.id_nombre_huellero
-            WHERE nh.id_empleado = h.id_empleado
-        )
-    );
-
-    DELETE FROM HistorialDisponibilidad
-    WHERE id_empleado IN (
-        SELECT t.id_empleado
-        FROM (
-            SELECT h.id_empleado
-            FROM HistorialDisponibilidad h
-            WHERE h.id_tipo_disponibilidad = 4
-            AND NOT EXISTS (
-                SELECT 1 FROM Horario ho
-                WHERE ho.id_empleado = h.id_empleado
-            )
-            AND NOT EXISTS (
-                SELECT 1 FROM HorasLibro hl
-                WHERE hl.id_empleado = h.id_empleado
-            )
-            AND NOT EXISTS (
-                SELECT 1
-                FROM NombreHuellero nh
-                JOIN RegistroHuellero rh
-                    ON rh.id_nombre_huellero = nh.id_nombre_huellero
-                WHERE nh.id_empleado = h.id_empleado
-            )
-        ) t
-    );
-
-    DELETE FROM Empleado
-    WHERE id_empleado IN (
-        SELECT t.id_empleado
-        FROM (
-            SELECT h.id_empleado
-            FROM HistorialDisponibilidad h
-            WHERE h.id_tipo_disponibilidad = 4
-            AND NOT EXISTS (
-                SELECT 1 FROM Horario ho
-                WHERE ho.id_empleado = h.id_empleado
-            )
-            AND NOT EXISTS (
-                SELECT 1 FROM HorasLibro hl
-                WHERE hl.id_empleado = h.id_empleado
-            )
-            AND NOT EXISTS (
-                SELECT 1
-                FROM NombreHuellero nh
-                JOIN RegistroHuellero rh
-                    ON rh.id_nombre_huellero = nh.id_nombre_huellero
-                WHERE nh.id_empleado = h.id_empleado
-            )
-        ) t
-    );
-
-END */ ;;
+/*!50106 CREATE*/ /*!50117 */ /*!50106 EVENT `evt_finalizar_inhabilidades` ON SCHEDULE EVERY 1 DAY STARTS '2026-06-11 03:05:00' ON COMPLETION PRESERVE ENABLE DO UPDATE `Inhabilidad`
+       SET estado = 'FINALIZADA'
+     WHERE estado = 'ACTIVA'
+       AND fecha_fin < CURDATE() */ ;;
 /*!50003 SET time_zone             = @saved_time_zone */ ;;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;;
@@ -2204,66 +1974,6 @@ DELIMITER ;;
        OR fecha > (CURDATE() + INTERVAL 3 MONTH);
 
 END */ ;;
-/*!50003 SET time_zone             = @saved_time_zone */ ;;
-/*!50003 SET sql_mode              = @saved_sql_mode */ ;;
-/*!50003 SET character_set_client  = @saved_cs_client */ ;;
-/*!50003 SET character_set_results = @saved_cs_results */ ;;
-/*!50003 SET collation_connection  = @saved_col_connection */ ;;
-/*!50106 DROP EVENT IF EXISTS `evt_restaurar_disponibilidad` */;;
-DELIMITER ;;
-/*!50003 SET @saved_cs_client      = @@character_set_client */ ;;
-/*!50003 SET @saved_cs_results     = @@character_set_results */ ;;
-/*!50003 SET @saved_col_connection = @@collation_connection */ ;;
-/*!50003 SET character_set_client  = utf8mb4 */ ;;
-/*!50003 SET character_set_results = utf8mb4 */ ;;
-/*!50003 SET collation_connection  = utf8mb4_general_ci */ ;;
-/*!50003 SET @saved_sql_mode       = @@sql_mode */ ;;
-/*!50003 SET sql_mode              = 'IGNORE_SPACE,STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION' */ ;;
-/*!50003 SET @saved_time_zone      = @@time_zone */ ;;
-/*!50003 SET time_zone             = 'SYSTEM' */ ;;
-/*!50106 CREATE*/ /*!50117 */ /*!50106 EVENT `evt_restaurar_disponibilidad` ON SCHEDULE EVERY 1 DAY STARTS '2026-04-17 03:05:00' ON COMPLETION NOT PRESERVE ENABLE DO INSERT INTO HistorialDisponibilidad (
-    id_empleado,
-    id_tipo_disponibilidad,
-    registro,
-    fecha_inicio,
-    fecha_termino
-)
-SELECT DISTINCT
-    h.id_empleado,
-    1,
-    CURDATE(),
-    NULL,
-    NULL
-FROM HistorialDisponibilidad h
-WHERE
-    h.id_tipo_disponibilidad IN (2, 3)
-    AND h.fecha_termino < CURDATE()
-
-    -- El último estado NO es disponible
-    AND NOT EXISTS (
-        SELECT 1
-        FROM HistorialDisponibilidad d
-        WHERE d.id_empleado = h.id_empleado
-          AND d.id_tipo_disponibilidad = 1
-          AND d.registro = (
-              SELECT MAX(x.registro)
-              FROM HistorialDisponibilidad x
-              WHERE x.id_empleado = h.id_empleado
-          )
-    )
-
-    -- No existe otra indisponibilidad activa
-    AND NOT EXISTS (
-        SELECT 1
-        FROM HistorialDisponibilidad a
-        WHERE a.id_empleado = h.id_empleado
-          AND a.id_tipo_disponibilidad IN (2, 3)
-          AND a.fecha_inicio <= CURDATE()
-          AND (
-              a.fecha_termino IS NULL
-              OR a.fecha_termino >= CURDATE()
-          )
-    ) */ ;;
 /*!50003 SET time_zone             = @saved_time_zone */ ;;
 /*!50003 SET sql_mode              = @saved_sql_mode */ ;;
 /*!50003 SET character_set_client  = @saved_cs_client */ ;;
@@ -2365,7 +2075,7 @@ DELIMITER ;
 /*!50001 SET collation_connection      = utf8mb4_general_ci */;
 /*!50001 CREATE ALGORITHM=UNDEFINED */
 /*!50013  SQL SECURITY DEFINER */
-/*!50001 VIEW `vw_bloqueos_empleado` AS select `Vacacion`.`id_empleado` AS `id_empleado`,`Vacacion`.`fecha_inicio` AS `fecha_inicio`,`Vacacion`.`fecha_fin` AS `fecha_fin`,'VACACION' AS `origen` from `Vacacion` where `Vacacion`.`estado` = 'aprobada' union all select `LicenciaMedica`.`id_empleado` AS `id_empleado`,`LicenciaMedica`.`fecha_inicio` AS `fecha_inicio`,`LicenciaMedica`.`fecha_fin` AS `fecha_fin`,'LICENCIA_MEDICA' AS `LICENCIA_MEDICA` from `LicenciaMedica` where `LicenciaMedica`.`estado` = 'aprobada' union all select `p`.`id_empleado` AS `id_empleado`,`p`.`fecha_inicio` AS `fecha_inicio`,`p`.`fecha_fin` AS `fecha_fin`,concat('PERMISO:',`tp`.`nombre`) AS `CONCAT('PERMISO:', tp.nombre)` from (`Permiso` `p` join `TipoPermiso` `tp` on(`tp`.`id_tipo_permiso` = `p`.`id_tipo_permiso`)) where `p`.`estado` = 'aprobada' union all select `i`.`id_empleado` AS `id_empleado`,`i`.`fecha_inicio` AS `fecha_inicio`,`i`.`fecha_fin` AS `fecha_fin`,concat('INHABILIDAD:',`ti`.`nombre`) AS `CONCAT('INHABILIDAD:', ti.nombre)` from (`Inhabilidad` `i` join `TipoInhabilidad` `ti` on(`ti`.`id_tipo_inhabilidad` = `i`.`id_tipo_inhabilidad`)) where `i`.`estado` = 'activa' */;
+/*!50001 VIEW `vw_bloqueos_empleado` AS select `v`.`id_empleado` AS `id_empleado`,`v`.`fecha_inicio` AS `fecha_inicio`,`v`.`fecha_fin` AS `fecha_fin`,'VACACION' AS `origen` from `Vacacion` `v` where `v`.`estado` = 'APROBADA' union all select `lm`.`id_empleado` AS `id_empleado`,`lm`.`fecha_inicio` AS `fecha_inicio`,`lm`.`fecha_fin` AS `fecha_fin`,'LICENCIA_MEDICA' AS `origen` from `LicenciaMedica` `lm` where `lm`.`estado` = 'APROBADA' union all select `p`.`id_empleado` AS `id_empleado`,`p`.`fecha_inicio` AS `fecha_inicio`,`p`.`fecha_fin` AS `fecha_fin`,concat('PERMISO:',`tp`.`nombre`) AS `origen` from (`Permiso` `p` join `TipoPermiso` `tp` on(`tp`.`id_tipo_permiso` = `p`.`id_tipo_permiso`)) where `p`.`estado` = 'APROBADA' union all select `i`.`id_empleado` AS `id_empleado`,`i`.`fecha_inicio` AS `fecha_inicio`,`i`.`fecha_fin` AS `fecha_fin`,concat('INHABILIDAD:',`ti`.`nombre`) AS `origen` from (`Inhabilidad` `i` join `TipoInhabilidad` `ti` on(`ti`.`id_tipo_inhabilidad` = `i`.`id_tipo_inhabilidad`)) where `i`.`estado` = 'ACTIVA' */;
 /*!50001 SET character_set_client      = @saved_cs_client */;
 /*!50001 SET character_set_results     = @saved_cs_results */;
 /*!50001 SET collation_connection      = @saved_col_connection */;
@@ -2379,4 +2089,4 @@ DELIMITER ;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
 /*M!100616 SET NOTE_VERBOSITY=@OLD_NOTE_VERBOSITY */;
 
--- Dump completed on 2026-06-10  0:46:48
+-- Dump completed on 2026-06-10  5:16:47
