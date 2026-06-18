@@ -48,7 +48,7 @@ export default class EmpleadoService {
                     model: Sucursal,
                     include: [
                         { model: Color, attributes: ["nombre", "codigo_css"] },
-                        { model: Direccion, attributes: ["calle", "num", "dpto", "id_comuna"] },
+                        { model: Direccion, attributes: ["id_direccion", "direccion", "link_maps"] },
                     ],
                 },
             ],

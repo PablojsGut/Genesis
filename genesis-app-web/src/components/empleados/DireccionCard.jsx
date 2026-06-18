@@ -86,8 +86,8 @@ const DireccionCard = ({ empleado, sucursal, modoFormulario = false, onChange, o
     const [busqueda, setBusqueda]     = useState("");
     const [resultados, setResultados] = useState([]);
 
-    // Coords sucursal
-    const [coordsSucursal, setCoordsSucursal] = useState(null);
+    // Coords sucursal: extraídas directamente de link_maps (la API ya trae las coordenadas)
+    const coordsSucursal = parseCoords(sucursal?.Direccion?.link_maps);
 
     // Coords empleado: derivadas del link
     const coordsEmpleado = parseCoords(editando ? linkForm : savedLink);
@@ -103,42 +103,6 @@ const DireccionCard = ({ empleado, sucursal, modoFormulario = false, onChange, o
         setResultados([]);
         setAlerta(null);
     }, [empleado?.id_empleado, modoFormulario]);
-
-    // ── Geocodificar dirección de la sucursal ─────────────────────────
-    useEffect(() => {
-        let cancelado = false;
-
-        const geocodif = async () => {
-            if (!sucursal?.Direccion?.calle) {
-                setCoordsSucursal(null);
-                return;
-            }
-            const texto = [
-                sucursal.Direccion.calle,
-                sucursal.Direccion.num,
-                "Chile",
-            ].filter(Boolean).join(", ");
-
-            try {
-                const res  = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(texto)}&limit=1`);
-                if (!res.ok) return;
-                const data = await res.json();
-                if (cancelado) return;
-                const feat = data.features?.[0];
-                if (feat) {
-                    setCoordsSucursal({
-                        lat: feat.geometry.coordinates[1],
-                        lng: feat.geometry.coordinates[0],
-                    });
-                }
-            } catch {
-                // silencioso
-            }
-        };
-
-        geocodif();
-        return () => { cancelado = true; };
-    }, [sucursal?.id_sucursal]);
 
     // ── Buscador Photon + Nominatim fallback ─────────────────────────
     const buscarDirecciones = async (texto) => {
@@ -367,6 +331,31 @@ const DireccionCard = ({ empleado, sucursal, modoFormulario = false, onChange, o
                             </p>
                         )}
                     </>
+                )}
+
+                {sucursal?.Direccion && (
+                    <div className={`mt-2 pt-2 ${!editando ? "border-top" : ""}`}>
+                        <small className="text-muted d-block mb-1">
+                            <i className="bi bi-building me-1"></i>
+                            <strong>Sucursal ({sucursal.nombre}):</strong>
+                        </small>
+                        <p className="mb-1 small">
+                            {sucursal.Direccion.direccion || <span className="text-muted">Sin dirección registrada</span>}
+                        </p>
+                        {sucursal.Direccion.link_maps && (
+                            <p className="mb-0">
+                                <a
+                                    href={sucursal.Direccion.link_maps}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="small"
+                                >
+                                    <i className="bi bi-box-arrow-up-right me-1"></i>
+                                    Ver en Google Maps
+                                </a>
+                            </p>
+                        )}
+                    </div>
                 )}
 
                 {mostrarMapa && (
