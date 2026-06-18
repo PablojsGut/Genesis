@@ -7,6 +7,7 @@ import Color from "../models/Color.js";
 import DetalleCuentaSucursal from "../models/DetalleCuentaSucursal.js";
 import DetalleJornada from "../models/DetalleJornada.js";
 import TipoJornada from "../models/TipoJornada.js";
+import Horario from "../models/Horario.js";
 
 // ── Helper: calcula total_hora (maneja turno nocturno) ──
 const calcularTotalHora = (hora_entrada, hora_salida) => {
@@ -70,6 +71,15 @@ export default class HorasLibroService {
           ],
           separate: true,              // necesario para ORDER BY en hasMany
           order: [["registro", "DESC"]]
+        },
+        {
+          // 👇 Horario planificado (lo que DEBERÍA hacer ese día)
+          model: Horario,
+          attributes: ["fecha", "id_sucursal", "hora_entrada", "hora_salida", "total_hora"],
+          where: { fecha: { [Op.between]: [fechaInicio, fechaFin] } },
+          required: false,
+          separate: true,              // evita producto cartesiano con HorasLibros
+          order: [["fecha", "ASC"]]
         }
       ],
       order: [
@@ -108,6 +118,13 @@ export default class HorasLibroService {
         cant_horas:   jornadaReciente?.TipoJornada?.cant_horas ?? null, // 👈
         horas_libro:  plain.HorasLibros.map(h => ({
           fecha:        h.fecha,
+          hora_entrada: h.hora_entrada,
+          hora_salida:  h.hora_salida,
+          total_hora:   h.total_hora
+        })),
+        horarios:     (plain.Horarios ?? []).map(h => ({
+          fecha:        h.fecha,
+          id_sucursal:  h.id_sucursal,
           hora_entrada: h.hora_entrada,
           hora_salida:  h.hora_salida,
           total_hora:   h.total_hora

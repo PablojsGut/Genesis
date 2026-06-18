@@ -1,11 +1,106 @@
 // src/components/registrar_horas_libro/SemanaTabla.jsx
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { postHorasLibro } from "../../utils/apis/api-app/post";
 import { putHorasLibro }  from "../../utils/apis/api-app/put";
 import { deleteHorasLibro } from "../../utils/apis/api-app/delete";
 import Alerts from "../Alerts";
 
 const normalizarHora = (hora) => hora?.slice(0, 5) ?? "";
+
+// Formatea minutos a "Xh Ym" (0 → "0h")
+const formatDiff = (min) => {
+  if (min <= 0) return "0h";
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return `${h > 0 ? h + "h " : ""}${m > 0 ? m + "m" : ""}`.trim() || "0h";
+};
+
+// ── Icono genérico con popover (hover/focus) ──
+function IconoPopover({ icon, className = "", style = {}, title = "", content, ariaLabel }) {
+  const ref     = useRef(null);
+  const instRef = useRef(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    if (instRef.current) {
+      try { instRef.current.dispose(); } catch (e) {}
+      instRef.current = null;
+    }
+
+    if (window.bootstrap && window.bootstrap.Popover) {
+      instRef.current = new window.bootstrap.Popover(el, {
+        title,
+        content,
+        html:      true,
+        trigger:   "hover focus",
+        placement: "top",
+        container: "body",
+      });
+    }
+
+    return () => {
+      if (instRef.current) {
+        try { instRef.current.dispose(); } catch (e) {}
+        instRef.current = null;
+      }
+    };
+  }, [title, content]);
+
+  return (
+    <i
+      ref={ref}
+      className={`bi ${icon} ms-1 ${className}`}
+      style={{ cursor: "pointer", ...style }}
+      tabIndex={0}
+      role="button"
+      aria-label={ariaLabel ?? title}
+    ></i>
+  );
+}
+
+// ── Reloj: horario establecido ──
+function HorarioIcon({ horario }) {
+  const content = `
+    <div class="text-start small">
+      <div><strong>Entrada:</strong> ${horario.hora_entrada}</div>
+      <div><strong>Salida:</strong> ${horario.hora_salida}</div>
+      <div><strong>Total:</strong> ${normalizarHora(horario.total_hora)}</div>
+    </div>`;
+  return (
+    <IconoPopover
+      icon="bi-clock-history"
+      className="text-primary"
+      title="Horario establecido"
+      content={content}
+    />
+  );
+}
+
+// ── Estrella: feriado irrenunciable ──
+function FeriadoIcon({ nombre }) {
+  return (
+    <IconoPopover
+      icon="bi-star-fill"
+      className="text-danger"
+      title="Feriado irrenunciable"
+      content={nombre || "Feriado irrenunciable"}
+    />
+  );
+}
+
+// ── Pastel: cumpleaños del empleado ──
+function CumpleIcon({ nombre }) {
+  return (
+    <IconoPopover
+      icon="bi-balloon-fill"
+      style={{ color: "#d63384" }}
+      title="🎂 Cumpleaños"
+      content={nombre || "Cumpleaños"}
+    />
+  );
+}
 
 const calcularTotalSemana = (dias) => {
   let totalMin = 0;
@@ -36,7 +131,7 @@ const calcularTotal = (entrada, salida) => {
   return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:00`;
 };
 
-function SemanaTabla({ semana, idEmpleado, horasLibro = [], cantHoras = null, onGuardar }) {
+function SemanaTabla({ semana, idEmpleado, horasLibro = [], horarios = [], cantHoras = null, onGuardar }) {
   const [data, setData]           = useState([]);
   const [editando, setEditando]   = useState(false);
   const [snapshot, setSnapshot]   = useState([]);
@@ -51,22 +146,34 @@ function SemanaTabla({ semana, idEmpleado, horasLibro = [], cantHoras = null, on
       const [dd, mm, yyyy] = dia.fecha.split("/");
       const fechaApi = `${yyyy}-${mm}-${dd}`;
       const registro = horasLibro.find(r => r.fecha === fechaApi);
+      const horario  = horarios.find(h => h.fecha === fechaApi);
+      const cumple   = (dia.cumpleanios || []).find(
+        c => Number(c.id_empleado) === Number(idEmpleado)
+      ) || null;
 
       return {
-        fecha:        dia.fecha,
+        fecha:           dia.fecha,
         fechaApi,
-        texto:        dia.texto,
-        mes:          parseInt(mm),
-        anio:         parseInt(yyyy),
-        hora_entrada: registro ? normalizarHora(registro.hora_entrada) : "",
-        hora_salida:  registro ? normalizarHora(registro.hora_salida)  : "",
-        total_hora:   registro?.total_hora ?? null,
-        existeEnBD:   !!registro
+        texto:           dia.texto,
+        mes:             parseInt(mm),
+        anio:            parseInt(yyyy),
+        hora_entrada:    registro ? normalizarHora(registro.hora_entrada) : "",
+        hora_salida:     registro ? normalizarHora(registro.hora_salida)  : "",
+        total_hora:      registro?.total_hora ?? null,
+        existeEnBD:      !!registro,
+        horario:         horario ? {
+          hora_entrada: normalizarHora(horario.hora_entrada),
+          hora_salida:  normalizarHora(horario.hora_salida),
+          total_hora:   horario.total_hora
+        } : null,
+        isIrrenunciable: !!dia.isIrrenunciable,
+        nombreFeriado:   dia.nombreFeriado ?? null,
+        cumple
       };
     });
 
     setData(nuevaData);
-  }, [semana, horasLibro, editando]);
+  }, [semana, horasLibro, horarios, idEmpleado, editando]);
 
   // ── Detectar semana con múltiples meses ──
   const mesesEnSemana    = [...new Set(data.map(d => `${d.anio}-${d.mes}`))];
@@ -102,6 +209,23 @@ function SemanaTabla({ semana, idEmpleado, horasLibro = [], cantHoras = null, on
   const horasExtra  = extraMin > 0
     ? `${Math.floor(extraMin / 60)}h ${extraMin % 60 > 0 ? (extraMin % 60) + "m" : ""}`.trim()
     : "—";
+
+  // ── Cumplimiento del horario establecido (por día con registro real) ──
+  // Un día se considera incumplido cuando hizo menos horas que las planificadas.
+  const incumplido = (d) =>
+    !!d.horario && d.existeEnBD &&
+    (d.total_hora ? toMin(d.total_hora) : 0) < toMin(d.horario.total_hora);
+
+  let atrasoMin = 0;   // minutos por debajo del horario
+  let extraHorMin = 0; // minutos por encima del horario
+  data.forEach(d => {
+    if (!d.horario || !d.existeEnBD) return;
+    const diff = (d.total_hora ? toMin(d.total_hora) : 0) - toMin(d.horario.total_hora);
+    if (diff < 0)      atrasoMin   += -diff;
+    else if (diff > 0) extraHorMin += diff;
+  });
+
+  const hayHorario = data.some(d => d.horario);
 
   // ── Handlers ──
   const handleEditar = () => {
@@ -217,7 +341,12 @@ function SemanaTabla({ semana, idEmpleado, horasLibro = [], cantHoras = null, on
             <tr>
               <th>DÍA</th>
               {data.map(dia => (
-                <th key={dia.fechaApi}>{dia.texto}</th>
+                <th key={dia.fechaApi} className={dia.isIrrenunciable ? "table-danger" : ""}>
+                  {dia.texto}
+                  {dia.horario && <HorarioIcon horario={dia.horario} />}
+                  {dia.isIrrenunciable && <FeriadoIcon nombre={dia.nombreFeriado} />}
+                  {dia.cumple && <CumpleIcon nombre={dia.cumple.nombre} />}
+                </th>
               ))}
               {esSemanaMultiple && mesesEnSemana.map(key => (
                 <th key={key} className="table-secondary" style={{ fontSize: "0.8rem", minWidth: 80 }}>
@@ -237,7 +366,7 @@ function SemanaTabla({ semana, idEmpleado, horasLibro = [], cantHoras = null, on
             <tr>
               <th>ENTRADA</th>
               {data.map(dia => (
-                <td key={dia.fechaApi}>
+                <td key={dia.fechaApi} className={incumplido(dia) ? "table-warning" : ""}>
                   {editando ? (
                     <input
                       type="time"
@@ -268,7 +397,7 @@ function SemanaTabla({ semana, idEmpleado, horasLibro = [], cantHoras = null, on
             <tr>
               <th>SALIDA</th>
               {data.map(dia => (
-                <td key={dia.fechaApi}>
+                <td key={dia.fechaApi} className={incumplido(dia) ? "table-warning" : ""}>
                   {editando ? (
                     <input
                       type="time"
@@ -287,7 +416,7 @@ function SemanaTabla({ semana, idEmpleado, horasLibro = [], cantHoras = null, on
             <tr>
               <th>TOTAL</th>
               {data.map(dia => (
-                <td key={dia.fechaApi}>
+                <td key={dia.fechaApi} className={incumplido(dia) ? "table-warning" : ""}>
                   {dia.total_hora
                     ? normalizarHora(dia.total_hora)
                     : <span className="text-muted">—</span>
@@ -299,6 +428,21 @@ function SemanaTabla({ semana, idEmpleado, horasLibro = [], cantHoras = null, on
           </tbody>
         </table>
       </div>
+
+      {/* ── Diferencia respecto al horario establecido ── */}
+      {hayHorario && (
+        <div className="d-flex flex-wrap gap-2 align-items-center small">
+          <span className="text-muted">
+            <i className="bi bi-clock-history me-1"></i>Respecto al horario:
+          </span>
+          <span className="badge bg-warning text-dark">
+            <i className="bi bi-arrow-down-short"></i> Atraso: {formatDiff(atrasoMin)}
+          </span>
+          <span className="badge bg-success">
+            <i className="bi bi-arrow-up-short"></i> Extra: {formatDiff(extraHorMin)}
+          </span>
+        </div>
+      )}
     </div>
   );
 }

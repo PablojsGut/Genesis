@@ -16,10 +16,13 @@ const formatMin = (min) => {
   return `${h}h ${m > 0 ? m + "m" : ""}`.trim();
 };
 
-const calcularResumen = (semanas, horasLibro, mes, anio, cantHoras) => {
+const calcularResumen = (semanas, horasLibro, horarios, mes, anio, cantHoras) => {
   let totalMin         = 0;
   let totalDomingosMin = 0;
   let totalExtrasMin   = 0;
+  let atrasoHorMin     = 0; // minutos por debajo del horario establecido
+  let extraHorMin      = 0; // minutos por encima del horario establecido
+  let feriadosIrrenMin = 0; // minutos trabajados en feriados irrenunciables
   const limiteMin      = toMin(cantHoras); // 0 si es null (por hora)
 
   semanas.forEach(semana => {
@@ -31,13 +34,23 @@ const calcularResumen = (semanas, horasLibro, mes, anio, cantHoras) => {
 
       const fechaApi  = `${yyyy}-${mm}-${dd}`;
       const registro  = horasLibro.find(r => r.fecha === fechaApi);
+
+      // 🔹 Diferencia respecto al horario establecido (solo días con registro firmado)
+      const horario = horarios.find(h => h.fecha === fechaApi);
+      if (registro && horario) {
+        const diff = toMin(registro.total_hora) - toMin(horario.total_hora);
+        if (diff < 0)      atrasoHorMin += -diff;
+        else if (diff > 0) extraHorMin  += diff;
+      }
+
       if (!registro?.total_hora) return;
 
       const min = toMin(registro.total_hora);
       totalMin  += min;
       semanaMin += min;
 
-      if (idx === 6) totalDomingosMin += min;
+      if (idx === 6)        totalDomingosMin += min;
+      if (dia.isIrrenunciable) feriadosIrrenMin += min;
     });
 
     // 🔹 Horas extra de esta semana
@@ -50,16 +63,50 @@ const calcularResumen = (semanas, horasLibro, mes, anio, cantHoras) => {
     totalMes:      formatMin(totalMin),
     totalDomingos: formatMin(totalDomingosMin),
     totalExtras:   formatMin(totalExtrasMin),
+    horasFeriados: formatMin(feriadosIrrenMin),
+    atrasoHorario: formatMin(atrasoHorMin),
+    extraHorario:  formatMin(extraHorMin),
+    hayHorario:    atrasoHorMin > 0 || extraHorMin > 0 || horarios.length > 0,
   };
 };
 
-function TablasSemanas({ semanas, idEmpleado, horasLibro = [], cantHoras = null, onGuardar, mes, anio }) {
+// ── Tarjeta de estadística del resumen ──
+function StatCard({ icon, color, label, value }) {
+  return (
+    <div className="col">
+      <div className="card border-0 shadow-sm h-100 rounded-3">
+        <div className="card-body d-flex align-items-center gap-3 py-2 px-3">
+          <span
+            className={`d-inline-flex align-items-center justify-content-center rounded-circle bg-${color}-subtle text-${color} flex-shrink-0`}
+            style={{ width: 42, height: 42, fontSize: "1.15rem" }}
+          >
+            <i className={`bi ${icon}`}></i>
+          </span>
+          <div className="text-start lh-1">
+            <div className="text-muted text-uppercase fw-semibold" style={{ fontSize: ".68rem", letterSpacing: ".04em" }}>
+              {label}
+            </div>
+            <div className="fw-bold fs-5 mt-1 text-dark">{value}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const TituloResumen = ({ icon, children }) => (
+  <h6 className="text-uppercase text-muted fw-bold mb-2" style={{ fontSize: ".72rem", letterSpacing: ".06em" }}>
+    <i className={`bi ${icon} me-1`}></i>{children}
+  </h6>
+);
+
+function TablasSemanas({ semanas, idEmpleado, horasLibro = [], horarios = [], cantHoras = null, onGuardar, mes, anio }) {
   if (!semanas || semanas.length === 0) {
     return <p className="mt-3">No hay semanas disponibles.</p>;
   }
 
-  const { totalMes, totalDomingos, totalExtras } = calcularResumen(
-    semanas, horasLibro, mes, anio, cantHoras
+  const { totalMes, totalDomingos, totalExtras, horasFeriados, atrasoHorario, extraHorario, hayHorario } = calcularResumen(
+    semanas, horasLibro, horarios, mes, anio, cantHoras
   );
 
   return (
@@ -92,6 +139,7 @@ function TablasSemanas({ semanas, idEmpleado, horasLibro = [], cantHoras = null,
                     semana={semana}
                     idEmpleado={idEmpleado}
                     horasLibro={horasLibro}
+                    horarios={horarios}     // 👈 horario planificado
                     cantHoras={cantHoras}   // 👈
                     onGuardar={onGuardar}
                   />
@@ -103,24 +151,26 @@ function TablasSemanas({ semanas, idEmpleado, horasLibro = [], cantHoras = null,
       </div>
 
       {/* ── Resumen del mes ── */}
-      <div className="mt-3 d-inline-block">
-        <table className="table table-bordered table-sm text-center align-middle mb-0">
-          <thead className="table-secondary">
-            <tr>
-              <th>Total MES</th>
-              <th>Total DOMINGOS</th>
-              <th>Total HORAS EXTRA</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td className="fw-bold fs-6">{totalMes}</td>
-              <td className="fw-bold fs-6">{totalDomingos}</td>
-              <td className="fw-bold fs-6 text-danger">{totalExtras}</td>
-            </tr>
-          </tbody>
-        </table>
+      <div className="mt-4">
+        <TituloResumen icon="bi-calendar3">Resumen del mes</TituloResumen>
+        <div className="row row-cols-1 row-cols-sm-2 row-cols-lg-4 g-2">
+          <StatCard icon="bi-clock-fill"        color="primary" label="Total mes"        value={totalMes} />
+          <StatCard icon="bi-calendar-week"     color="info"    label="Domingos"         value={totalDomingos} />
+          <StatCard icon="bi-plus-circle-fill"  color="danger"  label="Horas extra"      value={totalExtras} />
+          <StatCard icon="bi-star-fill"         color="warning" label="Feriados irren."  value={horasFeriados} />
+        </div>
       </div>
+
+      {/* ── Diferencia respecto al horario establecido (mes) ── */}
+      {hayHorario && (
+        <div className="mt-3">
+          <TituloResumen icon="bi-clock-history">Respecto al horario (mes)</TituloResumen>
+          <div className="row row-cols-1 row-cols-sm-2 g-2">
+            <StatCard icon="bi-arrow-down-circle-fill" color="warning" label="Atraso" value={atrasoHorario} />
+            <StatCard icon="bi-arrow-up-circle-fill"   color="success" label="Extra"  value={extraHorario} />
+          </div>
+        </div>
+      )}
     </div>
   );
 }
