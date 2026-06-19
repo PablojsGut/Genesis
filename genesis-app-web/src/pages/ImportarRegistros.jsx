@@ -2,6 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { procesarExcelAJson } from "../utils/normalizers/excel_huellero";
+import { procesarTxtAJson } from "../utils/normalizers/txt_huellero";
 import { getSucursalesByCuenta } from "../utils/apis/api-app/get";
 import { postImportarRegistrosHuellero } from "../utils/apis/api-app/post";
 import ModalConfirmarReemplazo from "../components/registrar_horas_huellero/ModalConfirmarReemplazo";
@@ -55,7 +56,10 @@ function ImportarRegistros() {
     setCargando(true);
 
     try {
-      const json = await procesarExcelAJson(file, CONFIG);
+      const esTxt = file.name.toLowerCase().endsWith(".txt");
+      const json = esTxt
+        ? await procesarTxtAJson(file)
+        : await procesarExcelAJson(file, CONFIG);
       setJsonData(json);
       const response = await postImportarRegistrosHuellero(json, idSucursal, false);
 
@@ -100,10 +104,10 @@ function ImportarRegistros() {
       <h3 className="text-center mb-4">Registros del Huellero</h3>
 
       <div className="mb-3">
-        <label className="form-label">Importar archivo Excel del huellero</label>
+        <label className="form-label">Importar archivo del huellero (Excel o .txt)</label>
         <input
           type="file"
-          accept=".xls,.xlsx"
+          accept=".xls,.xlsx,.txt"
           className="form-control"
           onChange={handleFileChange}
           disabled={!idSucursal || cargando}

@@ -1,6 +1,14 @@
 // src/components/registrar_horas_huellero/ResumenImportacion.jsx
 import React, { useState } from "react";
 
+// "2026-04-01" -> "01-04-2026"
+function formatearFecha(fechaISO) {
+  if (!fechaISO || typeof fechaISO !== "string") return fechaISO;
+  const [anio, mes, dia] = fechaISO.split("-");
+  if (!anio || !mes || !dia) return fechaISO;
+  return `${dia}-${mes}-${anio}`;
+}
+
 function ResumenImportacion({ resumen }) {
   const [abierto, setAbierto] = useState(true);
   const {
@@ -66,7 +74,7 @@ function ResumenImportacion({ resumen }) {
                   <tbody>
                     {turnos_sin_marca.map((t, i) => (
                       <tr key={i}>
-                        <td>{t.fecha}</td>
+                        <td>{formatearFecha(t.fecha)}</td>
                         <td>{t.id_empleado}</td>
                         <td><span className="badge bg-warning text-dark">{t.tipo_ranura_faltante}</span></td>
                       </tr>
