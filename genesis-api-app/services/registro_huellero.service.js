@@ -218,7 +218,7 @@ export default class RegistroHuelleroService {
   for (const emp of empleados) {
     const meses = {};
     for (const mes of mesesRango) {
-      meses[mes] = { registros: [], horarios: [] };
+      meses[mes] = { registros: [], horarios: [], horariosPrevios: [] };
     }
     mapa.set(emp.id_empleado, {
       id_empleado: emp.id_empleado,
@@ -254,9 +254,14 @@ export default class RegistroHuelleroService {
     }
   }
 
-  // Horarios
+  // Horarios. Se extiende el rango un día antes del inicio para cubrir turnos
+  // nocturnos del día previo cuya salida cae en el primer día del rango.
+  const inicioExt = new Date(`${fechaInicio}T00:00:00`);
+  inicioExt.setDate(inicioExt.getDate() - 1);
+  const fechaInicioExtISO = `${inicioExt.getFullYear()}-${String(inicioExt.getMonth() + 1).padStart(2, "0")}-${String(inicioExt.getDate()).padStart(2, "0")}`;
+
   const horarios = await Horario.findAll({
-    where: { id_sucursal, fecha: { [Op.between]: [fechaInicio, fechaTermino] } },
+    where: { id_sucursal, fecha: { [Op.between]: [fechaInicioExtISO, fechaTermino] } },
     attributes: ["id_empleado", "fecha", "hora_entrada", "hora_salida"],
     order: [["fecha", "ASC"]],
     raw: true,
@@ -265,13 +270,29 @@ export default class RegistroHuelleroService {
   for (const h of horarios) {
     const grupo = mapa.get(h.id_empleado);
     if (!grupo) continue;
-    const mes = h.fecha.slice(0, 7);
-    if (grupo.meses[mes]) {
-      grupo.meses[mes].horarios.push({
-        fecha: h.fecha,
-        hora_entrada: h.hora_entrada,
-        hora_salida: h.hora_salida,
-      });
+
+    const horarioDTO = {
+      fecha: h.fecha,
+      hora_entrada: h.hora_entrada,
+      hora_salida: h.hora_salida,
+    };
+
+    // El horario vive en el mes de su entrada.
+    const mesEntrada = h.fecha.slice(0, 7);
+    if (grupo.meses[mesEntrada]) {
+      grupo.meses[mesEntrada].horarios.push(horarioDTO);
+    }
+
+    // Turno nocturno (salida <= entrada): su marca de salida cae al día
+    // siguiente. Si eso cruza a otro mes del rango, ese mes lo necesita como
+    // "previo" para emparejar la salida (sin generar una fila propia).
+    if (h.hora_salida <= h.hora_entrada) {
+      const [ya, ym, yd] = h.fecha.split("-").map(Number);
+      const salida = new Date(ya, ym - 1, yd + 1);
+      const mesSalida = `${salida.getFullYear()}-${String(salida.getMonth() + 1).padStart(2, "0")}`;
+      if (mesSalida !== mesEntrada && grupo.meses[mesSalida]) {
+        grupo.meses[mesSalida].horariosPrevios.push(horarioDTO);
+      }
     }
   }
 

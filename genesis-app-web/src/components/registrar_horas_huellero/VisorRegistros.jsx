@@ -1,12 +1,48 @@
 // src/components/registrar_horas_huellero/VisorRegistros.jsx
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getRegistrosHuelleroPorRango } from "../../utils/apis/api-app/get";
+import { getCalendario } from "../../utils/apis/calendario";
 import mesesJson from "../../assets/meses.json";
+
+const DIAS_SEMANA = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
 function nombreMes(mesKey) {
   const [anio, mes] = mesKey.split("-").map(Number);
   const info = mesesJson.find((m) => m.numero === mes);
   return `${info?.nombre || mes} ${anio}`;
+}
+
+// "2026-04-01" -> "Mié 01 Abr"
+function formatearFecha(fechaISO) {
+  const [anio, mes, dia] = fechaISO.split("-").map(Number);
+  const dt = new Date(anio, mes - 1, dia);
+  const abrev = mesesJson.find((m) => m.numero === mes)?.abreviacion || String(mes);
+  const mesCap = abrev.charAt(0) + abrev.slice(1).toLowerCase();
+  return `${DIAS_SEMANA[dt.getDay()]} ${String(dia).padStart(2, "0")} ${mesCap}`;
+}
+
+// "01:30:00" -> "01:30"; conserva "—"
+function formatearHora(hora) {
+  if (!hora || hora === "—") return "—";
+  return hora.slice(0, 5);
+}
+
+// minutos -> "1h 30m" (0 o nulo -> "—")
+function formatMin(min) {
+  if (!min || min <= 0) return "—";
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return `${h > 0 ? h + "h " : ""}${m > 0 ? m + "m" : ""}`.trim() || "—";
+}
+
+function labelTipo(tipo) {
+  switch (tipo) {
+    case "ENTRADA": return "Entrada";
+    case "SALIDA": return "Salida";
+    case "SIN_HORARIO": return "Sin horario";
+    case "SIN MARCA": return "Sin marca";
+    default: return tipo;
+  }
 }
 
 function badgeTipo(tipo) {
@@ -19,6 +55,105 @@ function badgeTipo(tipo) {
   }
 }
 
+// ── Icono genérico con popover (hover/focus) ── (patrón de SemanaTabla)
+function IconoPopover({ icon, className = "", style = {}, title = "", content, ariaLabel }) {
+  const ref = useRef(null);
+  const instRef = useRef(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    if (instRef.current) {
+      try { instRef.current.dispose(); } catch (e) {}
+      instRef.current = null;
+    }
+
+    if (window.bootstrap && window.bootstrap.Popover) {
+      instRef.current = new window.bootstrap.Popover(el, {
+        title,
+        content,
+        html: true,
+        trigger: "hover focus",
+        placement: "top",
+        container: "body",
+      });
+    }
+
+    return () => {
+      if (instRef.current) {
+        try { instRef.current.dispose(); } catch (e) {}
+        instRef.current = null;
+      }
+    };
+  }, [title, content]);
+
+  return (
+    <i
+      ref={ref}
+      className={`bi ${icon} ms-1 ${className}`}
+      style={{ cursor: "pointer", ...style }}
+      tabIndex={0}
+      role="button"
+      aria-label={ariaLabel ?? title}
+    ></i>
+  );
+}
+
+// ── Estrella: feriado irrenunciable ──
+function FeriadoIcon({ nombre }) {
+  return (
+    <IconoPopover
+      icon="bi-star-fill"
+      className="text-danger"
+      title="Feriado irrenunciable"
+      content={nombre || "Feriado irrenunciable"}
+    />
+  );
+}
+
+// ── Globo: cumpleaños del empleado ──
+function CumpleIcon({ nombre }) {
+  return (
+    <IconoPopover
+      icon="bi-balloon-fill"
+      style={{ color: "#d63384" }}
+      title="🎂 Cumpleaños"
+      content={nombre || "Cumpleaños"}
+    />
+  );
+}
+
+// ── Tarjeta de estadística del resumen ── (patrón de TablasSemanas)
+function StatCard({ icon, color, label, value }) {
+  return (
+    <div className="col">
+      <div className="card border-0 shadow-sm h-100 rounded-3">
+        <div className="card-body d-flex align-items-center gap-3 py-2 px-3">
+          <span
+            className={`d-inline-flex align-items-center justify-content-center rounded-circle bg-${color}-subtle text-${color} flex-shrink-0`}
+            style={{ width: 42, height: 42, fontSize: "1.15rem" }}
+          >
+            <i className={`bi ${icon}`}></i>
+          </span>
+          <div className="text-start lh-1">
+            <div className="text-muted text-uppercase fw-semibold" style={{ fontSize: ".68rem", letterSpacing: ".04em" }}>
+              {label}
+            </div>
+            <div className="fw-bold fs-5 mt-1 text-dark">{value}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const TituloResumen = ({ icon, children }) => (
+  <h6 className="text-uppercase text-muted fw-bold mb-2" style={{ fontSize: ".72rem", letterSpacing: ".06em" }}>
+    <i className={`bi ${icon} me-1`}></i>{children}
+  </h6>
+);
+
 function VisorRegistros({ idSucursal, recargarToken }) {
   const [data, setData] = useState(null);
   const [mesSel, setMesSel] = useState(null);
@@ -26,6 +161,8 @@ function VisorRegistros({ idSucursal, recargarToken }) {
   const [tablaAbierta, setTablaAbierta] = useState(true);
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState(null);
+  const [calMap, setCalMap] = useState({});
+  const calCache = useRef(new Map());
 
   const { desde, hasta, mesActualKey } = useMemo(() => {
     const hoy = new Date();
@@ -55,12 +192,46 @@ function VisorRegistros({ idSucursal, recargarToken }) {
     cargar();
   }, [idSucursal, desde, hasta, mesActualKey, recargarToken]);
 
+  // Calendario del mes seleccionado (feriados irrenunciables + cumpleaños).
+  // Se cachea por mes para no reconsultar al alternar pestañas.
+  useEffect(() => {
+    if (!mesSel) return;
+    if (calCache.current.has(mesSel)) {
+      setCalMap(calCache.current.get(mesSel));
+      return;
+    }
+    let cancelado = false;
+    const cargarCal = async () => {
+      const [anio, mes] = mesSel.split("-").map(Number);
+      try {
+        const cal = await getCalendario(anio, mes);
+        const mapa = {};
+        (cal?.semanas || []).forEach((sem) => {
+          (sem.dias || []).forEach((dia) => {
+            const [dd, mm, yyyy] = dia.fecha.split("/");
+            mapa[`${yyyy}-${mm}-${dd}`] = {
+              isIrrenunciable: !!dia.isIrrenunciable,
+              nombreFeriado: dia.nombre_feriado ?? null,
+              cumpleanios: dia.cumpleanios || [],
+            };
+          });
+        });
+        calCache.current.set(mesSel, mapa);
+        if (!cancelado) setCalMap(mapa);
+      } catch (e) {
+        if (!cancelado) setCalMap({});
+      }
+    };
+    cargarCal();
+    return () => { cancelado = true; };
+  }, [mesSel]);
+
   if (cargando) return <div className="alert alert-info mt-3">Cargando registros...</div>;
   if (error) return <div className="alert alert-danger mt-3">{error}</div>;
   if (!data) return null;
 
   const empleado = data.empleados.find((e) => e.id_empleado === empSel);
-  const datosMes = empleado?.meses?.[mesSel] || { registros: [], horarios: [] };
+  const datosMes = empleado?.meses?.[mesSel] || { registros: [], horarios: [], horariosPrevios: [] };
 
   const horarioPorFecha = new Map();
   datosMes.horarios.forEach((h) => horarioPorFecha.set(h.fecha, h));
@@ -72,20 +243,122 @@ function VisorRegistros({ idSucursal, recargarToken }) {
   });
   const fechas = [...new Set([...horarioPorFecha.keys(), ...registrosPorFecha.keys()])].sort();
 
+  // Ranuras esperadas (entrada/salida) a partir de los horarios del mes.
+  // Replica construirRanuras del backend: si la salida no supera a la entrada,
+  // el turno cruza medianoche y la salida cae al día siguiente.
+  // Incluye horariosPrevios: turnos del último día del mes anterior cuya salida
+  // nocturna cae en el día 1 de este mes (solo para emparejar, no generan fila).
+  const ranurasEsperadas = [];
+  [...datosMes.horarios, ...(datosMes.horariosPrevios || [])].forEach((h) => {
+    const tsEntrada = new Date(`${h.fecha}T${h.hora_entrada}`);
+    const tsSalida = new Date(`${h.fecha}T${h.hora_salida}`);
+    if (tsSalida <= tsEntrada) tsSalida.setDate(tsSalida.getDate() + 1);
+    ranurasEsperadas.push({ ts: tsEntrada, tipo: "ENTRADA", hora: h.hora_entrada });
+    ranurasEsperadas.push({ ts: tsSalida, tipo: "SALIDA", hora: h.hora_salida });
+  });
+
+  // Empareja una marca con la ranura del mismo tipo más cercana y calcula, a
+  // partir de la diferencia con la hora esperada:
+  //  - ENTRADA: marca después de lo esperado = retraso; antes = extra.
+  //  - SALIDA:  marca después de lo esperado = extra;  antes = retraso.
+  const evaluarMarca = (fecha, hora, tipo) => {
+    if (tipo !== "ENTRADA" && tipo !== "SALIDA") {
+      return { horaEsperada: "—", retrasoMin: 0, extraMin: 0 };
+    }
+    const tsMarca = new Date(`${fecha}T${hora}`);
+    let mejor = null;
+    let mejorDist = Infinity;
+    for (const r of ranurasEsperadas) {
+      if (r.tipo !== tipo) continue;
+      const dist = Math.abs(r.ts - tsMarca);
+      if (dist < mejorDist) { mejorDist = dist; mejor = r; }
+    }
+    if (!mejor) return { horaEsperada: "—", retrasoMin: 0, extraMin: 0 };
+
+    const diffMin = Math.round((tsMarca - mejor.ts) / 60000); // marca - esperada
+    let retrasoMin = 0;
+    let extraMin = 0;
+    if (tipo === "ENTRADA") {
+      if (diffMin > 0) retrasoMin = diffMin; else extraMin = -diffMin;
+    } else {
+      if (diffMin > 0) extraMin = diffMin; else retrasoMin = -diffMin;
+    }
+    return { horaEsperada: mejor.hora, retrasoMin, extraMin };
+  };
+
   const filas = [];
   for (const fecha of fechas) {
     const h = horarioPorFecha.get(fecha);
     const regs = registrosPorFecha.get(fecha) || [];
-    const turno = h ? `${h.hora_entrada} - ${h.hora_salida}` : "—";
+
+    const info = calMap[fecha] || {};
+    const cumple = (info.cumpleanios || []).find(
+      (c) => Number(c.id_empleado) === Number(empSel)
+    ) || null;
+    const meta = {
+      isIrrenunciable: !!info.isIrrenunciable,
+      nombreFeriado: info.nombreFeriado || null,
+      cumple,
+    };
+
+    const rowsFecha = [];
     if (regs.length === 0) {
-      filas.push({ fecha, turno, hora: "—", tipo: "SIN MARCA", retraso: "—" });
+      // Hay horario pero ninguna marca: una fila "Sin marca" por cada ranura esperada.
+      if (h) {
+        rowsFecha.push({ ...meta, fecha, horaEsperada: h.hora_entrada, hora: "—", tipo: "SIN MARCA", retrasoMin: 0, extraMin: 0 });
+        rowsFecha.push({ ...meta, fecha, horaEsperada: h.hora_salida, hora: "—", tipo: "SIN MARCA", retrasoMin: 0, extraMin: 0 });
+      } else {
+        rowsFecha.push({ ...meta, fecha, horaEsperada: "—", hora: "—", tipo: "SIN MARCA", retrasoMin: 0, extraMin: 0 });
+      }
     } else {
       regs.forEach((r) => {
-        const retraso = r.retraso && r.retraso !== "00:00:00" ? r.retraso : "—";
-        filas.push({ fecha, turno, hora: r.hora, tipo: r.tipo, retraso });
+        const ev = evaluarMarca(r.fecha, r.hora, r.tipo);
+        rowsFecha.push({
+          ...meta,
+          fecha,
+          horaEsperada: ev.horaEsperada,
+          hora: r.hora,
+          tipo: r.tipo,
+          retrasoMin: ev.retrasoMin,
+          extraMin: ev.extraMin,
+        });
       });
     }
+    rowsFecha.forEach((row, idx) => { row.primeraDeFecha = idx === 0; });
+    filas.push(...rowsFecha);
   }
+
+  // ── Resumen del mes (empleado seleccionado) ──
+  // Retraso/extra desglosado por tipo de marca (entrada vs salida).
+  let retrasoEntradaMin = 0;
+  let extraEntradaMin = 0;
+  let retrasoSalidaMin = 0;
+  let extraSalidaMin = 0;
+  let totalMarcas = 0;
+  let totalSinMarca = 0;
+  filas.forEach((f) => {
+    if (f.tipo === "ENTRADA") {
+      retrasoEntradaMin += f.retrasoMin;
+      extraEntradaMin += f.extraMin;
+      totalMarcas += 1;
+    } else if (f.tipo === "SALIDA") {
+      retrasoSalidaMin += f.retrasoMin;
+      extraSalidaMin += f.extraMin;
+      totalMarcas += 1;
+    } else if (f.tipo === "SIN MARCA") {
+      totalSinMarca += 1;
+    } else {
+      totalMarcas += 1; // SIN_HORARIO
+    }
+  });
+
+  const feriadosMes = Object.entries(calMap).filter(
+    ([fecha, i]) => fecha.startsWith(mesSel) && i.isIrrenunciable
+  );
+  const cumpleMes = Object.entries(calMap).filter(
+    ([fecha, i]) => fecha.startsWith(mesSel) &&
+      (i.cumpleanios || []).some((c) => Number(c.id_empleado) === Number(empSel))
+  );
 
   return (
     <div className="mt-4">
@@ -142,24 +415,40 @@ function VisorRegistros({ idSucursal, recargarToken }) {
                   Sin registros ni horarios en {nombreMes(mesSel)}.
                 </div>
               ) : (
-                <table className="table table-striped mb-0">
+                <table className="table table-striped mb-0 align-middle">
                   <thead>
                     <tr>
                       <th>Fecha</th>
-                      <th>Turno esperado</th>
+                      <th>Hora esperada</th>
                       <th>Hora marca</th>
                       <th>Tipo</th>
                       <th>Retraso</th>
+                      <th>Extra</th>
                     </tr>
                   </thead>
                   <tbody>
                     {filas.map((f, i) => (
-                      <tr key={i}>
-                        <td>{f.fecha}</td>
-                        <td>{f.turno}</td>
-                        <td>{f.hora}</td>
-                        <td><span className={`badge ${badgeTipo(f.tipo)}`}>{f.tipo}</span></td>
-                        <td>{f.retraso}</td>
+                      <tr key={i} className={f.isIrrenunciable ? "table-warning" : ""}>
+                        <td>
+                          {f.primeraDeFecha && (
+                            <>
+                              <span className={f.isIrrenunciable ? "text-danger fw-semibold" : ""}>
+                                {formatearFecha(f.fecha)}
+                              </span>
+                              {f.isIrrenunciable && <FeriadoIcon nombre={f.nombreFeriado} />}
+                              {f.cumple && <CumpleIcon nombre={f.cumple.nombre} />}
+                            </>
+                          )}
+                        </td>
+                        <td>{formatearHora(f.horaEsperada)}</td>
+                        <td>{formatearHora(f.hora)}</td>
+                        <td><span className={`badge ${badgeTipo(f.tipo)}`}>{labelTipo(f.tipo)}</span></td>
+                        <td className={f.retrasoMin > 0 ? "text-warning fw-semibold" : "text-muted"}>
+                          {formatMin(f.retrasoMin)}
+                        </td>
+                        <td className={f.extraMin > 0 ? "text-success fw-semibold" : "text-muted"}>
+                          {formatMin(f.extraMin)}
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -170,6 +459,43 @@ function VisorRegistros({ idSucursal, recargarToken }) {
         </div>
       ) : (
         <div className="alert alert-secondary text-center">No hay empleados en esta sucursal.</div>
+      )}
+
+      {/* ── Resumen del mes ── */}
+      {empleado && filas.length > 0 && (
+        <div className="mt-4">
+          <TituloResumen icon="bi-bar-chart-line-fill">Resumen del mes</TituloResumen>
+          <div className="row row-cols-2 g-2">
+            <StatCard icon="bi-fingerprint"   color="primary" label="Marcas"    value={totalMarcas} />
+            <StatCard icon="bi-x-circle-fill" color="danger"  label="Sin marca" value={totalSinMarca} />
+          </div>
+
+          <div className="mt-3">
+            <TituloResumen icon="bi-box-arrow-in-right">Entrada — respecto al horario</TituloResumen>
+            <div className="row row-cols-2 g-2">
+              <StatCard icon="bi-arrow-down-circle-fill" color="warning" label="Retraso entrada" value={formatMin(retrasoEntradaMin)} />
+              <StatCard icon="bi-arrow-up-circle-fill"   color="success" label="Extra entrada"   value={formatMin(extraEntradaMin)} />
+            </div>
+          </div>
+
+          <div className="mt-3">
+            <TituloResumen icon="bi-box-arrow-right">Salida — respecto al horario</TituloResumen>
+            <div className="row row-cols-2 g-2">
+              <StatCard icon="bi-arrow-down-circle-fill" color="warning" label="Retraso salida" value={formatMin(retrasoSalidaMin)} />
+              <StatCard icon="bi-arrow-up-circle-fill"   color="success" label="Extra salida"   value={formatMin(extraSalidaMin)} />
+            </div>
+          </div>
+
+          {(feriadosMes.length > 0 || cumpleMes.length > 0) && (
+            <div className="mt-3">
+              <TituloResumen icon="bi-calendar3">Calendario</TituloResumen>
+              <div className="row row-cols-2 g-2">
+                <StatCard icon="bi-star-fill"    color="warning" label="Feriados irren." value={feriadosMes.length} />
+                <StatCard icon="bi-balloon-fill" color="info"    label="Cumpleaños"      value={cumpleMes.length} />
+              </div>
+            </div>
+          )}
+        </div>
       )}
     </div>
   );
