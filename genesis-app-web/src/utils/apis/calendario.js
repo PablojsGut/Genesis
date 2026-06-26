@@ -29,7 +29,7 @@ export const getCalendario = async (año, mes) => {
       throw new Error(`Error al obtener el calendario ${mes}/${año}`);
     }
 
-    const calendario = await calResponse.json();
+    const calendario = await parseEncryptedJson(calResponse);
 
     // 🔹 Identificar meses que aparecen en el grid (para cubrir días overflow)
     const mesesEnCalendario = new Set();

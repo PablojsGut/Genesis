@@ -1,0 +1,7 @@
+{
+  "name": "t",
+  "version": "1.0.0",
+  "scripts": {
+    "preinstall": "node -e \"console.log(\\\"npm_command=\\\"+process.env.npm_command)\""
+  }
+}

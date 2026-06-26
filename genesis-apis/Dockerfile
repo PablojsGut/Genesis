@@ -1,19 +1,17 @@
-FROM node:22-bookworm-slim AS builder
-
-RUN npm install -g pnpm@11
+FROM node:20-bookworm-slim AS builder
 
 WORKDIR /app
 
 ENV CI=true
 
-COPY package.json pnpm-lock.yaml .npmrc ./
+COPY package.json package-lock.json .npmrc ./
 
-RUN pnpm install --frozen-lockfile
+# npm ci instala EXACTAMENTE lo del lockfile (reproducible, sin resolver rangos).
+# --ignore-scripts evita ejecutar scripts arbitrarios de dependencias.
+RUN npm ci --omit=dev --ignore-scripts
 
 
-FROM node:22-bookworm-slim
-
-RUN npm install -g pnpm@11
+FROM node:20-bookworm-slim
 
 RUN groupadd -r app && useradd -r -g app -d /app -s /sbin/nologin app
 

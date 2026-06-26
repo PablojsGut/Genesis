@@ -20,7 +20,7 @@ export const getListaRegiones = async () => {
     
     if (!response.ok) throw new Error("Error al obtener regiones");
 
-    const data = await response.json();
+    const data = await parseEncryptedJson(response);
 
     return data;
   } catch (error) {
@@ -44,7 +44,7 @@ export const getComunasPorRegion = async (region) => {
         throw new Error(`Error al obtener comunas para la región: ${region}`);
     }
 
-    const data = await response.json();
+    const data = await parseEncryptedJson(response);
     return data;
 
   } catch (error) {
@@ -68,7 +68,7 @@ export const getNombreComuna = async (codigo) => {
       throw new Error(`No se encontró la comuna con código: ${codigo}`);
     }
 
-    const data = await response.json();
+    const data = await parseEncryptedJson(response);
 
     // Dependiendo de cómo responda tu API, podrías devolver data.nombre 
     // o el objeto completo. Aquí devuelvo el objeto para que sea flexible.
@@ -94,7 +94,7 @@ export const getRegionPorCodigoComuna = async (codigo) => {
       throw new Error(`No se encontró la región para la comuna con código: ${codigo}`);
     }
 
-    const data = await response.json();
+    const data = await parseEncryptedJson(response);
 
     // Retornamos la región (puede ser objeto completo)
     return data.region;
