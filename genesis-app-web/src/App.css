@@ -54,3 +54,33 @@
   transform: translateY(0);
   visibility: visible;
 }
+
+/* Full-bleed: rompe el ancho del wrapper .container (App.jsx) y el max-width de #root
+   solo para la página que use esta clase. Usa width:100vw + position:relative + left:50%
+   + margin-left negativo (NO transform) para no crear containing block y así no descolocar
+   los elementos position:fixed de la pantalla (menú contextual, modal y popover). */
+.pagina-fullbleed {
+  width: 100vw;
+  max-width: 100vw;
+  position: relative;
+  left: 50%;
+  margin-left: -50vw;
+}
+
+/* Scroll interno por columna en la pantalla de turnos (solo escritorio ≥lg).
+   La card se ancla bajo el navbar fijo y su .card-body scrollea, dejando el
+   header del groupbox visible. En <lg (columnas apiladas) no aplica: scroll normal.
+   El offset (top / max-height) es ajustable según alto real del navbar. */
+@media (min-width: 992px) {
+  .groupbox-sticky {
+    position: sticky;
+    top: 70px;                      /* debajo del navbar fixed-top (~56px) */
+    max-height: calc(100vh - 84px);
+    display: flex;
+    flex-direction: column;
+  }
+  .groupbox-sticky > .card-body {
+    overflow-y: auto;
+    min-height: 0;                  /* permite que el body encoja y scrollee dentro del flex */
+  }
+}

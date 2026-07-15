@@ -10,3 +10,9 @@ body {
   margin: 0;
   padding: 0;
 }
+
+/* Evita el scroll horizontal de ~scrollbar que introduce el full-bleed
+   (.pagina-fullbleed) al usar 50vw. No afecta a elementos position:fixed. */
+body {
+  overflow-x: hidden;
+}

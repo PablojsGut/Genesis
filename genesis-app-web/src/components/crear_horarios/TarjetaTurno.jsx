@@ -375,12 +375,15 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
       )}
 
       <div className="card-body py-2 px-3">
-        <div className="row g-2 align-items-center">
+        <div className="d-flex flex-wrap gap-2 align-items-center">
 
           {/* EMPLEADO */}
-          <div className="col-md-3" style={{ position: "relative" }}>
-            <label className="form-label small mb-0 fw-semibold">
-              Empleado
+          <div
+            style={{ position: "relative", flex: "2 1 240px", minWidth: 200 }}
+            className="d-flex align-items-center gap-2"
+          >
+            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap" }}>
+              Empleado:
               {/* indicador de sucursal filtrada */}
               {sucursalFiltro !== idSucursal && (
                 <span
@@ -403,6 +406,7 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
               <>
                 <select
                   className="form-select form-select-sm"
+                  style={{ flex: 1, minWidth: 0 }}
                   value={formData.id_empleado}
                   onChange={e => handleChange("id_empleado", e.target.value)}
                   onContextMenu={handleContextMenu}
@@ -461,16 +465,20 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
                 )}
               </>
             ) : (
-              <div className="form-control-plaintext form-control-sm">{nombreEmpleado()}</div>
+              <span className="form-control-plaintext form-control-sm py-0 mb-0 text-truncate flex-grow-1">{nombreEmpleado()}</span>
             )}
           </div>
 
           {/* FUNCIÓN */}
-          <div className="col-md-3">
-            <label className="form-label small mb-0 fw-semibold">Función</label>
+          <div
+            style={{ flex: "1 1 200px", minWidth: 170 }}
+            className="d-flex align-items-center gap-2"
+          >
+            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap" }}>Función:</label>
             {editando ? (
               <select
                 className="form-select form-select-sm"
+                style={{ flex: 1, minWidth: 0 }}
                 value={formData.id_funcion}
                 onChange={e => handleChange("id_funcion", e.target.value)}
               >
@@ -482,49 +490,60 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
                 ))}
               </select>
             ) : (
-              <div className="form-control-plaintext form-control-sm">{nombreFuncion()}</div>
+              <span className="form-control-plaintext form-control-sm py-0 mb-0 text-truncate flex-grow-1">{nombreFuncion()}</span>
             )}
           </div>
 
           {/* HORA ENTRADA */}
-          <div className="col-md-2">
-            <label className="form-label small mb-0 fw-semibold">Entrada</label>
+          <div
+            style={{ flex: "1 1 160px", minWidth: 140 }}
+            className="d-flex align-items-center gap-2"
+          >
+            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap" }}>Entrada:</label>
             {editando ? (
               <input
                 type="time"
                 className="form-control form-control-sm"
+                style={{ flex: 1, minWidth: 0 }}
                 value={formData.hora_entrada}
                 onChange={e => handleChange("hora_entrada", e.target.value)}
               />
             ) : (
-              <div className="form-control-plaintext form-control-sm">{formData.hora_entrada || "—"}</div>
+              <span className="form-control-plaintext form-control-sm py-0 mb-0">{formData.hora_entrada || "—"}</span>
             )}
           </div>
 
           {/* HORA SALIDA */}
-          <div className="col-md-2">
-            <label className="form-label small mb-0 fw-semibold">Salida</label>
+          <div
+            style={{ flex: "1 1 160px", minWidth: 140 }}
+            className="d-flex align-items-center gap-2"
+          >
+            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap" }}>Salida:</label>
             {editando ? (
               <input
                 type="time"
                 className="form-control form-control-sm"
+                style={{ flex: 1, minWidth: 0 }}
                 value={formData.hora_salida}
                 onChange={e => handleChange("hora_salida", e.target.value)}
               />
             ) : (
-              <div className="form-control-plaintext form-control-sm">{formData.hora_salida || "—"}</div>
+              <span className="form-control-plaintext form-control-sm py-0 mb-0">{formData.hora_salida || "—"}</span>
             )}
           </div>
 
           {/* TOTAL HORAS */}
-          <div className="col-md-1">
-            <label className="form-label small mb-0 fw-semibold">Total</label>
-            <div className="form-control-plaintext form-control-sm fw-bold text-primary">
+          <div
+            style={{ flex: "1 1 150px", minWidth: 130 }}
+            className="d-flex align-items-center gap-2"
+          >
+            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap" }}>Total:</label>
+            <span className="form-control-plaintext form-control-sm py-0 mb-0 fw-bold text-primary" style={{ width: "auto" }}>
               {totalHoras}
-            </div>
+            </span>
             {editando && resumenSem.topeMin != null && formData.id_empleado && (
               <span
-                className={`badge mt-1 ${superaTope ? "bg-danger" : "bg-secondary"}`}
+                className={`badge ${superaTope ? "bg-danger" : "bg-secondary"}`}
                 style={{ fontSize: "0.6rem" }}
                 title="Acumulado semanal proyectado / tope de jornada"
               >
@@ -534,7 +553,7 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
           </div>
 
           {/* BOTONES */}
-          <div className="col-md-1 d-flex gap-1 justify-content-end align-items-end pb-1">
+          <div className="d-flex gap-1 justify-content-end align-items-center ms-auto" style={{ flex: "0 0 auto" }}>
             {editando ? (
               <>
                 <button

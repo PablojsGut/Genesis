@@ -398,7 +398,7 @@ const obtenerFechasSemanaEmpleado = (idEmpleado) => {
     : false;
 
   return (
-    <div className="container mt-4">
+    <div className="mt-4 px-3 px-md-5 pagina-fullbleed">
 
       <div className="d-flex align-items-center justify-content-between mb-3">
 
@@ -470,8 +470,81 @@ const obtenerFechasSemanaEmpleado = (idEmpleado) => {
         );
       })()}
 
-      {/* ===== Cards de Turnos ===== */}
-      <div className="accordion mt-4" id="accordionTurnos">
+      {/* ===== Layout 2 columnas: Detalle horario (2/3) + Turnos horario (1/3) ===== */}
+      {/* Ajustar proporción aquí: col-lg-8/col-lg-4 (2/3-1/3) → col-lg-9/col-lg-3 (3/4-1/4) */}
+      <div className="row g-4 mt-1">
+
+        {/* ===== IZQUIERDA 2/3 — Detalle horario (groupbox, sin acordeón) ===== */}
+        <div className="col-lg-8">
+          <div className="card border-0 shadow rounded-4 overflow-hidden groupbox-sticky">
+            <div
+              className="card-header fw-semibold"
+              style={{
+                background: "linear-gradient(135deg,#212529,#495057)",
+                color: "#fff"
+              }}
+            >
+              Detalle horario
+            </div>
+            <div className="card-body bg-light">
+              <div className="card mt-3 border-0 shadow-sm">
+                <div className="card-header bg-dark text-white py-2">
+                  <i className="bi bi-calendar-week me-2"></i>
+                  Vista previa del horario semanal — sucursal {decodeURIComponent(sucursal)}
+                </div>
+                <div className="card-body py-2">
+                    {horariosSemana
+                    .filter(s => s.id_sucursal === idSucursal)
+                    .map((suc) => (
+
+                      <HorarioTabla
+                        key={suc.id_sucursal}
+                        horariosSucursal={suc.horarios}
+                        diasSemana={diasSemana}
+                        color={suc.codigo_css}
+                        sucursalNombre={suc.nombre}
+                        idSucursal={suc.id_sucursal}
+                        dataSucursales={horariosSemana}
+                        fechaInicio={rangoSemana.inicio}
+                        fechaFin={rangoSemana.fin}
+                        mostrarAcciones={false}
+                      />
+                    ))}
+                  </div>
+              </div>
+              {/* ===== Resumen de horas semanales de los empleados del día ===== */}
+              <div className="card mt-4 border-0 shadow-sm">
+                <div className="card-header bg-dark text-white py-2">
+                  <i className="bi bi-hourglass-split me-2" />
+                  Horas semanales — empleados del día {formatearFecha(dia.fecha)}
+                </div>
+                <div className="card-body py-2">
+                  <ResumenHorasSemana
+                    horariosSemana={horariosSemana}
+                    diaActualISO={diaActualISO}
+                    idSucursal={idSucursal}
+                    reglasLaborales={reglasLaborales}
+                  />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* ===== DERECHA 1/3 — Turnos horario (groupbox nuevo) ===== */}
+        <div className="col-lg-4">
+          <div className="card border-0 shadow rounded-4 overflow-hidden groupbox-sticky">
+            <div
+              className="card-header fw-semibold"
+              style={{
+                background: "linear-gradient(135deg,#0d6efd,#4b8dff)",
+                color: "#fff"
+              }}
+            >
+              Turnos horario
+            </div>
+            <div className="card-body bg-light">
+              <div className="accordion" id="accordionTurnos">
         {tiposTurno.length === 0 ? (
 
           <p className="text-center text-muted">
@@ -608,71 +681,11 @@ const obtenerFechasSemanaEmpleado = (idEmpleado) => {
             );
           })
         )}
-      </div>
-      <div className="accordion mt-5 mb-5" id="accordionPreview">
-        <div className="accordion-item border-0 shadow rounded-4 overflow-hidden">
-          <h2 className="accordion-header">
-            <button
-              className="accordion-button collapsed fw-semibold"
-              type="button"
-              data-bs-toggle="collapse"
-              data-bs-target="#previewHorario"
-              style={{
-                background: "linear-gradient(135deg,#212529,#495057)",
-                color: "#fff"
-              }}
-            >
-              Detalle horario
-            </button>
-          </h2>
-          <div
-            id="previewHorario"
-            className="accordion-collapse collapse"
-          >
-            <div className="accordion-body bg-light">
-              {/* ===== Resumen de horas semanales de los empleados del día ===== */}
-              <div className="card mt-4 border-0 shadow-sm">
-                <div className="card-header bg-dark text-white py-2">
-                  <i className="bi bi-hourglass-split me-2" />
-                  Horas semanales — empleados del día {formatearFecha(dia.fecha)}
-                </div>
-                <div className="card-body py-2">
-                  <ResumenHorasSemana
-                    horariosSemana={horariosSemana}
-                    diaActualISO={diaActualISO}
-                    idSucursal={idSucursal}
-                    reglasLaborales={reglasLaborales}
-                  />
-                </div>
-              </div>
-              <div className="card mt-3 border-0 shadow-sm">
-                <div className="card-header bg-dark text-white py-2">
-                  <i className="bi bi-calendar-week me-2"></i>
-                  Vista previa del horario semanal — sucursal {decodeURIComponent(sucursal)}
-                </div>
-                <div className="card-body py-2">
-                    {horariosSemana
-                    .filter(s => s.id_sucursal === idSucursal)
-                    .map((suc) => (
-
-                      <HorarioTabla
-                        key={suc.id_sucursal}
-                        horariosSucursal={suc.horarios}
-                        diasSemana={diasSemana}
-                        color={suc.codigo_css}
-                        sucursalNombre={suc.nombre}
-                        idSucursal={suc.id_sucursal}
-                        dataSucursales={horariosSemana}
-                        fechaInicio={rangoSemana.inicio}
-                        fechaFin={rangoSemana.fin}
-                        mostrarAcciones={false}
-                      />
-                    ))}
-                  </div>
               </div>
             </div>
           </div>
         </div>
+
       </div>
     </div>
   );
