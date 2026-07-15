@@ -352,16 +352,45 @@ export default class EmpleadoService {
         }
 
         const empleados = await Empleado.findAll({
-            attributes: ["id_empleado", "nombre", "ap_paterno"],
+            attributes: ["id_empleado", "nombre", "ap_paterno", "apodo"],
             where: whereEmpleado,
             include,
             order: [["nombre", "ASC"]],
+            // 1. Usamos raw: true para que Sequelize devuelva objetos JSON limpios de JS
+            // en lugar de instancias pesadas del modelo.
+            raw: true, 
         });
 
-        return empleados.map((e) => ({
-            id_empleado: e.id_empleado,
-            nombre: `${e.nombre} ${e.ap_paterno}`,
-        }));
+        return empleados.map((e) => {
+            let nombreMostrar = "";
+
+            // Verificamos si el apodo es un string válido y no está vacío
+            const tieneApodo = typeof e.apodo === "string" && e.apodo.trim() !== "";
+
+            if (tieneApodo) {
+                nombreMostrar = e.apodo.trim();
+            } else {
+                // Limpiamos los nombres y apellidos para evitar nulos/undefined
+                const nombreCompleto = e.nombre ? String(e.nombre).trim() : "";
+                const apellidoPaterno = e.ap_paterno ? String(e.ap_paterno).trim() : "";
+
+                // Tomamos solo el primer nombre
+                const primerNombre = nombreCompleto.split(" ")[0];
+
+                // Si hay apellido, tomamos el primer caracter en mayúscula más el punto
+                const inicialApellido = apellidoPaterno.length > 0 
+                    ? `${apellidoPaterno.charAt(0).toUpperCase()}.` 
+                    : "";
+
+                // Si existe la inicial, concatenamos. Si no, solo el primer nombre
+                nombreMostrar = inicialApellido ? `${primerNombre} ${inicialApellido}` : primerNombre;
+            }
+
+            return {
+                id_empleado: e.id_empleado,
+                nombre: nombreMostrar,
+            };
+        });
     }
 
     async updateLocalCard(id_empleado, { id_sucursal, cotizacion, arreglo_funciones, id_jornada }) {

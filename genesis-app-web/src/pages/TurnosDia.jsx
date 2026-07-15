@@ -7,6 +7,7 @@ import TarjetaTurno from "../components/crear_horarios/TarjetaTurno";
 import HorarioTabla from "../components/ver_horarios/HorarioTabla";
 import { getHorariosSemana } from "../utils/apis/api-app/get";
 import ResumenHorasSemana from "../components/crear_horarios/ResumenHorasSemana";
+import BotonCubo from "../components/BotonCubo";
 
 const INTERVALO_MS = 30000;
 
@@ -28,44 +29,21 @@ function TurnosDia() {
   const idSucursal = location.state?.id_sucursal;
   const limitesGrid = location.state?.limitesGrid;
   const [diaInfo, setDiaInfo] = useState(dia);
+  const [diasSemanaBotones, setDiasSemanaBotones] = useState([]);
 
   const fechaParaApi = (fechaUrl) => {
     const [dd, mm, yyyy] = fechaUrl.split("-");
     return `${yyyy}-${mm}-${dd}`;
   };
 
-  const cambiarDia = (direccion) => {
-    const [dd, mm, yyyy] = fecha.split("-");
-    const fechaActual = new Date(yyyy, mm - 1, dd);
-
-    fechaActual.setDate(fechaActual.getDate() + direccion);
-
-    // 🔒 Validar que no se salga del grid completo
-    if (limitesGrid) {
-      const [pdd, pmm, paaaa] = limitesGrid.primeraFecha.split("/");
-      const [udd, umm, uaaa] = limitesGrid.ultimaFecha.split("/");
-      const minDate = new Date(paaaa, pmm - 1, pdd);
-      const maxDate = new Date(uaaa, umm - 1, udd);
-      if (fechaActual < minDate || fechaActual > maxDate) return;
-    }
-
-    const nuevoDD = String(fechaActual.getDate()).padStart(2, "0");
-    const nuevoMM = String(fechaActual.getMonth() + 1).padStart(2, "0");
-    const nuevoYYYY = fechaActual.getFullYear();
-
-    const nuevaFechaURL = `${nuevoDD}-${nuevoMM}-${nuevoYYYY}`;
-
+  // Navega a un día concreto de la semana (mismo patrón que CalendarioMes.irADetalleDia)
+  const irADia = (diaObj) => {
+    const fechaURL = diaObj.fecha.replaceAll("/", "-");
     navigate(
-      `/crear+horarios/${sucursal}/turnos/${nuevaFechaURL}`,
+      `/crear+horarios/${sucursal}/turnos/${fechaURL}`,
       {
         state: {
-          dia: {
-            fecha: `${nuevoDD}/${nuevoMM}/${nuevoYYYY}`,
-            esFeriado: false,
-            nombreFeriado: null,
-            isIrrenunciable: null,
-            cumpleanios: []
-          },
+          dia: diaObj,
           id_sucursal: idSucursal,
           limitesGrid
         }
@@ -192,6 +170,21 @@ function TurnosDia() {
       const semana = data.semanas.find(s =>
         s.dias.some(d => d.fecha === `${dd}/${mm}/${yyyy}`)
       );
+
+      // 7 días de la semana actual para el groupbox de navegación
+      // (misma transformación que CalendarioMes)
+      if (semana) {
+        setDiasSemanaBotones(semana.dias.map(d => ({
+          texto: `${d.abreviacion} ${String(d.numero).padStart(2, "0")}`,
+          fecha: d.fecha,
+          esFeriado: d.es_feriado,
+          nombreFeriado: d.nombre_feriado,
+          isIrrenunciable: d.isIrrenunciable,
+          pertenece_mes: d.pertenece_mes,
+          cumpleanios: d.cumpleanios || []
+        })));
+      }
+
       const diaData = semana?.dias?.find(d => d.fecha === `${dd}/${mm}/${yyyy}`);
       if (diaData) {
         setDiaInfo({
@@ -390,58 +383,17 @@ const obtenerFechasSemanaEmpleado = (idEmpleado) => {
   const diaActualISO = fechaParaApi(fecha); // "YYYY-MM-DD"
 
   // 🔒 Calcular límites para ocultar fechas (basado en fechas exactas del grid)
-  const esPrimerDiaGrid = limitesGrid
-    ? dia.fecha === limitesGrid.primeraFecha
-    : false;
-  const esUltimoDiaGrid = limitesGrid
-    ? dia.fecha === limitesGrid.ultimaFecha
-    : false;
-
   return (
     <div className="mt-4 px-3 px-md-5 pagina-fullbleed">
 
-      <div className="d-flex align-items-center justify-content-between mb-3">
+      <div className="text-center mb-3">
+        <h2 className="mb-1">
+          {decodeURIComponent(sucursal)}
+        </h2>
 
-        {!esPrimerDiaGrid ? (
-          <button
-            className="btn btn-outline-primary rounded-circle"
-            onClick={() => cambiarDia(-1)}
-            style={{
-              width: 45,
-              height: 45
-            }}
-          >
-            <i className="bi bi-chevron-left"></i>
-          </button>
-        ) : (
-          <div style={{ width: 45, height: 45 }}></div>
-        )}
-
-        <div className="text-center flex-grow-1">
-          <h2 className="mb-1">
-            {decodeURIComponent(sucursal)}
-          </h2>
-
-          <h4 className="text-muted">
-            {formatearFecha(dia.fecha)}
-          </h4>
-        </div>
-
-        {!esUltimoDiaGrid ? (
-          <button
-            className="btn btn-outline-primary rounded-circle"
-            onClick={() => cambiarDia(1)}
-            style={{
-              width: 45,
-              height: 45
-            }}
-          >
-            <i className="bi bi-chevron-right"></i>
-          </button>
-        ) : (
-          <div style={{ width: 45, height: 45 }}></div>
-        )}
-
+        <h4 className="text-muted">
+          {formatearFecha(dia.fecha)}
+        </h4>
       </div>
 
       {/* Última actualización */}
@@ -470,9 +422,52 @@ const obtenerFechasSemanaEmpleado = (idEmpleado) => {
         );
       })()}
 
+      {/* ===== Groupbox navegación por semana (botones de día) ===== */}
+      <div className="card border-0 shadow rounded-4 overflow-hidden mb-2">
+        <div
+          className="card-header fw-semibold"
+          style={{
+            background: "linear-gradient(135deg,#0d6efd,#4b8dff)",
+            color: "#fff"
+          }}
+        >
+          <i className="bi bi-calendar3 me-2"></i>
+          Semana {rangoSemana.inicio} – {rangoSemana.fin}
+        </div>
+        <div className="card-body bg-light d-flex gap-2 flex-wrap justify-content-center">
+          {diasSemanaBotones.map((d) => {
+            let emojis = "";
+            if (d.esFeriado) emojis += d.isIrrenunciable ? " ⚠️" : " 🎉";
+            if (d.cumpleanios && d.cumpleanios.length > 0) emojis += " 🎂";
+
+            const popoverMsgs = [];
+            if (d.esFeriado) {
+              popoverMsgs.push(d.isIrrenunciable
+                ? `⚠️ Feriado Irrenunciable: ${d.nombreFeriado}`
+                : `Feriado: ${d.nombreFeriado}`);
+            }
+            if (d.cumpleanios && d.cumpleanios.length > 0) {
+              popoverMsgs.push(`🎂 Cumpleaños: ${d.cumpleanios.map(c => c.nombre).join(", ")}`);
+            }
+
+            const activo = d.fecha === dia.fecha;
+
+            return (
+              <BotonCubo
+                key={d.fecha}
+                texto={d.texto + emojis}
+                popover={popoverMsgs.length > 0 ? popoverMsgs.join(" | ") : null}
+                color={activo ? "#495057" : undefined}
+                onClick={() => irADia(d)}
+              />
+            );
+          })}
+        </div>
+      </div>
+
       {/* ===== Layout 2 columnas: Detalle horario (2/3) + Turnos horario (1/3) ===== */}
       {/* Ajustar proporción aquí: col-lg-8/col-lg-4 (2/3-1/3) → col-lg-9/col-lg-3 (3/4-1/4) */}
-      <div className="row g-4 mt-1">
+      <div className="row g-4">
 
         {/* ===== IZQUIERDA 2/3 — Detalle horario (groupbox, sin acordeón) ===== */}
         <div className="col-lg-8">
