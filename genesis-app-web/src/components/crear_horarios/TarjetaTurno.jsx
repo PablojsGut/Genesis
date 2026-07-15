@@ -375,14 +375,14 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
       )}
 
       <div className="card-body py-2 px-3">
-        <div className="d-flex flex-wrap gap-2 align-items-center">
+        <div className="d-flex flex-column gap-2 text-start">
 
           {/* EMPLEADO */}
           <div
-            style={{ position: "relative", flex: "2 1 240px", minWidth: 200 }}
+            style={{ position: "relative" }}
             className="d-flex align-items-center gap-2"
           >
-            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap" }}>
+            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap", minWidth: 82, flexShrink: 0 }}>
               Empleado:
               {/* indicador de sucursal filtrada */}
               {sucursalFiltro !== idSucursal && (
@@ -465,16 +465,13 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
                 )}
               </>
             ) : (
-              <span className="form-control-plaintext form-control-sm py-0 mb-0 text-truncate flex-grow-1">{nombreEmpleado()}</span>
+              <span className="small text-truncate flex-grow-1">{nombreEmpleado()}</span>
             )}
           </div>
 
           {/* FUNCIÓN */}
-          <div
-            style={{ flex: "1 1 200px", minWidth: 170 }}
-            className="d-flex align-items-center gap-2"
-          >
-            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap" }}>Función:</label>
+          <div className="d-flex align-items-center gap-2">
+            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap", width: 82, flexShrink: 0 }}>Función:</label>
             {editando ? (
               <select
                 className="form-select form-select-sm"
@@ -490,16 +487,13 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
                 ))}
               </select>
             ) : (
-              <span className="form-control-plaintext form-control-sm py-0 mb-0 text-truncate flex-grow-1">{nombreFuncion()}</span>
+              <span className="small text-truncate flex-grow-1">{nombreFuncion()}</span>
             )}
           </div>
 
           {/* HORA ENTRADA */}
-          <div
-            style={{ flex: "1 1 160px", minWidth: 140 }}
-            className="d-flex align-items-center gap-2"
-          >
-            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap" }}>Entrada:</label>
+          <div className="d-flex align-items-center gap-2">
+            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap", width: 82, flexShrink: 0 }}>Entrada:</label>
             {editando ? (
               <input
                 type="time"
@@ -509,16 +503,13 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
                 onChange={e => handleChange("hora_entrada", e.target.value)}
               />
             ) : (
-              <span className="form-control-plaintext form-control-sm py-0 mb-0">{formData.hora_entrada || "—"}</span>
+              <span className="small">{formData.hora_entrada || "—"}</span>
             )}
           </div>
 
           {/* HORA SALIDA */}
-          <div
-            style={{ flex: "1 1 160px", minWidth: 140 }}
-            className="d-flex align-items-center gap-2"
-          >
-            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap" }}>Salida:</label>
+          <div className="d-flex align-items-center gap-2">
+            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap", width: 82, flexShrink: 0 }}>Salida:</label>
             {editando ? (
               <input
                 type="time"
@@ -528,17 +519,14 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
                 onChange={e => handleChange("hora_salida", e.target.value)}
               />
             ) : (
-              <span className="form-control-plaintext form-control-sm py-0 mb-0">{formData.hora_salida || "—"}</span>
+              <span className="small">{formData.hora_salida || "—"}</span>
             )}
           </div>
 
           {/* TOTAL HORAS */}
-          <div
-            style={{ flex: "1 1 150px", minWidth: 130 }}
-            className="d-flex align-items-center gap-2"
-          >
-            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap" }}>Total:</label>
-            <span className="form-control-plaintext form-control-sm py-0 mb-0 fw-bold text-primary" style={{ width: "auto" }}>
+          <div className="d-flex align-items-center gap-2">
+            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap", width: 82, flexShrink: 0 }}>Total:</label>
+            <span className="small fw-bold text-primary">
               {totalHoras}
             </span>
             {editando && resumenSem.topeMin != null && formData.id_empleado && (
@@ -553,7 +541,7 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
           </div>
 
           {/* BOTONES */}
-          <div className="d-flex gap-1 justify-content-end align-items-center ms-auto" style={{ flex: "0 0 auto" }}>
+          <div className="d-flex gap-1 justify-content-end align-items-center pt-1 mt-1 border-top">
             {editando ? (
               <>
                 <button
