@@ -1,15 +1,14 @@
 FROM node:22-bookworm AS builder
 
-RUN npm install -g pnpm@11
-
 WORKDIR /app
 
 ENV CI=true
 
-COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
-COPY config/database.js ./config/
+COPY package.json package-lock.json ./
 
-RUN pnpm install --frozen-lockfile
+RUN npm ci --ignore-scripts
+
+COPY config/database.js ./config/
 
 
 FROM node:22-bookworm-slim
@@ -17,8 +16,6 @@ FROM node:22-bookworm-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
     python3 make g++ \
     && rm -rf /var/lib/apt/lists/*
-
-RUN npm install -g pnpm@11
 
 RUN groupadd -r app && useradd -r -g app -d /app -s /sbin/nologin app
 
