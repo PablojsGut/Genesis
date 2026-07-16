@@ -1,17 +1,13 @@
 // src/utils/apis/calendario.js
 import { getCumpleaniosMes } from "./api-app/get";
-import { decryptPayload } from '../decrypt.js';
+import { parseMaybeEncrypted } from '../decrypt.js';
 
 const URL = import.meta.env.VITE_APIS;
 const KEY = import.meta.env.VITE_APIS_KEY;
 const ENCRYPTION_KEY = import.meta.env.VITE_ENCRYPTION_KEY;
 
-const parseEncryptedJson = async (response) => {
-  const { encryptedData } = await response.json();
-  const decrypted = decryptPayload(encryptedData, ENCRYPTION_KEY);
-  if (!decrypted) throw new Error("No se pudo desencriptar la respuesta");
-  return decrypted;
-};
+// Auto-detecta cifrado/texto plano según cómo responda el backend.
+const parseEncryptedJson = (response) => parseMaybeEncrypted(response, ENCRYPTION_KEY);
 
 export const getCalendario = async (año, mes) => {
   try {

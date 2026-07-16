@@ -165,8 +165,9 @@ export const getEmpleadoFiltroTurno = async (req, res) => {
   try {
     const id_sucursal = req.query.id_sucursal ? Number(req.query.id_sucursal) : null;
     const id_funcion  = req.query.id_funcion  ? Number(req.query.id_funcion)  : null;
+    const id_local    = req.user.local; // 👈 del JWT, no del cliente
 
-    const data = await service.getEmpleadoFiltroTurno({ id_sucursal, id_funcion });
+    const data = await service.getEmpleadoFiltroTurno({ id_sucursal, id_funcion, id_local });
 
     res.json(data);
   } catch (err) {

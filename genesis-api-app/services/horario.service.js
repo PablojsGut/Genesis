@@ -32,6 +32,11 @@ export default class HorarioService {
       throw new Error("id_sucursal, fecha e id_local son requeridos");
     }
 
+    // La sucursal solicitada debe pertenecer al local del usuario (evita IDOR:
+    // leer horarios de sucursales de otro local pasando su id por query).
+    const sucursal = await Sucursal.findOne({ where: { id_sucursal, id_local } });
+    if (!sucursal) throw new Error("La sucursal no pertenece a tu local");
+
     // ── 1. Todos los tipos de turno del local ──
     const tipos = await TipoTurno.findAll({
       where: { id_local },

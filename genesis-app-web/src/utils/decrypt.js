@@ -31,3 +31,22 @@ export function decryptPayload(encryptedPayload, secretKey) {
     return null;
   }
 }
+
+/**
+ * Lee el body de una respuesta y auto-detecta si viene cifrado.
+ * - Si el backend cifró (RESPONSE_ENCRYPTION_ENABLED=true) el body trae
+ *   { encryptedData } y lo desciframos.
+ * - Si el backend está en modo texto plano, devolvemos el JSON tal cual.
+ * Así el frontend funciona igual en ambos modos sin comentar código.
+ */
+export async function parseMaybeEncrypted(response, secretKey) {
+  const body = await response.json();
+
+  if (body && typeof body === 'object' && 'encryptedData' in body) {
+    const decrypted = decryptPayload(body.encryptedData, secretKey);
+    if (!decrypted) throw new Error('No se pudo desencriptar la respuesta');
+    return decrypted;
+  }
+
+  return body;
+}

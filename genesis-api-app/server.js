@@ -9,6 +9,7 @@ import { sequelize } from "./config/database.js";
 import { checkApiKey } from './middleware/key.js';
 import { authenticateToken } from "./middleware/auth.js";
 import { authorizeRoles } from "./middleware/roles.js";
+import { encryptResponse, assertEncryptionKey } from "./middleware/encryptResponse.js";
 
 import detalleFuncionRoutes from "./routes/detalle_funcion.routes.js";
 import empleadoRoutes from "./routes/empleado.routes.js";
@@ -116,8 +117,8 @@ app.use(cors({
   credentials: true
 }));
 
-// JSON seguro
-app.use(express.json({ limit: "10mb" }));
+// JSON seguro (límite acotado para reducir riesgo de DoS por body grande)
+app.use(express.json({ limit: "100kb" }));
 
 // DB
 sequelize.authenticate()
@@ -125,24 +126,27 @@ sequelize.authenticate()
   .catch(err => console.error("❌ Error DB:", err));
 
 // ── Rutas autenticadas ─────────────────────────────────────────
-// Cadena: checkApiKey → authenticateToken → authedLimiter (por usuario) → router
-app.use("/detalle-funcion",          checkApiKey, authenticateToken, authedLimiter, detalleFuncionRoutes);
-app.use("/empleado",                 checkApiKey, authenticateToken, authedLimiter, empleadoRoutes);
-app.use("/funcion",                  checkApiKey, authenticateToken, authedLimiter, funcionRoutes);
-app.use("/sucursal",                 checkApiKey, authenticateToken, authedLimiter, sucursalRoutes);
-app.use("/tipo-turno",               checkApiKey, authenticateToken, authedLimiter, tipoTurnoRoutes);
-app.use("/horario",                  checkApiKey, authenticateToken, authedLimiter, horarioRoutes);
-app.use("/horas-libro",              checkApiKey, authenticateToken, authedLimiter, horasLibroRoutes);
-app.use("/combo",                    checkApiKey, authenticateToken, authedLimiter, comboRoutes);
-app.use("/nombre-huellero",          checkApiKey, authenticateToken, authedLimiter, nombreHuelleroRoutes);
-app.use("/registro-huellero",        checkApiKey, authenticateToken, authedLimiter, registroHuelleroRoutes);
-app.use("/cobro",                     checkApiKey, authenticateToken, authedLimiter, cobroRoutes);
-app.use("/regla-turno",              checkApiKey, authenticateToken, authedLimiter, reglaTurnoRoutes);
-app.use("/dashboard",               checkApiKey, authenticateToken, authedLimiter, dashboardRoutes);
-// ── Rutas de cuenta (con login limiter específico) ─────────────
-// El loginLimiter va antes para que /cuenta/login tenga cupo estricto propio.
+// Cadena: checkApiKey → authenticateToken → authedLimiter (por usuario) → encryptResponse → router
+app.use("/detalle-funcion",          checkApiKey, authenticateToken, authedLimiter, encryptResponse, detalleFuncionRoutes);
+app.use("/empleado",                 checkApiKey, authenticateToken, authedLimiter, encryptResponse, empleadoRoutes);
+app.use("/funcion",                  checkApiKey, authenticateToken, authedLimiter, encryptResponse, funcionRoutes);
+app.use("/sucursal",                 checkApiKey, authenticateToken, authedLimiter, encryptResponse, sucursalRoutes);
+app.use("/tipo-turno",               checkApiKey, authenticateToken, authedLimiter, encryptResponse, tipoTurnoRoutes);
+app.use("/horario",                  checkApiKey, authenticateToken, authedLimiter, encryptResponse, horarioRoutes);
+app.use("/horas-libro",              checkApiKey, authenticateToken, authedLimiter, encryptResponse, horasLibroRoutes);
+app.use("/combo",                    checkApiKey, authenticateToken, authedLimiter, encryptResponse, comboRoutes);
+app.use("/nombre-huellero",          checkApiKey, authenticateToken, authedLimiter, encryptResponse, nombreHuelleroRoutes);
+app.use("/registro-huellero",        checkApiKey, authenticateToken, authedLimiter, encryptResponse, registroHuelleroRoutes);
+app.use("/cobro",                     checkApiKey, authenticateToken, authedLimiter, encryptResponse, cobroRoutes);
+app.use("/regla-turno",              checkApiKey, authenticateToken, authedLimiter, encryptResponse, reglaTurnoRoutes);
+app.use("/dashboard",               checkApiKey, authenticateToken, authedLimiter, encryptResponse, dashboardRoutes);
+// ── Rutas de cuenta ────────────────────────────────────────────
+// checkApiKey va PRIMERO para que peticiones sin API key no consuman el cupo
+// del loginLimiter. Luego el límite específico de login y, por último, el
+// cifrado de respuesta antes del router.
+app.use("/cuenta", checkApiKey);
 app.use("/cuenta/login", loginLimiter);
-app.use("/cuenta", checkApiKey, cuentaRoutes);
+app.use("/cuenta", encryptResponse, cuentaRoutes);
 
 app.use((err, req, res, next) => {
   console.error(err);
@@ -150,4 +154,13 @@ app.use((err, req, res, next) => {
 });
 
 const PORT = process.env.PORT || 3003;
-app.listen(PORT, () => console.log(`Servidor en puerto ${PORT}`));
+
+// Falla rápido si el cifrado está activo pero la clave no es válida (32 bytes).
+// Con el cifrado apagado, assertEncryptionKey no exige la clave.
+try {
+  assertEncryptionKey();
+  app.listen(PORT, () => console.log(`Servidor en puerto ${PORT}`));
+} catch (err) {
+  console.error("❌ Error iniciando servidor:", err.message);
+  process.exit(1);
+}

@@ -211,18 +211,37 @@ function SemanaTabla({ semana, idEmpleado, horasLibro = [], horarios = [], cantH
     : "—";
 
   // ── Cumplimiento del horario establecido (por día con registro real) ──
-  // Un día se considera incumplido cuando hizo menos horas que las planificadas.
-  const incumplido = (d) =>
-    !!d.horario && d.existeEnBD &&
-    (d.total_hora ? toMin(d.total_hora) : 0) < toMin(d.horario.total_hora);
+  // Se comparan entrada y salida por separado contra el horario, de modo que
+  // un atraso en la entrada y un extra en la salida NO se anulen entre sí.
+  const diffHorario = (d) => {
+    if (!d.horario || !d.existeEnBD || !d.hora_entrada || !d.hora_salida) {
+      return { atraso: 0, extra: 0 };
+    }
+    let atraso = 0; // minutos de atraso (entrada tarde o salida temprana)
+    let extra  = 0; // minutos extra (entrada temprana o salida tardía)
+
+    // Entrada: positivo = llegó tarde (atraso); negativo = llegó antes (extra)
+    const diffEntrada = toMin(d.hora_entrada) - toMin(d.horario.hora_entrada);
+    if (diffEntrada > 0)      atraso += diffEntrada;
+    else if (diffEntrada < 0) extra  += -diffEntrada;
+
+    // Salida: positivo = salió después (extra); negativo = salió antes (atraso)
+    const diffSalida = toMin(d.hora_salida) - toMin(d.horario.hora_salida);
+    if (diffSalida > 0)      extra  += diffSalida;
+    else if (diffSalida < 0) atraso += -diffSalida;
+
+    return { atraso, extra };
+  };
+
+  // Un día se resalta como incumplido cuando hay atraso (entrada tarde o salida temprana).
+  const incumplido = (d) => diffHorario(d).atraso > 0;
 
   let atrasoMin = 0;   // minutos por debajo del horario
   let extraHorMin = 0; // minutos por encima del horario
   data.forEach(d => {
-    if (!d.horario || !d.existeEnBD) return;
-    const diff = (d.total_hora ? toMin(d.total_hora) : 0) - toMin(d.horario.total_hora);
-    if (diff < 0)      atrasoMin   += -diff;
-    else if (diff > 0) extraHorMin += diff;
+    const { atraso, extra } = diffHorario(d);
+    atrasoMin   += atraso;
+    extraHorMin += extra;
   });
 
   const hayHorario = data.some(d => d.horario);

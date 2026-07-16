@@ -336,9 +336,28 @@ export default class EmpleadoService {
         return resultado;
     }
 
-    async getEmpleadoFiltroTurno({ id_sucursal, id_funcion } = {}) {
+    async getEmpleadoFiltroTurno({ id_sucursal, id_funcion, id_local } = {}) {
+        if (!id_local) throw new Error("id_local es requerido");
+
+        // Sucursales que pertenecen al local del usuario (derivado del JWT).
+        const sucursalesLocal = await Sucursal.findAll({
+            where: { id_local },
+            attributes: ["id_sucursal"],
+            raw: true,
+        });
+        const idsLocal = sucursalesLocal.map((s) => s.id_sucursal);
+
         const whereEmpleado = {};
-        if (id_sucursal) whereEmpleado.id_sucursal = id_sucursal;
+        if (id_sucursal) {
+            // Si piden una sucursal concreta, debe pertenecer al local del usuario.
+            if (!idsLocal.includes(Number(id_sucursal))) {
+                throw new Error("La sucursal no pertenece a tu local");
+            }
+            whereEmpleado.id_sucursal = id_sucursal;
+        } else {
+            // Sin sucursal explícita, acotamos a todas las del local (nunca global).
+            whereEmpleado.id_sucursal = { [Op.in]: idsLocal };
+        }
 
         const include = [];
 
