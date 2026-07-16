@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { isTokenExpired } from "./utils/auth/isTokenExpired";
+import './App.css'; // Vite lo empaqueta en el CSS con hash (antes solo lo cargaba main.css vía /src/, roto en prod)
 
 import Login from './pages/Login';
 import Navbar from './components/Navbar';
@@ -228,7 +229,9 @@ function AppContent() {
 
 function App() {
   return (
-    <Router>
+    // basename = base de Vite (/genesis-app-web/). Sin esto, los navigate/Link
+    // apuntan a la raíz del dominio (/empleados) en vez de a la subcarpeta.
+    <Router basename={import.meta.env.BASE_URL}>
       <AppContent />
     </Router>
   );

@@ -11,13 +11,15 @@ export const parseEncryptedJson = (response) =>
 
 export const handleResponse = async (response, mensajeFallback) => {
   if (!response.ok) {
-    // 🔹 Intentar leer el mensaje real del backend
+    // 🔹 Intentar leer el mensaje real del backend (también viene cifrado si el
+    // cifrado está ON; parseMaybeEncrypted auto-detecta y descifra o usa tal cual).
+    let body = {};
     try {
-      const body = await response.json();
-      throw new Error(body.error || body.message || mensajeFallback);
-    } catch (e) {
-      throw new Error(e.message || mensajeFallback);
+      body = await parseMaybeEncrypted(response, ENCRYPTION_KEY);
+    } catch {
+      // respuesta no-JSON o indescifrable → nos quedamos con el fallback
     }
+    throw new Error(body?.error || body?.message || mensajeFallback);
   }
   // Auto-detecta si la respuesta viene cifrada y descifra; si no, la usa tal cual.
   return parseMaybeEncrypted(response, ENCRYPTION_KEY);

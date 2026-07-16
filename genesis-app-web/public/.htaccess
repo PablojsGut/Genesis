@@ -1,0 +1,23 @@
+# Fallback SPA para React Router (BrowserRouter) en Apache/cPanel.
+# Vite copia public/ a la raíz de dist/, así que este archivo queda junto a index.html.
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  # La app vive en la subcarpeta /genesis-app-web/ (este .htaccess va dentro de ella).
+  RewriteBase /genesis-app-web/
+
+  # Archivos y carpetas reales se sirven tal cual (assets, css, imágenes...).
+  RewriteCond %{REQUEST_FILENAME} -f [OR]
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteRule ^ - [L]
+
+  # Cualquier otra ruta -> index.html (React Router la resuelve en el cliente).
+  RewriteRule ^ index.html [L]
+</IfModule>
+
+# Cache larga para assets versionados por Vite (nombres con hash). index.html NO
+# entra aquí, así que siempre se revalida y los despliegues nuevos se ven al toque.
+<IfModule mod_headers.c>
+  <FilesMatch "\.(js|css|woff2?|ttf|eot|png|jpe?g|gif|svg|ico|webp)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+</IfModule>

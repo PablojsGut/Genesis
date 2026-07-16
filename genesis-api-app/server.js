@@ -9,7 +9,7 @@ import { sequelize } from "./config/database.js";
 import { checkApiKey } from './middleware/key.js';
 import { authenticateToken } from "./middleware/auth.js";
 import { authorizeRoles } from "./middleware/roles.js";
-import { encryptResponse, assertEncryptionKey } from "./middleware/encryptResponse.js";
+import { encryptResponse, assertEncryptionKey, isEncryptionEnabled } from "./middleware/encryptResponse.js";
 
 import detalleFuncionRoutes from "./routes/detalle_funcion.routes.js";
 import empleadoRoutes from "./routes/empleado.routes.js";
@@ -125,30 +125,60 @@ sequelize.authenticate()
   .then(() => console.log("✅ DB conectada"))
   .catch(err => console.error("❌ Error DB:", err));
 
+// ── Sub-URI / base path (cPanel + Passenger) ───────────────────
+// Passenger sirve la app bajo un sub-URI (p.ej. /genesis-api-app) y NO elimina
+// ese prefijo: Express recibe la ruta completa. Montamos todo bajo ese prefijo
+// y también en la raíz. En local PASSENGER_BASE_URI no existe → BASE_PATH='' →
+// rutas en la raíz. Se puede forzar manualmente con BASE_PATH si hiciera falta.
+const BASE_PATH = (process.env.PASSENGER_BASE_URI || process.env.BASE_PATH || "")
+  .replace(/\/+$/, "");
+
+const api = express.Router();
+
+// Health check público (sin API key ni cifrado ni DB): si responde JSON, el
+// despliegue y el enrutado están OK, independiente de la base de datos.
+api.get("/health", (req, res) => {
+  res.json({
+    status: "ok",
+    basePath: BASE_PATH || "/",
+    encryption: isEncryptionEnabled(),
+    uptime: Math.round(process.uptime()),
+  });
+});
+
 // ── Rutas autenticadas ─────────────────────────────────────────
 // Cadena: checkApiKey → authenticateToken → authedLimiter (por usuario) → encryptResponse → router
-app.use("/detalle-funcion",          checkApiKey, authenticateToken, authedLimiter, encryptResponse, detalleFuncionRoutes);
-app.use("/empleado",                 checkApiKey, authenticateToken, authedLimiter, encryptResponse, empleadoRoutes);
-app.use("/funcion",                  checkApiKey, authenticateToken, authedLimiter, encryptResponse, funcionRoutes);
-app.use("/sucursal",                 checkApiKey, authenticateToken, authedLimiter, encryptResponse, sucursalRoutes);
-app.use("/tipo-turno",               checkApiKey, authenticateToken, authedLimiter, encryptResponse, tipoTurnoRoutes);
-app.use("/horario",                  checkApiKey, authenticateToken, authedLimiter, encryptResponse, horarioRoutes);
-app.use("/horas-libro",              checkApiKey, authenticateToken, authedLimiter, encryptResponse, horasLibroRoutes);
-app.use("/combo",                    checkApiKey, authenticateToken, authedLimiter, encryptResponse, comboRoutes);
-app.use("/nombre-huellero",          checkApiKey, authenticateToken, authedLimiter, encryptResponse, nombreHuelleroRoutes);
-app.use("/registro-huellero",        checkApiKey, authenticateToken, authedLimiter, encryptResponse, registroHuelleroRoutes);
-app.use("/cobro",                     checkApiKey, authenticateToken, authedLimiter, encryptResponse, cobroRoutes);
-app.use("/regla-turno",              checkApiKey, authenticateToken, authedLimiter, encryptResponse, reglaTurnoRoutes);
-app.use("/dashboard",               checkApiKey, authenticateToken, authedLimiter, encryptResponse, dashboardRoutes);
+api.use("/detalle-funcion",          checkApiKey, authenticateToken, authedLimiter, encryptResponse, detalleFuncionRoutes);
+api.use("/empleado",                 checkApiKey, authenticateToken, authedLimiter, encryptResponse, empleadoRoutes);
+api.use("/funcion",                  checkApiKey, authenticateToken, authedLimiter, encryptResponse, funcionRoutes);
+api.use("/sucursal",                 checkApiKey, authenticateToken, authedLimiter, encryptResponse, sucursalRoutes);
+api.use("/tipo-turno",               checkApiKey, authenticateToken, authedLimiter, encryptResponse, tipoTurnoRoutes);
+api.use("/horario",                  checkApiKey, authenticateToken, authedLimiter, encryptResponse, horarioRoutes);
+api.use("/horas-libro",              checkApiKey, authenticateToken, authedLimiter, encryptResponse, horasLibroRoutes);
+api.use("/combo",                    checkApiKey, authenticateToken, authedLimiter, encryptResponse, comboRoutes);
+api.use("/nombre-huellero",          checkApiKey, authenticateToken, authedLimiter, encryptResponse, nombreHuelleroRoutes);
+api.use("/registro-huellero",        checkApiKey, authenticateToken, authedLimiter, encryptResponse, registroHuelleroRoutes);
+api.use("/cobro",                     checkApiKey, authenticateToken, authedLimiter, encryptResponse, cobroRoutes);
+api.use("/regla-turno",              checkApiKey, authenticateToken, authedLimiter, encryptResponse, reglaTurnoRoutes);
+api.use("/dashboard",               checkApiKey, authenticateToken, authedLimiter, encryptResponse, dashboardRoutes);
 // ── Rutas de cuenta ────────────────────────────────────────────
 // checkApiKey va PRIMERO para que peticiones sin API key no consuman el cupo
 // del loginLimiter. Luego el límite específico de login y, por último, el
 // cifrado de respuesta antes del router.
-app.use("/cuenta", checkApiKey);
-app.use("/cuenta/login", loginLimiter);
-app.use("/cuenta", encryptResponse, cuentaRoutes);
+api.use("/cuenta", checkApiKey);
+api.use("/cuenta/login", loginLimiter);
+api.use("/cuenta", encryptResponse, cuentaRoutes);
 
+// Montaje a prueba de balas: en la raíz (si Passenger quita el prefijo) y
+// también bajo el prefijo (si NO lo quita). Funciona en ambos casos.
+app.use("/", api);
+if (BASE_PATH) app.use(BASE_PATH, api);
+
+// ── Manejador de errores (incluye errores de CORS) ─────────────
 app.use((err, req, res, next) => {
+  if (err?.message === "CORS no permitido" || err?.message === "Origin inválido") {
+    return res.status(403).json({ error: "Origen no permitido" });
+  }
   console.error(err);
   res.status(500).json({ error: "Error interno" });
 });

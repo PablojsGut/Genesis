@@ -1,5 +1,5 @@
 // src/utils/apis/api-app/post.js
-import { URL, KEY , getAuthHeaders, handleResponse } from './helper.js';
+import { URL, KEY , getAuthHeaders, handleResponse, parseEncryptedJson } from './helper.js';
 
 /* ===============================
    POST SYNC FUNCIONES EMPLEADO
@@ -32,11 +32,11 @@ export const postEmpleadoCompleto = async (empleadoData) => {
     });
 
     if (!response.ok) {
-      const error = await response.json();
+      const error = await parseEncryptedJson(response).catch(() => ({}));
       throw new Error(error.error || error.msg || "Error al crear empleado");
     }
 
-    return await response.json();
+    return await parseEncryptedJson(response);
   } catch (error) {
     console.error("Error en postEmpleadoCompleto:", error.message);
     throw error;
@@ -127,7 +127,7 @@ export const postImportarRegistrosHuellero = async (json, id_sucursal, confirmar
 
     // 409 = requiere confirmación: NO es error, devolvemos la info al caller
     if (response.status === 409) {
-      return await response.json();
+      return await parseEncryptedJson(response);
     }
 
     return await handleResponse(response, "Error al importar registros del huellero");
@@ -148,11 +148,12 @@ export const postLoginSolicitar = async (mail) => {
   });
 
   if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
+    // parseEncryptedJson auto-detecta: descifra si el backend cifra, o usa el JSON tal cual.
+    const body = await parseEncryptedJson(response).catch(() => ({}));
     throw new Error(body.error || "No se pudo enviar el código");
   }
 
-  return await response.json();
+  return await parseEncryptedJson(response);
 };
 
 export const postLoginVerificar = async (mail, codigo) => {
@@ -166,11 +167,13 @@ export const postLoginVerificar = async (mail, codigo) => {
   });
 
   if (!response.ok) {
-    const body = await response.json().catch(() => ({}));
+    const body = await parseEncryptedJson(response).catch(() => ({}));
     throw new Error(body.error || "Código inválido");
   }
 
-  const data = await response.json();
+  // Auto-detecta cifrado/texto plano; sin esto, con cifrado ON data.token sería
+  // undefined (llega { encryptedData }) y el login rebotaría al paso del correo.
+  const data = await parseEncryptedJson(response);
 
   localStorage.setItem("token", data.token);
   localStorage.setItem("usuario", JSON.stringify(data.usuario));

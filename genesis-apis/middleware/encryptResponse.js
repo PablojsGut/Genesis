@@ -9,7 +9,14 @@ const KEY_BYTES = 32;            // AES-256 requiere exactamente 32 bytes
 // "false" para ver los datos en claro sin comentar código; en prod/Docker va
 // "true". El frontend auto-detecta si la respuesta viene cifrada, así que
 // alternar esta variable NO requiere tocar el frontend.
-const ENABLED = process.env.RESPONSE_ENCRYPTION_ENABLED === 'true';
+//
+// Se lee de forma PEREZOSA (en cada request/arranque, no en el import) porque en
+// ESM el cuerpo de este módulo se ejecuta ANTES de que server.js llame a
+// dotenv.config(); leerlo en el import ignoraría el valor de un archivo .env y
+// solo respetaría las env vars reales del host. Leerlo tarde respeta ambos.
+export function isEncryptionEnabled() {
+  return process.env.RESPONSE_ENCRYPTION_ENABLED === 'true';
+}
 
 // La clave se lee de forma perezosa (no en el import) para no depender del
 // orden de carga de dotenv y poder validarla explícitamente al arrancar.
@@ -35,13 +42,13 @@ function getKey() {
 // Se invoca una sola vez al arrancar el servidor: preferimos no levantar
 // antes que cifrar con una clave inválida.
 export function assertEncryptionKey() {
-  if (!ENABLED) return;
+  if (!isEncryptionEnabled()) return;
   getKey();
 }
 
 export function encryptResponse(req, res, next) {
   // Cifrado apagado: passthrough, res.json envía la respuesta en claro.
-  if (!ENABLED) return next();
+  if (!isEncryptionEnabled()) return next();
 
   // Guardamos referencia a la función original (ligada a res para evitar recursión).
   const originalJson = res.json.bind(res);

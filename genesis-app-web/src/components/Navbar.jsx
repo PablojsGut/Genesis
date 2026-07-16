@@ -1,5 +1,5 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import navbarData from "../assets/navbar.json";
 import { getTokenPayload } from "../utils/auth/getTokenPayload";
 
@@ -41,11 +41,11 @@ const Navbar = ({ menu = navbarData }) => {
       <div className="container-fluid">
 
         {/* BRAND */}
-        <a className="navbar-brand fw-bold" href="/">
+        <Link className="navbar-brand fw-bold" to="/">
           {usuario && usuario.local_nombre
             ? `Genesis: ${usuario.local_nombre}`
             : "Genesis"}
-        </a>
+        </Link>
 
         <button
           className="navbar-toggler"
@@ -74,21 +74,21 @@ const Navbar = ({ menu = navbarData }) => {
                   <ul className="dropdown-menu">
                     {item.items.map((subItem, subIdx) => (
                       <li key={subIdx}>
-                        <a className="dropdown-item" href={subItem.href}>
+                        <Link className="dropdown-item" to={subItem.href}>
                           {subItem.label}
-                        </a>
+                        </Link>
                       </li>
                     ))}
                   </ul>
                 </li>
               ) : (
                 <li className="nav-item" key={idx}>
-                  <a
+                  <Link
                     className={`nav-link${item.active ? " active" : ""}`}
-                    href={item.href}
+                    to={item.href}
                   >
                     {item.label}
-                  </a>
+                  </Link>
                 </li>
               )
             )}
@@ -120,16 +120,16 @@ const Navbar = ({ menu = navbarData }) => {
                   {/* 👇 NUEVO: Cobros (solo admin) */}
                   {rol === 1 && (
                     <li>
-                      <a className="dropdown-item" href="/cobros">
+                      <Link className="dropdown-item" to="/cobros">
                         <i className="bi bi-receipt me-2"></i>Cobros
-                      </a>
+                      </Link>
                     </li>
                   )}
 
                   <li>
-                    <a className="dropdown-item" href="/mi-cuenta">
+                    <Link className="dropdown-item" to="/mi-cuenta">
                       <i className="bi bi-gear me-2"></i>Mi cuenta
-                    </a>
+                    </Link>
                   </li>
                   <li>
                     <button className="dropdown-item text-danger" onClick={handleLogout}>

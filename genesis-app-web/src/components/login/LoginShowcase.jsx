@@ -25,7 +25,7 @@ const LoginShowcase = () => {
     >
       {/* Imagen */}
       <img
-        src={contenido[index].imagen}
+        src={import.meta.env.BASE_URL + contenido[index].imagen.replace(/^\//, "")}
         alt="Informacion"
         className="w-100 h-100 object-fit-cover position-absolute top-0 start-0"
         style={{

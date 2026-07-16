@@ -1,25 +1,27 @@
 // middleware/security.js
-import argon2 from "argon2";
+import bcrypt from "bcryptjs";
 import crypto from "crypto";
+
+// bcryptjs es JavaScript puro (sin compilación nativa), necesario en hosting
+// cPanel compartido que no soporta argon2/bcrypt nativos. El coste 10 equilibra
+// UX/seguridad para un OTP efímero (5 min, un solo uso); pure-JS es más lento
+// que el nativo. Ajustable: bajar a 9 si el login se siente lento, subir a 11-12
+// para más seguridad.
+const SALT_ROUNDS = 10;
 
 export function getPepper() {
   return process.env.PEPPER;
 }
 
 export async function hashSecret(secret) {
-  return await argon2.hash(secret + getPepper(), {
-    type: argon2.argon2id,
-    memoryCost: 2 ** 16,
-    timeCost: 3,
-    parallelism: 1,
-    hashLength: 32,
-  });
+  return await bcrypt.hash(secret + getPepper(), SALT_ROUNDS);
 }
 
 export async function verifySecret(hash, secret) {
   try {
-    return await argon2.verify(hash, secret + getPepper());
+    return await bcrypt.compare(secret + getPepper(), hash);
   } catch {
+    // Hashes viejos (formato argon2) o corruptos → false, nunca lanza.
     return false;
   }
 }

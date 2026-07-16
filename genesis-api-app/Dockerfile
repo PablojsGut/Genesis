@@ -13,10 +13,8 @@ COPY config/database.js ./config/
 
 FROM node:22-bookworm-slim
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    python3 make g++ \
-    && rm -rf /var/lib/apt/lists/*
-
+# bcryptjs es JavaScript puro: ya no se compilan módulos nativos, así que no
+# hace falta el toolchain (python3/make/g++).
 RUN groupadd -r app && useradd -r -g app -d /app -s /sbin/nologin app
 
 WORKDIR /app
