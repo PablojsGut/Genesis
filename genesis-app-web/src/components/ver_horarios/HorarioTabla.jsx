@@ -99,9 +99,20 @@ function HorarioTabla({
   dataSucursales,
   fechaInicio,
   fechaFin,
-  mostrarAcciones = true
+  mostrarAcciones = true,
+  compacto = false   // 👈 modo denso para columnas estrechas (p.ej. TurnosDia en 1024px)
 }) {
   const { empleados, funciones, sucursalesUsadas } = buildPivot(horariosSucursal, idSucursal, dataSucursales);
+
+  // ── Tamaños de la tabla según densidad ──
+  // En modo compacto se reducen fuentes, paddings y el ancho de la columna
+  // "Empleado", y las horas se apilan en 2 líneas, para caber sin scroll
+  // horizontal en pantallas pequeñas (1024×768).
+  const D = compacto
+    ? { tabla: 11, titulo: 12, celda: 11, empCol: 92, padTitulo: "6px 4px",
+        padHeadEmp: "4px 4px", padHeadDia: "4px 2px", padCelda: "3px 2px", padEmp: "4px 6px" }
+    : { tabla: 13, titulo: 14, celda: 12, empCol: 150, padTitulo: "8px 6px",
+        padHeadEmp: "6px 8px", padHeadDia: "6px 4px", padCelda: "6px 4px", padEmp: "6px 8px" };
   const tablaRef = useRef(null);
   const [verFunciones, setVerFunciones] = useState(() => {
     return JSON.parse(localStorage.getItem("horarioFunciones")) ?? true;
@@ -186,7 +197,7 @@ function HorarioTabla({
             width: "100%",
             tableLayout: "fixed",       // 👈 columnas iguales
             borderCollapse: "collapse",
-            fontSize: 13
+            fontSize: D.tabla
           }}>
             <thead>
               <tr>
@@ -195,10 +206,10 @@ function HorarioTabla({
                   style={{
                     backgroundColor: color || "#0d6efd",
                     color: getContrastColor(color || "#0d6efd"),
-                    padding: "8px 6px",
+                    padding: D.padTitulo,
                     textAlign: "center",
                     border: "1px solid #dee2e6",
-                    fontSize: 14,
+                    fontSize: D.titulo,
                     fontWeight: "bold"
                   }}
                 >
@@ -208,12 +219,13 @@ function HorarioTabla({
               <tr>
                 {/* Columna empleado más ancha */}
                 <th style={{
-                  width: 130,
+                  width: D.empCol,
                   backgroundColor: "#212529",
                   color: "#fff",
-                  padding: "6px 8px",
+                  padding: D.padHeadEmp,
                   textAlign: "left",
-                  border: "1px solid #dee2e6"
+                  border: "1px solid #dee2e6",
+                  whiteSpace: "nowrap"   // 👈 evita que "Empleado" se parta en dos líneas
                 }}>
                   Empleado
                 </th>
@@ -221,7 +233,7 @@ function HorarioTabla({
                   <th key={d.fecha} style={{
                     backgroundColor: "#212529",
                     color: "#fff",
-                    padding: "6px 4px",
+                    padding: D.padHeadDia,
                     textAlign: "center",
                     border: "1px solid #dee2e6"
                   }}>
@@ -244,7 +256,7 @@ function HorarioTabla({
                 empleados.map((emp, empIdx) => (
                   <tr key={emp.id_empleado} style={{ backgroundColor: empIdx % 2 === 0 ? "#fff" : "#f8f9fa" }}>
                     <td style={{
-                      padding: "6px 8px",
+                      padding: D.padEmp,
                       textAlign: "left",
                       fontWeight: "bold",
                       border: "1px solid #dee2e6",
@@ -259,7 +271,7 @@ function HorarioTabla({
 
                       if (!celda) return (
                         <td key={d.fecha} style={{
-                          padding: "6px 4px",
+                          padding: D.padCelda,
                           textAlign: "center",
                           color: "#adb5bd",
                           fontSize: 11,
@@ -271,7 +283,7 @@ function HorarioTabla({
 
                       if (celda.sucursalExterna && verSucursales) return (
                         <td key={d.fecha} style={{
-                          padding: "6px 4px",
+                          padding: D.padCelda,
                           textAlign: "center",
                           backgroundColor: celda.sucursalExterna.codigo_css || "#ccc",
                           color: getContrastColor(celda.sucursalExterna.codigo_css || "#ccc"),
@@ -285,7 +297,7 @@ function HorarioTabla({
 
                       return (
                         <td key={d.fecha} style={{
-                          padding: "6px 4px",
+                          padding: D.padCelda,
                           textAlign: "center",
                           border: "1px solid #dee2e6",
                           position: "relative"
@@ -310,7 +322,20 @@ function HorarioTabla({
                               ))}
                             </span>
                           )}
-                          <span style={{ fontSize: 12 }}>{celda.texto}</span>
+                          {/* En compacto, apila "HH:MM - HH:MM" en 2 líneas para caber sin scroll.
+                              texto puede ser null (celda de sucursal externa con toggle apagado). */}
+                          {compacto ? (
+                            <span style={{ fontSize: D.celda, lineHeight: 1.15, whiteSpace: "nowrap" }}>
+                              {(celda.texto || "").split(" - ").map((h, i) => (
+                                <React.Fragment key={i}>
+                                  {i > 0 && <br />}
+                                  {h}
+                                </React.Fragment>
+                              ))}
+                            </span>
+                          ) : (
+                            <span style={{ fontSize: D.celda }}>{celda.texto}</span>
+                          )}
                         </td>
                       );
                     })}

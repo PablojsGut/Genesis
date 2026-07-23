@@ -1,6 +1,40 @@
 // config/huellero.js
 
 // ============================================================================
+// UTILIDADES DE FECHA (a prueba de zona horaria)
+// ============================================================================
+
+/**
+ * Valida que un string sea una fecha ISO estricta "YYYY-MM-DD" y además
+ * represente un día real del calendario.
+ */
+export function esFechaISOValida(str) {
+  if (typeof str !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(str)) return false;
+  const [y, m, d] = str.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
+/**
+ * Suma (o resta, con n negativo) días a una fecha "YYYY-MM-DD" y devuelve otra
+ * "YYYY-MM-DD". Usa UTC puro: no depende de la zona horaria del servidor ni de
+ * DST, y nunca lanza "Invalid time value" (asume fecha ya validada).
+ */
+export function sumarDiasISO(fechaISO, n) {
+  const [y, m, d] = fechaISO.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCDate(dt.getUTCDate() + n);
+  const yyyy = dt.getUTCFullYear();
+  const mm = String(dt.getUTCMonth() + 1).padStart(2, "0");
+  const dd = String(dt.getUTCDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+// ============================================================================
 // PARSEO DE MARCAS DEL JSON DEL HUELLERO
 // ============================================================================
 
@@ -32,14 +66,11 @@ export function parseMarcasDelDia(rawHoras, fechaISO) {
  * Itera por índice del array para asignar fechas consecutivas a partir de fechaInicio.
  */
 export function aplanarMarcasEmpleado(asistencia, fechaInicio) {
-  const inicio = new Date(`${fechaInicio}T00:00:00`);
   const todas = [];
 
   for (let i = 0; i < asistencia.length; i++) {
     const dia = asistencia[i];
-    const fechaDia = new Date(inicio);
-    fechaDia.setDate(inicio.getDate() + i);
-    const fechaISO = fechaDia.toISOString().slice(0, 10);
+    const fechaISO = sumarDiasISO(fechaInicio, i);
 
     const marcas = parseMarcasDelDia(dia.horas?.[0], fechaISO);
     marcas.forEach(({ timestamp, horaStr }, posicionEnDia) => {

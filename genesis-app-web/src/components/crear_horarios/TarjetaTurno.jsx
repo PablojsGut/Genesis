@@ -357,9 +357,11 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
 
   // ── Render ──────────────────────────────────────
   return (
-    <div className="card border mb-2 shadow-sm">
+    // padding:0 neutraliza la regla global `.card { padding: 2em }` (App.css),
+    // que en la columna estrecha de TurnosDia (1024px) roba demasiado ancho.
+    <div className="card border mb-2 shadow-sm" style={{ padding: 0 }}>
       {/* NÚMERO DE TARJETA */}
-      <div className="card-header py-1 px-3 bg-light d-flex align-items-center">
+      <div className="card-header py-1 px-2 bg-light d-flex align-items-center">
         <span className="fw-semibold small text-muted">
           N° {numero}
         </span>
@@ -374,7 +376,7 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
         />
       )}
 
-      <div className="card-body py-2 px-3">
+      <div className="card-body p-2">
         <div className="d-flex flex-column gap-2 text-start">
 
           {/* EMPLEADO */}
@@ -382,14 +384,15 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
             style={{ position: "relative" }}
             className="d-flex align-items-center gap-2"
           >
-            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap", minWidth: 82, flexShrink: 0 }}>
+            <label className="form-label small mb-0 fw-semibold" style={{ minWidth: 64, flexShrink: 0, lineHeight: 1.1 }}>
               Empleado:
               {/* indicador de sucursal filtrada */}
               {sucursalFiltro !== idSucursal && (
                 <span
                   className="badge ms-1"
                   style={{
-                    fontSize: "0.65rem",
+                    fontSize: "0.6rem",
+                    whiteSpace: "normal",
                     backgroundColor: sucursalFiltro
                       ? sucursales.find(s => s.id_sucursal === sucursalFiltro)?.codigo_css ?? "#6c757d"
                       : "#6c757d"
@@ -471,7 +474,7 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
 
           {/* FUNCIÓN */}
           <div className="d-flex align-items-center gap-2">
-            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap", width: 82, flexShrink: 0 }}>Función:</label>
+            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap", width: 64, flexShrink: 0 }}>Función:</label>
             {editando ? (
               <select
                 className="form-select form-select-sm"
@@ -493,7 +496,7 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
 
           {/* HORA ENTRADA */}
           <div className="d-flex align-items-center gap-2">
-            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap", width: 82, flexShrink: 0 }}>Entrada:</label>
+            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap", width: 64, flexShrink: 0 }}>Entrada:</label>
             {editando ? (
               <input
                 type="time"
@@ -509,7 +512,7 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
 
           {/* HORA SALIDA */}
           <div className="d-flex align-items-center gap-2">
-            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap", width: 82, flexShrink: 0 }}>Salida:</label>
+            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap", width: 64, flexShrink: 0 }}>Salida:</label>
             {editando ? (
               <input
                 type="time"
@@ -525,7 +528,7 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
 
           {/* TOTAL HORAS */}
           <div className="d-flex align-items-center gap-2">
-            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap", width: 82, flexShrink: 0 }}>Total:</label>
+            <label className="form-label small mb-0 fw-semibold" style={{ whiteSpace: "nowrap", width: 64, flexShrink: 0 }}>Total:</label>
             <span className="small fw-bold text-primary">
               {totalHoras}
             </span>

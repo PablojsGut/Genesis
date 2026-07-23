@@ -9,6 +9,8 @@ import {
   aplanarMarcasEmpleado,
   construirRanuras,
   emparejarMarcasConRanuras,
+  esFechaISOValida,
+  sumarDiasISO,
 } from "../config/huellero.js";
 
 export default class RegistroHuelleroService {
@@ -76,6 +78,17 @@ export default class RegistroHuelleroService {
   async importar(jsonData, id_sucursal, confirmarReemplazo) {
     const { fechaInicio, fechaTermino, empleados } = jsonData;
 
+    // 0. Validación de fechas. Evita el críptico "Invalid time value" que lanzaba
+    //    toISOString() cuando la celda de fechas del Excel llegaba mal formada
+    //    (con prefijos como "Fecha:", sin cero a la izquierda, vacía, etc.).
+    if (!esFechaISOValida(fechaInicio) || !esFechaISOValida(fechaTermino)) {
+      throw new Error(
+        `Rango de fechas inválido en el archivo (esperado "YYYY-MM-DD"). ` +
+        `Recibido: fechaInicio="${fechaInicio ?? ""}", fechaTermino="${fechaTermino ?? ""}". ` +
+        `Revisá la celda de fechas del Excel.`
+      );
+    }
+
     // 1. Colisiones
     const fechasEnConflicto = await this.verificarColisiones(id_sucursal, fechaInicio, fechaTermino);
     if (fechasEnConflicto.length > 0 && !confirmarReemplazo) {
@@ -92,9 +105,7 @@ export default class RegistroHuelleroService {
     }
 
     // 3. Rango extendido para cubrir el borde inicial
-    const inicioExt = new Date(`${fechaInicio}T00:00:00`);
-    inicioExt.setDate(inicioExt.getDate() - 1);
-    const fechaInicioExtISO = inicioExt.toISOString().slice(0, 10);
+    const fechaInicioExtISO = sumarDiasISO(fechaInicio, -1);
 
     const idsEmpleados = nombresHuellero.map((nh) => nh.id_empleado);
     const horarios = idsEmpleados.length === 0 ? [] : await Horario.findAll({

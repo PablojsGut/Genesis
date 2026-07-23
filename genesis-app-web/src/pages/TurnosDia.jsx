@@ -385,6 +385,7 @@ const obtenerFechasSemanaEmpleado = (idEmpleado) => {
   // 🔒 Calcular límites para ocultar fechas (basado en fechas exactas del grid)
   return (
     <div className="mt-4 px-3 px-md-5 pagina-fullbleed">
+     <div className="turnos-autoscale">
 
       <div className="text-center mb-3">
         <h2 className="mb-1">
@@ -471,7 +472,8 @@ const obtenerFechasSemanaEmpleado = (idEmpleado) => {
 
         {/* ===== IZQUIERDA 2/3 — Detalle horario (groupbox, sin acordeón) ===== */}
         <div className="col-lg-8">
-          <div className="card border-0 shadow rounded-4 overflow-hidden groupbox-sticky">
+          {/* padding:0 anula la regla global `.card { padding: 2em }` (App.css) para ganar ancho */}
+          <div className="card border-0 shadow rounded-4 overflow-hidden groupbox-sticky" style={{ padding: 0 }}>
             <div
               className="card-header fw-semibold"
               style={{
@@ -528,7 +530,8 @@ const obtenerFechasSemanaEmpleado = (idEmpleado) => {
 
         {/* ===== DERECHA 1/3 — Turnos horario (groupbox nuevo) ===== */}
         <div className="col-lg-4">
-          <div className="card border-0 shadow rounded-4 overflow-hidden groupbox-sticky">
+          {/* padding:0 anula la regla global `.card { padding: 2em }` (App.css) para ganar ancho */}
+          <div className="card border-0 shadow rounded-4 overflow-hidden groupbox-sticky" style={{ padding: 0 }}>
             <div
               className="card-header fw-semibold"
               style={{
@@ -539,7 +542,11 @@ const obtenerFechasSemanaEmpleado = (idEmpleado) => {
               Turnos horario
             </div>
             <div className="card-body bg-light">
-              <div className="accordion" id="accordionTurnos">
+              {/* maxWidth+auto: mantiene el panel de turnos compacto y centrado.
+                  En pantallas anchas (1080p) evita que la columna estire los campos
+                  y deje la info pegada a la izquierda con hueco a la derecha; el
+                  formulario (label 64px + campo) se ve cómodo a ~330px. */}
+              <div className="accordion mx-auto" id="accordionTurnos" style={{ maxWidth: 330 }}>
         {tiposTurno.length === 0 ? (
 
           <p className="text-center text-muted">
@@ -615,7 +622,7 @@ const obtenerFechasSemanaEmpleado = (idEmpleado) => {
 
                         <div
                           key={t ? `turno-${t.id_empleado}-${fecha}` : `new-${i}`}
-                          className="bg-white rounded-4 p-3 shadow-sm border"
+                          className="bg-white rounded-4 p-2 shadow-sm border"
                         >
 
                           <TarjetaTurno
@@ -682,6 +689,7 @@ const obtenerFechasSemanaEmpleado = (idEmpleado) => {
         </div>
 
       </div>
+     </div>
     </div>
   );
 }

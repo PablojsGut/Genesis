@@ -67,6 +67,28 @@
   margin-left: -50vw;
 }
 
+/* Auto-escala la pantalla de Turnos para reproducir el aspecto "estirado" del
+   zoom del navegador, SIN que el usuario tenga que hacer zoom a mano.
+   Se usa `zoom` (no `transform`) a propósito: transform crea un containing block
+   que rompería los position:sticky/fixed de esta pantalla (columnas sticky, menú
+   contextual, modal, popover).
+
+   El factor es RESPONSIVE: en pantallas grandes (1080p+) no se reduce nada
+   (zoom 1 → texto/botones a tamaño normal); solo se "estira" (reduce) en pantallas
+   chicas como el monitor 1024×768. Ajustable puntualmente con --turnos-zoom, que
+   si se define fuerza el mismo valor en todos los tamaños. */
+.turnos-autoscale {
+  zoom: var(--turnos-zoom, 1);
+}
+/* Laptops / pantallas medianas */
+@media (max-width: 1280px) {
+  .turnos-autoscale { zoom: var(--turnos-zoom, 0.92); }
+}
+/* Pantallas chicas (objetivo: 1024×768) */
+@media (max-width: 1100px) {
+  .turnos-autoscale { zoom: var(--turnos-zoom, 0.85); }
+}
+
 /* Scroll interno por columna en la pantalla de turnos (solo escritorio ≥lg).
    La card se ancla bajo el navbar fijo y su .card-body scrollea, dejando el
    header del groupbox visible. En <lg (columnas apiladas) no aplica: scroll normal.
