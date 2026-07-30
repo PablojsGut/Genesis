@@ -1,9 +1,9 @@
 // src/utils/apis/api-app/delete.js
-import { URL, getAuthHeaders, handleResponse } from './helper.js';
+import { URL, getAuthHeaders, handleResponse, apiFetch } from './helper.js';
 
 export const deleteHorario = async (id_empleado, id_sucursal, fecha) => {
   try {
-    const response = await fetch(`${URL}/horario`, {
+    const response = await apiFetch(`${URL}/horario`, {
       method: "DELETE",
       headers: getAuthHeaders(),
       body: JSON.stringify({ id_empleado, id_sucursal, fecha })
@@ -19,7 +19,7 @@ export const deleteHorario = async (id_empleado, id_sucursal, fecha) => {
 
 export const deleteHorasLibro = async (id_empleado, fecha) => {
   try {
-    const response = await fetch(`${URL}/horas-libro`, {
+    const response = await apiFetch(`${URL}/horas-libro`, {
       method: "DELETE",
       headers: getAuthHeaders(),
       body: JSON.stringify({ id_empleado, fecha })
@@ -33,7 +33,7 @@ export const deleteHorasLibro = async (id_empleado, fecha) => {
 
 export const deleteNombreHuellero = async (id) => {
   try {
-    const response = await fetch(`${URL}/nombre-huellero/${id}`, {
+    const response = await apiFetch(`${URL}/nombre-huellero/${id}`, {
       method: "DELETE",
       headers: getAuthHeaders(),
     });
@@ -46,7 +46,7 @@ export const deleteNombreHuellero = async (id) => {
 
 export const deleteSucursal = async (id) => {
   try {
-    const response = await fetch(`${URL}/sucursal/${id}`, {
+    const response = await apiFetch(`${URL}/sucursal/${id}`, {
       method: "DELETE",
       headers: getAuthHeaders(),
     });
@@ -59,7 +59,7 @@ export const deleteSucursal = async (id) => {
 
 export const deleteCuenta = async (id) => {
   try {
-    const response = await fetch(`${URL}/cuenta/${id}`, {
+    const response = await apiFetch(`${URL}/cuenta/${id}`, {
       method: "DELETE",
       headers: getAuthHeaders(),
     });
@@ -72,7 +72,7 @@ export const deleteCuenta = async (id) => {
 
 export const deleteReglaTurno = async (id_regla) => {
   try {
-    const response = await fetch(`${URL}/regla-turno/${id_regla}`, {
+    const response = await apiFetch(`${URL}/regla-turno/${id_regla}`, {
       method: "DELETE",
       headers: getAuthHeaders()
     });

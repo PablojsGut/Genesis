@@ -125,7 +125,7 @@ const OtpInput = forwardRef(
     };
 
     return (
-      <div className="d-flex justify-content-center align-items-center">
+      <div className="d-flex justify-content-center align-items-center flex-nowrap w-100">
         {Array.from({ length }).map((_, i) => (
           <React.Fragment key={i}>
             <input
@@ -144,19 +144,30 @@ const OtpInput = forwardRef(
                 error ? "is-invalid" : ""
               }`}
               style={{
-                width: "44px",
+                // Cajas flexibles: se encogen si el contenedor es angosto (1024×768)
+                // en vez de desbordarlo. maxWidth conserva el tamaño original en
+                // pantallas con espacio de sobra.
+                flex: "1 1 0",
+                minWidth: 0,
+                maxWidth: "44px",
                 height: "56px",
                 fontSize: "1.6rem",
                 fontFamily: "monospace",
                 textTransform: "uppercase",
+                // Bootstrap añade un icono SVG de error como background-image en
+                // .is-invalid, que en una caja de 1 carácter tapa lo que se escribe.
+                // Se anula: el borde rojo ya comunica el error.
+                backgroundImage: "none",
               }}
             />
             {i < length - 1 && (
               <span
-                className="text-muted fw-bold mx-1"
+                className="text-muted fw-bold"
                 style={{
                   fontSize: "1.4rem",
                   userSelect: "none",
+                  flexShrink: 0,
+                  marginInline: "2px",   // 👈 más angosto que mx-1: libera ancho en 1024px
                 }}
               >
                 -

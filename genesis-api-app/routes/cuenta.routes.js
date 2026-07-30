@@ -3,6 +3,7 @@ import express from "express";
 import {
   loginSolicitar,
   loginVerificar,
+  logout,
   getCuentasByLocal,
   crearCuentaPorAdmin,
   getMiCuenta,
@@ -18,6 +19,10 @@ const router = express.Router();
 // 🔓 Públicas: login passwordless en 2 pasos
 router.post("/login/solicitar", loginSolicitar);
 router.post("/login/verificar", loginVerificar);
+
+// 🔓 Logout: borra la cookie httpOnly. Público a propósito (debe funcionar aunque
+// el token ya esté expirado).
+router.post("/logout", logout);
 
 // 🔒 Admin
 router.get("/", authenticateToken, authorizeRoles(1), getCuentasByLocal);

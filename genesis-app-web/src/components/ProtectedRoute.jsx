@@ -1,25 +1,28 @@
 import { Navigate } from "react-router-dom";
-import { isTokenExpired } from "../utils/auth/isTokenExpired";
-import { getTokenPayload } from "../utils/auth/getTokenPayload";
+import { useAuth } from "../context/AuthContext";
 
 const ProtectedRoute = ({ children, roles }) => {
-  const token = localStorage.getItem("token");
+  const { loading, authenticated, rol } = useAuth();
 
-  // Sin token o expirado → al login
-  if (!token || isTokenExpired(token)) {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+  // Mientras se valida la cookie httpOnly contra el backend (bootstrap).
+  if (loading) {
+    return (
+      <div className="container mt-5 text-center text-muted">
+        <div className="spinner-border spinner-border-sm me-2" />
+        Cargando...
+      </div>
+    );
+  }
+
+  // Sin sesión válida → al login.
+  if (!authenticated) {
     return <Navigate to="/login" replace />;
   }
 
-  // Si la ruta restringe por rol, validar contra el JWT firmado
-  // (NO contra localStorage.user, que es manipulable).
-  if (roles && roles.length > 0) {
-    const payload = getTokenPayload();
-
-    if (!payload || !roles.includes(payload.rol)) {
-      return <Navigate to="/" replace />;
-    }
+  // Rol desde el backend (fuente de verdad; ya no se decodifica el JWT en cliente).
+  // Recordatorio: este guard es solo UX; la autorización real la impone el backend.
+  if (roles && roles.length > 0 && !roles.includes(rol)) {
+    return <Navigate to="/" replace />;
   }
 
   return children;

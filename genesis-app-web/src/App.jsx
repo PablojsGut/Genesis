@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
-import { isTokenExpired } from "./utils/auth/isTokenExpired";
+import React from 'react';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
+import { AuthProvider } from "./context/AuthContext";
 import './App.css'; // Vite lo empaqueta en el CSS con hash (antes solo lo cargaba main.css vía /src/, roto en prod)
 
 import Login from './pages/Login';
@@ -24,22 +24,9 @@ import AdministrarReglasTurnos from "./pages/AdministrarReglasTurnos";
 import "leaflet/dist/leaflet.css";
 
 function AppContent() {
-  const navigate = useNavigate();
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const token = localStorage.getItem("token");
-
-      if (token && isTokenExpired(token)) {
-        localStorage.removeItem("token");
-        localStorage.removeItem("user");
-        navigate("/login");
-      }
-    }, 30000); // revisa cada 30s
-
-    return () => clearInterval(interval);
-  }, [navigate]);
-
+  // El cierre de sesión por expiración/invalidez ya no se sondea decodificando
+  // el token (imposible con cookie httpOnly): lo dispara el AuthContext cuando
+  // un request responde 401/403.
   const location = useLocation();
 
   const hideNavbar = location.pathname === "/login";
@@ -232,7 +219,9 @@ function App() {
     // basename = base de Vite (/genesis-app-web/). Sin esto, los navigate/Link
     // apuntan a la raíz del dominio (/empleados) en vez de a la subcarpeta.
     <Router basename={import.meta.env.BASE_URL}>
-      <AppContent />
+      <AuthProvider>
+        <AppContent />
+      </AuthProvider>
     </Router>
   );
 }

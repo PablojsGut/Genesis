@@ -483,8 +483,11 @@ export default class CuentaService {
   // ============================================================
   async getMiCuenta(id_cuenta) {
     const cuenta = await Cuenta.findByPk(id_cuenta, {
-      attributes: ["id_cuenta", "nombre", "apellido", "mail"],
-      include: [{ model: TipoCuenta, as: "rol", attributes: ["tipo_cuenta"] }],
+      attributes: ["id_cuenta", "nombre", "apellido", "mail", "id_tipo_cuenta", "id_local"],
+      include: [
+        { model: TipoCuenta, as: "rol", attributes: ["tipo_cuenta"] },
+        { model: Local, attributes: ["nombre_local"] },
+      ],
     });
 
     if (!cuenta) throw new Error("Cuenta no encontrada");
@@ -496,6 +499,12 @@ export default class CuentaService {
       apellido: plain.apellido,
       mail: plain.mail,
       tipo_cuenta: plain.rol?.tipo_cuenta ?? null,
+      // Campos que consume el AuthContext/Navbar del frontend al recargar la
+      // página (cuando la sesión se rehidrata desde /cuenta/me y no desde login):
+      rol: plain.id_tipo_cuenta,               // rol numérico → guards de ruta
+      local: plain.id_local,                   // local numérico
+      rol_nombre: plain.rol?.tipo_cuenta ?? null,
+      local_nombre: plain.Local?.nombre_local ?? null,
     };
   }
 

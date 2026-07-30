@@ -4,6 +4,21 @@ import jwt from "jsonwebtoken";
 
 const service = new CuentaService();
 
+const COOKIE_NAME = "token";
+
+// Opciones de la cookie de sesión httpOnly. DEBEN coincidir entre el set (login)
+// y el clear (logout) para que el borrado funcione. `secure` se activa solo sobre
+// HTTPS (en prod, tras el proxy Passenger con `trust proxy`); en dev http la
+// cookie no es Secure para que el navegador la guarde. SameSite=Lax bloquea el
+// envío en peticiones cross-site que cambian estado (protección CSRF) sin romper
+// la navegación normal.
+const buildCookieOptions = (req) => ({
+  httpOnly: true,
+  secure: req.secure || req.headers["x-forwarded-proto"] === "https",
+  sameSite: "lax",
+  path: "/",
+});
+
 // ---------- LOGIN passwordless ----------
 export const loginSolicitar = async (req, res) => {
   try {
@@ -43,8 +58,26 @@ export const loginVerificar = async (req, res) => {
       { expiresIn: process.env.JWT_EXPIRES || "2h" }
     );
 
+    // La cookie caduca junto con el JWT (usa su `exp`).
+    const decoded = jwt.decode(token);
+    const maxAge = decoded?.exp
+      ? Math.max(decoded.exp * 1000 - Date.now(), 0)
+      : 2 * 60 * 60 * 1000;
+
+    // Cookie httpOnly = mecanismo de sesión principal (el JS del frontend ya no
+    // lee el token). Se setea ANTES de res.json (que puede ir cifrado; el cifrado
+    // solo envuelve el body, no las cabeceras).
+    res.cookie(COOKIE_NAME, token, { ...buildCookieOptions(req), maxAge });
+
     return res.status(200).json({
+      // `token` se mantiene en el body SOLO durante la transición, para no romper
+      // un frontend antiguo que todavía lo lea de aquí. Retirar (junto con el
+      // fallback Authorization del middleware) cuando el nuevo frontend esté estable.
       token,
+      // rol/local de nivel superior: el nuevo frontend los usa para los guards
+      // (antes salían del JWT decodificado en cliente, ahora imposible con httpOnly).
+      rol: cuentaJSON.id_tipo_cuenta,
+      local: cuentaJSON.id_local,
       usuario: {
         id: cuentaJSON.id_cuenta,
         nombre: cuentaJSON.nombre,
@@ -60,6 +93,15 @@ export const loginVerificar = async (req, res) => {
     console.error("ERROR loginVerificar:", error.message);
     return res.status(401).json({ error: error.message });
   }
+};
+
+// ---------- LOGOUT ----------
+// Borra la cookie httpOnly de sesión. Público (no exige token válido: debe poder
+// cerrar sesión aunque el token ya haya expirado). Los atributos deben coincidir
+// con los del set para que el navegador la elimine.
+export const logout = (req, res) => {
+  res.clearCookie(COOKIE_NAME, buildCookieOptions(req));
+  return res.status(200).json({ message: "Sesión cerrada" });
 };
 
 // ---------- Listado / Admin ----------

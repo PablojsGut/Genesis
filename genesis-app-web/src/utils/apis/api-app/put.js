@@ -1,12 +1,12 @@
 // src/utils/apis/api-app/put.js
-import { URL, getAuthHeaders, handleResponse } from './helper.js';
+import { URL, getAuthHeaders, handleResponse, apiFetch } from './helper.js';
 
 /* ===============================
    PUT DATOS CARD
 ================================ */
 export const putDatosCard = async (id_empleado, data) => {
   try {
-    const response = await fetch(`${URL}/empleado/datos_card/${id_empleado}`, {
+    const response = await apiFetch(`${URL}/empleado/datos_card/${id_empleado}`, {
       method: "PUT",
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -25,7 +25,7 @@ export const putDatosCard = async (id_empleado, data) => {
 ================================ */
 export const putDireccionCard = async (id_empleado, dataDireccion) => {
   try {
-    const response = await fetch(`${URL}/empleado/direccion_card/${id_empleado}`, {
+    const response = await apiFetch(`${URL}/empleado/direccion_card/${id_empleado}`, {
       method: "PUT",
       headers: getAuthHeaders(),
       body: JSON.stringify(dataDireccion),
@@ -44,7 +44,7 @@ export const putDireccionCard = async (id_empleado, dataDireccion) => {
 ================================ */
 export const putCotizacion = async (id_empleado, data) => {
   try {
-    const response = await fetch(`${URL}/empleado/cotizacion/${id_empleado}`, {
+    const response = await apiFetch(`${URL}/empleado/cotizacion/${id_empleado}`, {
       method: "PUT",
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -63,7 +63,7 @@ export const putCotizacion = async (id_empleado, data) => {
 ================================ */
 export const putActualizarSucursalEmpleado = async (id_empleado, data) => {
   try {
-    const response = await fetch(`${URL}/empleado/sucursal/${id_empleado}`, {
+    const response = await apiFetch(`${URL}/empleado/sucursal/${id_empleado}`, {
       method: "PUT",
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -79,7 +79,7 @@ export const putActualizarSucursalEmpleado = async (id_empleado, data) => {
 
 export const putHorario = async (data) => {
   try {
-    const response = await fetch(`${URL}/horario`, {
+    const response = await apiFetch(`${URL}/horario`, {
       method: "PUT",
       headers: getAuthHeaders(),
       body: JSON.stringify(data)
@@ -95,7 +95,7 @@ export const putHorario = async (data) => {
 
 export const putHorasLibro = async (data) => {
   try {
-    const response = await fetch(`${URL}/horas-libro`, {
+    const response = await apiFetch(`${URL}/horas-libro`, {
       method: "PUT",
       headers: getAuthHeaders(),
       body: JSON.stringify(data)
@@ -109,7 +109,7 @@ export const putHorasLibro = async (data) => {
 
 export const putLocalCard = async (id_empleado, data) => {
   try {
-    const response = await fetch(`${URL}/empleado/local_card/${id_empleado}`, {
+    const response = await apiFetch(`${URL}/empleado/local_card/${id_empleado}`, {
       method: "PUT",
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -123,7 +123,7 @@ export const putLocalCard = async (id_empleado, data) => {
 
 export const putSucursal = async (id_sucursal, data) => {
   try {
-    const response = await fetch(`${URL}/sucursal/${id_sucursal}`, {
+    const response = await apiFetch(`${URL}/sucursal/${id_sucursal}`, {
       method: "PUT",
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -137,7 +137,7 @@ export const putSucursal = async (id_sucursal, data) => {
 
 export const putMiCuenta = async (data) => {
   try {
-    const response = await fetch(`${URL}/cuenta/me`, {
+    const response = await apiFetch(`${URL}/cuenta/me`, {
       method: "PUT",
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -151,7 +151,7 @@ export const putMiCuenta = async (data) => {
 
 export const updateNombreHuellero = async (id, data) => {
   try {
-    const response = await fetch(`${URL}/nombre-huellero/${id}`, {
+    const response = await apiFetch(`${URL}/nombre-huellero/${id}`, {
       method: "PUT",
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -165,7 +165,7 @@ export const updateNombreHuellero = async (id, data) => {
 
 export const patchSucursalCuenta = async (id, body) => {
   try {
-    const response = await fetch(`${URL}/cuenta/${id}/sucursal`, {
+    const response = await apiFetch(`${URL}/cuenta/${id}/sucursal`, {
       method: "PATCH",
       headers: getAuthHeaders(),
       body: JSON.stringify(body),
@@ -179,7 +179,7 @@ export const patchSucursalCuenta = async (id, body) => {
 
 export const patchReglaTurno = async (id_regla, data) => {
   try {
-    const response = await fetch(`${URL}/regla-turno/${id_regla}`, {
+    const response = await apiFetch(`${URL}/regla-turno/${id_regla}`, {
       method: "PATCH",
       headers: getAuthHeaders(),
       body: JSON.stringify(data)

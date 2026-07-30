@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { getMiCuenta } from "../utils/apis/api-app/get";
 import { putMiCuenta } from "../utils/apis/api-app/put";
 import Alerts from "../components/Alerts";
+import { useAuth } from "../context/AuthContext";
 
 function MiCuenta() {
+  const { updateUsuario } = useAuth();
   const [data, setData]       = useState(null);
   const [loading, setLoading] = useState(true);
   const [alerta, setAlerta]   = useState(null);
@@ -40,13 +42,8 @@ function MiCuenta() {
       await putMiCuenta({ nombre: formDatos.nombre, apellido: formDatos.apellido });
       setAlerta({ tipo: "success", mensaje: "Datos actualizados correctamente" });
 
-      // Actualizar localStorage para que el Navbar refleje el cambio
-      const stored = JSON.parse(localStorage.getItem("usuario") || "{}");
-      localStorage.setItem("usuario", JSON.stringify({
-        ...stored,
-        nombre:   formDatos.nombre,
-        apellido: formDatos.apellido,
-      }));
+      // Refleja el cambio en el Navbar (sesión en memoria, ya no en localStorage).
+      updateUsuario({ nombre: formDatos.nombre, apellido: formDatos.apellido });
     } catch (err) {
       setAlerta({ tipo: "danger", mensaje: err.message });
     } finally {

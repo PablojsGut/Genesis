@@ -9,6 +9,23 @@ export default defineConfig({
   base: '/genesis-app-web/',
   plugins: [react()],
   server: {
-    port: 3001
+    port: 3001,
+    // Proxy de desarrollo: hace que las llamadas a la API sean same-origin, para
+    // que la cookie de sesión httpOnly sea first-party también en dev (sin
+    // SameSite=None ni CORS con credenciales). En dev, VITE_API_APP / VITE_APIS
+    // deben apuntar a estas rutas relativas (ver .env). El prefijo se reescribe
+    // porque los backends locales escuchan en la raíz de su puerto.
+    proxy: {
+      '/genesis-api-app': {
+        target: 'http://localhost:3002',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/genesis-api-app/, ''),
+      },
+      '/genesis-apis': {
+        target: 'http://localhost:3004',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/genesis-apis/, ''),
+      },
+    },
   },
 })

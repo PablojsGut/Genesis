@@ -1,38 +1,24 @@
 import React from "react";
 import { useNavigate, Link } from "react-router-dom";
 import navbarData from "../assets/navbar.json";
-import { getTokenPayload } from "../utils/auth/getTokenPayload";
+import { useAuth } from "../context/AuthContext";
 
 const Navbar = ({ menu = navbarData }) => {
 
   const navigate = useNavigate();
 
-  // 🔐 Rol y local: SIEMPRE desde el JWT (firmado, no manipulable)
-  const payload = getTokenPayload();
-  const rol = payload?.rol;
+  // 🔐 Rol y datos de usuario: desde el AuthContext (fuente de verdad = backend).
+  const { rol, usuario, logout } = useAuth();
 
-  // 👇 Obtener usuario guardado en login (solo datos cosméticos)
-  let usuario = null;
-
-  try {
-    const storedUser = localStorage.getItem("usuario");
-    usuario = storedUser && storedUser !== "undefined"
-      ? JSON.parse(storedUser)
-      : null;
-  } catch (error) {
-    usuario = null;
-  }
-
-  // 🔥 Filtrar menú según rol del JWT
+  // 🔥 Filtrar menú según rol
   let filteredMenu = menu;
 
   if (rol !== 1) {
     filteredMenu = menu.filter(item => item.label !== "Administración");
   }
 
-  const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("usuario");
+  const handleLogout = async () => {
+    await logout();
     navigate("/login");
   };
 

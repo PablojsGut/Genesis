@@ -15,6 +15,7 @@ export const getCalendario = async (año, mes) => {
     // 🔹 Obtener calendario primero
     const calResponse = await fetch(`${URL}/calendario/${año}/${mes}`, {
       method: 'GET',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         'x-api-key': KEY

@@ -4,6 +4,7 @@ import {
   postLoginSolicitar,
   postLoginVerificar,
 } from "../utils/apis/api-app/post";
+import { useAuth } from "../context/AuthContext";
 
 import LoginShowcase from "../components/login/LoginShowcase";
 import OtpInput from "../components/login/OtpInput";
@@ -13,7 +14,13 @@ const COOLDOWN_REENVIO_SEG = 30;
 
 function Login() {
   const navigate = useNavigate();
+  const { authenticated, loading: authLoading, login } = useAuth();
   const otpRef = useRef(null);
+
+  // Si ya hay sesión válida (cookie), no mostramos el login.
+  useEffect(() => {
+    if (!authLoading && authenticated) navigate("/", { replace: true });
+  }, [authLoading, authenticated, navigate]);
 
   // "solicitar" → pide correo; "verificar" → pide código
   const [vista, setVista] = useState("solicitar");
@@ -62,7 +69,9 @@ function Login() {
     setVerificando(true);
 
     try {
-      await postLoginVerificar(mail.trim(), codigoFinal);
+      const data = await postLoginVerificar(mail.trim(), codigoFinal);
+      // El backend ya dejó la cookie httpOnly; guardamos la sesión en memoria.
+      login(data);
       navigate("/");
     } catch (err) {
       setErrorCodigo(err.message || "Código inválido");
@@ -221,7 +230,12 @@ function Login() {
                   <OtpInput
                     ref={otpRef}
                     length={6}
-                    onChange={setCodigo}
+                    onChange={(valor) => {
+                      setCodigo(valor);
+                      // Limpia el error al reescribir: si no, el borde rojo y la
+                      // alerta quedan fijos hasta el siguiente intento y estorban.
+                      if (errorCodigo) setErrorCodigo("");
+                    }}
                     onComplete={handleVerificar}
                     disabled={verificando || codigoExpirado}
                     error={!!errorCodigo}

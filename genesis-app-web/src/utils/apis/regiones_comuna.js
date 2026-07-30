@@ -11,6 +11,7 @@ const parseEncryptedJson = (response) => parseMaybeEncrypted(response, ENCRYPTIO
 export const getListaRegiones = async () => {
   try {
     const response = await fetch(`${URL}/regiones`, {
+      credentials: 'include',
       headers: { 'x-api-key': KEY },
     });
     
@@ -30,7 +31,8 @@ export const getComunasPorRegion = async (region) => {
     // Usamos backticks `` para insertar la variable ${region} directamente en la URL
     const response = await fetch(`${URL}/regiones/${region}/comunas`, {
       method: 'GET', // GET es el valor por defecto, pero es bueno tenerlo claro
-      headers: { 
+      credentials: 'include',
+      headers: {
         'Content-Type': 'application/json',
         'x-api-key': KEY // Agrégalo solo si tu API de comunas también requiere la Key
       },
@@ -54,7 +56,8 @@ export const getNombreComuna = async (codigo) => {
     // Realizamos la petición al puerto 3004 usando el código recibido
     const response = await fetch(`${URL}/comunas/${codigo}`, {
       method: 'GET',
-      headers: { 
+      credentials: 'include',
+      headers: {
         'Content-Type': 'application/json',
         'x-api-key': KEY // Descomenta si esta API también pide la llave
       },
@@ -80,6 +83,7 @@ export const getRegionPorCodigoComuna = async (codigo) => {
   try {
     const response = await fetch(`${URL}/regiones/comuna/${codigo}`, {
       method: 'GET',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
         'x-api-key': KEY // descomenta si aplica

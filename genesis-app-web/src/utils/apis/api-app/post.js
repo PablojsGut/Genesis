@@ -1,12 +1,12 @@
 // src/utils/apis/api-app/post.js
-import { URL, KEY , getAuthHeaders, handleResponse, parseEncryptedJson } from './helper.js';
+import { URL, getAuthHeaders, handleResponse, parseEncryptedJson, apiFetch } from './helper.js';
 
 /* ===============================
    POST SYNC FUNCIONES EMPLEADO
 ================================ */
 export const postFuncionesEmpleado = async (id_empleado, funciones) => {
   try {
-    const response = await fetch(`${URL}/detalle-funcion/sync`, {
+    const response = await apiFetch(`${URL}/detalle-funcion/sync`, {
       method: "POST",
       headers: getAuthHeaders(),
       body: JSON.stringify({
@@ -25,7 +25,7 @@ export const postFuncionesEmpleado = async (id_empleado, funciones) => {
 
 export const postEmpleadoCompleto = async (empleadoData) => {
   try {
-    const response = await fetch(`${URL}/empleado/`, {
+    const response = await apiFetch(`${URL}/empleado/`, {
       method: "POST",
       headers: getAuthHeaders(), // 👈 usar getAuthHeaders en lugar de hardcodear
       body: JSON.stringify(empleadoData),
@@ -45,7 +45,7 @@ export const postEmpleadoCompleto = async (empleadoData) => {
 
 export const postHorario = async (data) => {
   try {
-    const response = await fetch(`${URL}/horario`, {
+    const response = await apiFetch(`${URL}/horario`, {
       method: "POST",
       headers: getAuthHeaders(),
       body: JSON.stringify(data)
@@ -61,7 +61,7 @@ export const postHorario = async (data) => {
 
 export const postHorasLibro = async (data) => {
   try {
-    const response = await fetch(`${URL}/horas-libro`, {
+    const response = await apiFetch(`${URL}/horas-libro`, {
       method: "POST",
       headers: getAuthHeaders(),
       body: JSON.stringify(data)
@@ -75,7 +75,7 @@ export const postHorasLibro = async (data) => {
 
 export const postSucursal = async (data) => {
   try {
-    const response = await fetch(`${URL}/sucursal`, {
+    const response = await apiFetch(`${URL}/sucursal`, {
       method: "POST",
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -89,7 +89,7 @@ export const postSucursal = async (data) => {
 
 export const postCuentaAdmin = async (data) => {
   try {
-    const response = await fetch(`${URL}/cuenta/admin`, {
+    const response = await apiFetch(`${URL}/cuenta/admin`, {
       method: "POST",
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -103,7 +103,7 @@ export const postCuentaAdmin = async (data) => {
 
 export const createNombreHuellero = async (data) => {
   try {
-    const response = await fetch(`${URL}/nombre-huellero/`, {
+    const response = await apiFetch(`${URL}/nombre-huellero/`, {
       method: "POST",
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
@@ -119,7 +119,7 @@ export const postImportarRegistrosHuellero = async (json, id_sucursal, confirmar
   try {
     const body = { json, id_sucursal, confirmar_reemplazo };
 
-    const response = await fetch(`${URL}/registro-huellero/importar`, {
+    const response = await apiFetch(`${URL}/registro-huellero/importar`, {
       method: "POST",
       headers: getAuthHeaders(),
       body: JSON.stringify(body),
@@ -138,12 +138,11 @@ export const postImportarRegistrosHuellero = async (json, id_sucursal, confirmar
 };
 
 export const postLoginSolicitar = async (mail) => {
-  const response = await fetch(`${URL}/cuenta/login/solicitar`, {
+  // skipAuthRedirect: en login un 401 significa "credenciales inválidas",
+  // no una sesión expirada → no debe disparar el auto-logout global.
+  const response = await apiFetch(`${URL}/cuenta/login/solicitar`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": KEY,
-    },
+    skipAuthRedirect: true,
     body: JSON.stringify({ mail }),
   });
 
@@ -157,12 +156,9 @@ export const postLoginSolicitar = async (mail) => {
 };
 
 export const postLoginVerificar = async (mail, codigo) => {
-  const response = await fetch(`${URL}/cuenta/login/verificar`, {
+  const response = await apiFetch(`${URL}/cuenta/login/verificar`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-api-key": KEY,
-    },
+    skipAuthRedirect: true,
     body: JSON.stringify({ mail, codigo }),
   });
 
@@ -171,19 +167,29 @@ export const postLoginVerificar = async (mail, codigo) => {
     throw new Error(body.error || "Código inválido");
   }
 
-  // Auto-detecta cifrado/texto plano; sin esto, con cifrado ON data.token sería
-  // undefined (llega { encryptedData }) y el login rebotaría al paso del correo.
-  const data = await parseEncryptedJson(response);
+  // El JWT ya NO llega al JS: el backend lo emite en una cookie httpOnly con la
+  // respuesta. El body solo trae datos de sesión no sensibles (usuario, rol,
+  // local) que el AuthContext guarda en memoria — nada se persiste en localStorage.
+  return await parseEncryptedJson(response);
+};
 
-  localStorage.setItem("token", data.token);
-  localStorage.setItem("usuario", JSON.stringify(data.usuario));
-
-  return data;
+// Cierra sesión en el backend: limpia la cookie httpOnly (Set-Cookie; Max-Age=0).
+// skipAuthRedirect para no reentrar en el manejador global de 401.
+export const postLogout = async () => {
+  try {
+    await apiFetch(`${URL}/cuenta/logout`, {
+      method: "POST",
+      skipAuthRedirect: true,
+    });
+  } catch (error) {
+    // Aunque falle la llamada, el cliente igual limpia su estado de sesión.
+    console.error("❌ Error en postLogout:", error);
+  }
 };
 
 export const postReglaTurno = async (id_sucursal, id_tipo_turno, regla) => {
   try {
-    const response = await fetch(`${URL}/regla-turno`, {
+    const response = await apiFetch(`${URL}/regla-turno`, {
       method: "POST",
       headers: getAuthHeaders(),
       body: JSON.stringify({ id_sucursal, id_tipo_turno, ...regla })

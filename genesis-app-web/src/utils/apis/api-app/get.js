@@ -1,12 +1,12 @@
 // src/utils/apis/api-app/get.js
-import { URL, KEY , getAuthHeaders, handleResponse } from './helper.js';
+import { URL, KEY , getAuthHeaders, handleResponse, apiFetch } from './helper.js';
 
 /* ===============================
    GET LISTA SUCURSALES
 ================================ */
 export const getSucursalesByCuenta = async () => {
   try {
-    const response = await fetch(`${URL}/sucursal`, {
+    const response = await apiFetch(`${URL}/sucursal`, {
       headers: getAuthHeaders()
     });
 
@@ -24,7 +24,7 @@ export const getSucursalesByCuenta = async () => {
 ================================ */
 export const getDetalleEmpleados = async () => {
   try {
-    const response = await fetch(`${URL}/empleado/detalle`, {
+    const response = await apiFetch(`${URL}/empleado/detalle`, {
       headers: getAuthHeaders(),
     });
     return await handleResponse(response, "Error al obtener empleados");
@@ -39,7 +39,7 @@ export const getDetalleEmpleados = async () => {
 ================================ */
 export const getFunciones = async () => {
   try {
-    const response = await fetch(`${URL}/funcion/`, {
+    const response = await apiFetch(`${URL}/funcion/`, {
       headers: getAuthHeaders()
     });
 
@@ -53,7 +53,7 @@ export const getFunciones = async () => {
 
 export const getCumpleaniosMes = async (mes) => {
   try {
-    const response = await fetch(`${URL}/empleado/cumpleanios/${mes}`, {
+    const response = await apiFetch(`${URL}/empleado/cumpleanios/${mes}`, {
       headers: getAuthHeaders()
     });
 
@@ -67,7 +67,7 @@ export const getCumpleaniosMes = async (mes) => {
 
 export const getListaSucursales = async () => {
   try {
-    const response = await fetch(`${URL}/sucursal/lista/`, {
+    const response = await apiFetch(`${URL}/sucursal/lista/`, {
       headers: getAuthHeaders()
     });
 
@@ -81,7 +81,7 @@ export const getListaSucursales = async () => {
 
 export const getTipoTurno = async () => {
   try {
-    const response = await fetch(`${URL}/tipo-turno/`, {
+    const response = await apiFetch(`${URL}/tipo-turno/`, {
       headers: getAuthHeaders()
     });
 
@@ -101,7 +101,7 @@ export const getEmpleadoFiltroTurno = async ({ id_sucursal, id_funcion } = {}) =
 
     const query = params.toString() ? `?${params.toString()}` : "";
 
-    const response = await fetch(`${URL}/empleado/filtro-turno${query}`, {
+    const response = await apiFetch(`${URL}/empleado/filtro-turno${query}`, {
       headers: getAuthHeaders()
     });
 
@@ -117,7 +117,7 @@ export const getHorariosPorFiltro = async (id_sucursal, fecha) => {
   try {
     const params = new URLSearchParams({ id_sucursal, fecha });
 
-    const response = await fetch(`${URL}/horario?${params.toString()}`, {
+    const response = await apiFetch(`${URL}/horario?${params.toString()}`, {
       headers: getAuthHeaders()
     });
 
@@ -132,7 +132,7 @@ export const getHorariosPorFiltro = async (id_sucursal, fecha) => {
 export const getHorariosSemana = async (fecha_inicio, fecha_fin) => {
   try {
     const params = new URLSearchParams({ fecha_inicio, fecha_fin });
-    const response = await fetch(`${URL}/horario/semana?${params.toString()}`, {
+    const response = await apiFetch(`${URL}/horario/semana?${params.toString()}`, {
       headers: getAuthHeaders()
     });
     return await handleResponse(response, "Error al obtener horarios de la semana");
@@ -145,7 +145,7 @@ export const getHorariosSemana = async (fecha_inicio, fecha_fin) => {
 export const getHorariosEmpleadoFecha = async (id_empleado, fecha) => {
   try {
     const params = new URLSearchParams({ id_empleado, fecha });
-    const response = await fetch(`${URL}/horario/empleado-fecha?${params.toString()}`, {
+    const response = await apiFetch(`${URL}/horario/empleado-fecha?${params.toString()}`, {
       headers: getAuthHeaders()
     });
     return await handleResponse(response, "Error al obtener horarios del empleado");
@@ -158,7 +158,7 @@ export const getHorariosEmpleadoFecha = async (id_empleado, fecha) => {
 export const getHorasLibro = async (mes_inicio, anio_inicio, mes_fin, anio_fin) => {
   try {
     const params = new URLSearchParams({ mes_inicio, anio_inicio, mes_fin, anio_fin });
-    const response = await fetch(`${URL}/horas-libro?${params.toString()}`, {
+    const response = await apiFetch(`${URL}/horas-libro?${params.toString()}`, {
       headers: getAuthHeaders()
     });
     return await handleResponse(response, "Error al obtener horas libro");
@@ -170,7 +170,7 @@ export const getHorasLibro = async (mes_inicio, anio_inicio, mes_fin, anio_fin) 
 
 export const getCombosEmpleados = async () => {
   try {
-    const response = await fetch(`${URL}/combo/pantalla-empleados`, {
+    const response = await apiFetch(`${URL}/combo/pantalla-empleados`, {
       headers: getAuthHeaders()
     });
 
@@ -184,7 +184,7 @@ export const getCombosEmpleados = async () => {
 
 export const getSucursalesByLocal = async () => {
   try {
-    const response = await fetch(`${URL}/sucursal/por-local`, {
+    const response = await apiFetch(`${URL}/sucursal/por-local`, {
       headers: getAuthHeaders(),
     });
     return await handleResponse(response, "Error al obtener sucursales del local");
@@ -196,7 +196,7 @@ export const getSucursalesByLocal = async () => {
 
 export const getCuentasByLocal = async () => {
   try {
-    const response = await fetch(`${URL}/cuenta`, {
+    const response = await apiFetch(`${URL}/cuenta`, {
       headers: getAuthHeaders(),
     });
     return await handleResponse(response, "Error al obtener cuentas");
@@ -208,7 +208,7 @@ export const getCuentasByLocal = async () => {
 
 export const getMiCuenta = async () => {
   try {
-    const response = await fetch(`${URL}/cuenta/me`, { headers: getAuthHeaders() });
+    const response = await apiFetch(`${URL}/cuenta/me`, { headers: getAuthHeaders() });
     return await handleResponse(response, "Error al obtener cuenta");
   } catch (error) {
     console.error("❌ Error en getMiCuenta:", error);
@@ -216,9 +216,22 @@ export const getMiCuenta = async () => {
   }
 };
 
+// Bootstrap de sesión para el AuthContext: usa /cuenta/me pero trata el 401 como
+// "no hay sesión" (caso NORMAL al cargar sin login) devolviendo null en silencio,
+// sin ensuciar la consola. Otros errores (500, red) sí se propagan.
+export const getSession = async () => {
+  // skipAuthRedirect: el 401 del bootstrap no debe disparar el auto-logout global.
+  const response = await apiFetch(`${URL}/cuenta/me`, {
+    headers: getAuthHeaders(),
+    skipAuthRedirect: true,
+  });
+  if (response.status === 401) return null; // no logueado → silencioso
+  return await handleResponse(response, "Error al obtener sesión");
+};
+
 export const getCobrosPendientes = async () => {
   try {
-    const response = await fetch(`${URL}/cobro/pendientes`, {
+    const response = await apiFetch(`${URL}/cobro/pendientes`, {
       headers: getAuthHeaders(),
     });
     return await handleResponse(response, "Error al obtener cobros pendientes");
@@ -235,7 +248,7 @@ export const getHistorialCobros = async ({ anio, estado } = {}) => {
     if (estado) params.append("estado", estado);
     const qs = params.toString();
 
-    const response = await fetch(`${URL}/cobro/historial${qs ? `?${qs}` : ""}`, {
+    const response = await apiFetch(`${URL}/cobro/historial${qs ? `?${qs}` : ""}`, {
       headers: getAuthHeaders(),
     });
     return await handleResponse(response, "Error al obtener historial de cobros");
@@ -247,7 +260,7 @@ export const getHistorialCobros = async ({ anio, estado } = {}) => {
 
 export const getReglasBySucursal = async (id_sucursal) => {
   try {
-    const response = await fetch(`${URL}/regla-turno/sucursal/${id_sucursal}`, {
+    const response = await apiFetch(`${URL}/regla-turno/sucursal/${id_sucursal}`, {
       headers: getAuthHeaders()
     });
     return await handleResponse(response, "Error al obtener reglas de turno");
@@ -260,7 +273,7 @@ export const getReglasBySucursal = async (id_sucursal) => {
 // Flags laborales del local (Artículo 38 / domingos libres) — vía RubroLocal
 export const getReglasLaboralesLocal = async () => {
   try {
-    const response = await fetch(`${URL}/horario/reglas-laborales`, {
+    const response = await apiFetch(`${URL}/horario/reglas-laborales`, {
       headers: getAuthHeaders()
     });
     return await handleResponse(response, "Error al obtener reglas laborales");
@@ -274,7 +287,7 @@ export const getReglasLaboralesLocal = async () => {
 export const getDomingosMesEmpleado = async (id_empleado, anio, mes) => {
   try {
     const params = new URLSearchParams({ id_empleado, anio, mes });
-    const response = await fetch(`${URL}/horario/domingos-mes-empleado?${params.toString()}`, {
+    const response = await apiFetch(`${URL}/horario/domingos-mes-empleado?${params.toString()}`, {
       headers: getAuthHeaders()
     });
     return await handleResponse(response, "Error al obtener domingos del mes");
@@ -287,7 +300,7 @@ export const getDomingosMesEmpleado = async (id_empleado, anio, mes) => {
 export const getRegistrosHuelleroPorRango = async (id_sucursal, desde, hasta) => {
   try {
     const params = new URLSearchParams({ id_sucursal, desde, hasta });
-    const response = await fetch(`${URL}/registro-huellero/rango?${params}`, {
+    const response = await apiFetch(`${URL}/registro-huellero/rango?${params}`, {
       method: "GET",
       headers: getAuthHeaders(),
     });
@@ -300,7 +313,7 @@ export const getRegistrosHuelleroPorRango = async (id_sucursal, desde, hasta) =>
 
 export const getDashboard = async () => {
   try {
-    const response = await fetch(`${URL}/dashboard`, { headers: getAuthHeaders() });
+    const response = await apiFetch(`${URL}/dashboard`, { headers: getAuthHeaders() });
     return await handleResponse(response, "Error al obtener el dashboard");
   } catch (error) {
     console.error("❌ Error en getDashboard:", error);
