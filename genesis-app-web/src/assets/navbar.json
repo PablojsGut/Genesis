@@ -32,5 +32,11 @@
             { "label": "Gestionar Cuentas", "href": "/cuentas" },
             { "label": "Gestionar Sucursales", "href": "/sucursales" }
         ]
+    },
+    {
+        "label": "Ayuda",
+        "dropdown": false,
+        "href": "/tutorial",
+        "icon": "bi-question-circle"
     }
 ]

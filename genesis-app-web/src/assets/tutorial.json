@@ -1,0 +1,68 @@
+[
+    {
+        "id": "login",
+        "label": "Login",
+        "steps": [
+            {
+                "title": "Inicia sesión con tu correo",
+                "text": "Ingresa el correo asociado a tu cuenta Genesis. No necesitas contraseña: se envía un código de un solo uso (OTP) a ese correo para confirmar tu identidad.",
+                "media": { "type": "youtube", "videoId": "" }
+            },
+            {
+                "title": "Confirma con el código OTP",
+                "text": "Revisa tu bandeja de entrada e ingresa el código de 6 dígitos recibido. Si no llega, puedes solicitar un reenvío una vez pasado el tiempo de espera indicado en pantalla.",
+                "media": { "type": "gif", "src": "" }
+            }
+        ]
+    },
+    {
+        "id": "dashboard",
+        "label": "Dashboard",
+        "steps": [
+            {
+                "title": "Resumen general de tu sucursal",
+                "text": "Al iniciar sesión llegas al Dashboard: un resumen con indicadores clave (atraso, puntualidad, ausentismo, carga por función) y tablas con los turnos más repetidos y el ranking de empleados.",
+                "media": { "type": "youtube", "videoId": "" }
+            },
+            {
+                "title": "Cambia de sucursal",
+                "text": "Si tienes acceso a más de una sucursal, usa el selector en la parte superior del Dashboard para cambiar los datos que se muestran en gráficos y tablas.",
+                "media": { "type": "image", "src": "" }
+            }
+        ]
+    },
+    {
+        "id": "gestion-horarios",
+        "label": "Gestión Horarios",
+        "steps": [
+            { "title": "Crear Horarios", "text": "[Completar explicación de Crear Horarios]", "media": { "type": "youtube", "videoId": "" } },
+            { "title": "Ver Horarios", "text": "[Completar explicación de Ver Horarios]", "media": { "type": "gif", "src": "" } },
+            { "title": "Administrar Reglas Turno", "text": "[Completar explicación de Administrar Reglas Turno]", "media": { "type": "youtube", "videoId": "" } }
+        ]
+    },
+    {
+        "id": "gestion-asistencias",
+        "label": "Gestión Asistencias",
+        "steps": [
+            { "title": "Registrar Asistencias Huellero", "text": "[Completar explicación de Registrar Asistencias Huellero]", "media": { "type": "gif", "src": "" } },
+            { "title": "Registrar Horas Libro", "text": "[Completar explicación de Registrar Horas Libro]", "media": { "type": "youtube", "videoId": "" } }
+        ]
+    },
+    {
+        "id": "empleados",
+        "label": "Empleados",
+        "steps": [
+            { "title": "Ver Empleados", "text": "[Completar explicación de Ver Empleados]", "media": { "type": "image", "src": "" } },
+            { "title": "Ingresar Empleado", "text": "[Completar explicación de Ingresar Empleado]", "media": { "type": "youtube", "videoId": "" } }
+        ]
+    },
+    {
+        "id": "administracion",
+        "label": "Administración",
+        "adminOnly": true,
+        "steps": [
+            { "title": "Gestionar Cuentas", "text": "[Completar explicación de Gestionar Cuentas]", "media": { "type": "youtube", "videoId": "" } },
+            { "title": "Gestionar Sucursales", "text": "[Completar explicación de Gestionar Sucursales]", "media": { "type": "gif", "src": "" } }
+        ]
+    }
+]

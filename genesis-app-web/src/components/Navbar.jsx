@@ -73,6 +73,7 @@ const Navbar = ({ menu = navbarData }) => {
                     className={`nav-link${item.active ? " active" : ""}`}
                     to={item.href}
                   >
+                    {item.icon && <i className={`bi ${item.icon} text-secondary me-1`}></i>}
                     {item.label}
                   </Link>
                 </li>

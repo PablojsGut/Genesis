@@ -106,3 +106,23 @@
     min-height: 0;                  /* permite que el body encoja y scrollee dentro del flex */
   }
 }
+
+/* Recuadro "Contenido próximamente" del tutorial guiado (Tutorial.jsx),
+   mientras no haya video/gif real cargado en tutorial.json. */
+.tutorial-placeholder {
+  border-style: dashed !important;
+}
+
+/* Nav lateral de secciones del tutorial: centrada verticalmente y fija en
+   pantalla mientras se scrollea el contenido largo de la derecha. Solo desde
+   lg — en mobile el nav va en flujo normal arriba del contenido. */
+@media (min-width: 992px) {
+  .tutorial-nav-sticky {
+    position: sticky;
+    top: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+}
