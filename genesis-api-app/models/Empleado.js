@@ -1,3 +1,4 @@
+// models/Empleado.js
 import dayjs from 'dayjs';
 import { formatearTelefonoChile, formatRut } from "../config/normalizer.js";
 import { DataTypes, Model } from "sequelize";
@@ -42,6 +43,7 @@ Empleado.init(
         id_sucursal:  { type: DataTypes.INTEGER,   allowNull: false, references: { model: "Sucursal",  key: "id_sucursal"  } },
         id_direccion: { type: DataTypes.INTEGER,   allowNull: true,  references: { model: "Direccion", key: "id_direccion" } },
         cotizacion:   { type: DataTypes.BOOLEAN,   allowNull: false, defaultValue: true },
+        estado:       { type: DataTypes.ENUM("ACTIVO", "INACTIVO", "DESPEDIDO"), allowNull: false, defaultValue: "ACTIVO" },
     },
     { sequelize, modelName: "Empleado", tableName: "Empleado", timestamps: false }
 );

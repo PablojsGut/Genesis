@@ -4,6 +4,7 @@ import {
   updateDatosCard,
   updateDireccionCard,
   updateCotizacion,
+  updateEstado,
   updateSucursal,
   createEmpleadoCompleto,
   getCumpleaniosMes,
@@ -23,6 +24,7 @@ router.get("/detalle", authorizeRoles(1, 2), getDetalleEmpleadosSucursal);
 router.put("/datos_card/:id", authorizeRoles(1, 2), updateDatosCard);
 router.put("/direccion_card/:id", authorizeRoles(1, 2), updateDireccionCard);
 router.put("/cotizacion/:id", authorizeRoles(1, 2), updateCotizacion);
+router.put("/estado/:id", authorizeRoles(1, 2), updateEstado);
 router.put("/sucursal/:id", authorizeRoles(1, 2), updateSucursal);
 router.post("/", authorizeRoles(1, 2), createEmpleadoCompleto);
 router.get('/cumpleanios/:mes', authorizeRoles(1, 2), getCumpleaniosMes);

@@ -208,6 +208,17 @@ export default class EmpleadoService {
         return await empleado.update({ cotizacion });
     }
 
+    async updateEstado(id_empleado, estado) {
+        const empleado = await this.getById(id_empleado);
+
+        const validos = ["ACTIVO", "INACTIVO", "DESPEDIDO"];
+        if (!validos.includes(estado)) {
+            throw new Error("El campo estado debe ser ACTIVO, INACTIVO o DESPEDIDO");
+        }
+
+        return await empleado.update({ estado });
+    }
+
     async updateSucursal(id_empleado, id_sucursal) {
         if (!id_sucursal) throw new Error("El id_sucursal es obligatorio");
 
@@ -347,7 +358,7 @@ export default class EmpleadoService {
         });
         const idsLocal = sucursalesLocal.map((s) => s.id_sucursal);
 
-        const whereEmpleado = {};
+        const whereEmpleado = { estado: "ACTIVO" };
         if (id_sucursal) {
             // Si piden una sucursal concreta, debe pertenecer al local del usuario.
             if (!idsLocal.includes(Number(id_sucursal))) {

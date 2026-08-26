@@ -98,6 +98,22 @@ export const updateCotizacion = async (req, res) => {
   }
 };
 
+export const updateEstado = async (req, res) => {
+  try {
+    const { estado } = req.body;
+    const { id } = req.params;
+
+    const data = await service.updateEstado(
+      Number(id),
+      estado
+    );
+
+    res.json(data);
+  } catch (err) {
+    res.status(400).json({ error: err.message });
+  }
+};
+
 export const updateSucursal = async (req, res) => {
   try {
     const id_empleado = Number(req.params.id);

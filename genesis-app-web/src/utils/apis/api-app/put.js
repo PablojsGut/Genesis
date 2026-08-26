@@ -59,6 +59,25 @@ export const putCotizacion = async (id_empleado, data) => {
 };
 
 /* ===============================
+   PUT ESTADO EMPLEADO
+================================ */
+export const putEstadoEmpleado = async (id_empleado, estado) => {
+  try {
+    const response = await apiFetch(`${URL}/empleado/estado/${id_empleado}`, {
+      method: "PUT",
+      headers: getAuthHeaders(),
+      body: JSON.stringify({ estado }),
+    });
+
+    return await handleResponse(response, "Error al actualizar estado de empleado");
+
+  } catch (error) {
+    console.error("❌ Error en putEstadoEmpleado:", error);
+    throw error;
+  }
+};
+
+/* ===============================
    PUT ACTUALIZAR SUCURSAL
 ================================ */
 export const putActualizarSucursalEmpleado = async (id_empleado, data) => {

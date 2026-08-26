@@ -13,6 +13,27 @@ function Empleados() {
 
   const sucursalActiva = sucursales.find((s) => s.id_sucursal === activeTab);
 
+  const BANDEJAS = [
+    { estado: "ACTIVO", titulo: "Activos", color: "#198754" },
+    { estado: "INACTIVO", titulo: "Inactivos", color: "#ffc107" },
+    { estado: "DESPEDIDO", titulo: "Despedidos", color: "#dc3545" },
+  ];
+
+  const handleEstadoChange = (id_empleado, nuevoEstado) => {
+    setSucursales((prev) =>
+      prev.map((suc) =>
+        suc.id_sucursal !== activeTab
+          ? suc
+          : {
+              ...suc,
+              empleados: suc.empleados.map((emp) =>
+                emp.id_empleado === id_empleado ? { ...emp, estado: nuevoEstado } : emp
+              ),
+            }
+      )
+    );
+  };
+
   useEffect(() => {
     const cargar = async () => {
       try {
@@ -73,20 +94,55 @@ function Empleados() {
         ))}
       </ul>
 
-      <div className="accordion" id={`accordion-${activeTab}`} key={activeTab}>
+      <div key={activeTab}>
         {sucursalActiva?.empleados?.length > 0 ? (
-          sucursalActiva.empleados.map((emp, idx) => (
-            <AccordionEmpleado
-              key={`${activeTab}-${emp.id_empleado}`}
-              detalle={emp}
-              sucursal={sucursalActiva}
-              sucursalId={activeTab}
-              idx={idx}
-              sucursales={sucursalesCbo}       // 👈 lista plana del combo para LocalCard
-              funciones={funciones}
-              jornadas={jornadas}
-            />
-          ))
+          BANDEJAS.map((bandeja) => {
+            const empleadosBandeja = sucursalActiva.empleados.filter(
+              (emp) => (emp.estado || "ACTIVO") === bandeja.estado
+            );
+            const collapseId = `bandeja-${activeTab}-${bandeja.estado}`;
+
+            return (
+              <div className="card mb-3" key={bandeja.estado}>
+                <div
+                  className="card-header d-flex justify-content-between align-items-center"
+                  style={{ cursor: "pointer", borderLeft: `5px solid ${bandeja.color}` }}
+                  data-bs-toggle="collapse"
+                  data-bs-target={`#${collapseId}`}
+                  aria-expanded={bandeja.estado === "ACTIVO"}
+                >
+                  <strong>{bandeja.titulo} ({empleadosBandeja.length})</strong>
+                  <i className="bi bi-chevron-down"></i>
+                </div>
+                <div
+                  id={collapseId}
+                  className={`collapse ${bandeja.estado === "ACTIVO" ? "show" : ""}`}
+                >
+                  <div className="card-body">
+                    <div className="accordion" id={`accordion-${activeTab}-${bandeja.estado}`}>
+                      {empleadosBandeja.length > 0 ? (
+                        empleadosBandeja.map((emp, idx) => (
+                          <AccordionEmpleado
+                            key={`${activeTab}-${emp.id_empleado}`}
+                            detalle={emp}
+                            sucursal={sucursalActiva}
+                            sucursalId={`${activeTab}-${bandeja.estado}`}
+                            idx={idx}
+                            sucursales={sucursalesCbo}       // 👈 lista plana del combo para LocalCard
+                            funciones={funciones}
+                            jornadas={jornadas}
+                            onEstadoChange={handleEstadoChange}
+                          />
+                        ))
+                      ) : (
+                        <p className="text-muted mb-0">No hay empleados en esta bandeja.</p>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })
         ) : (
           <p className="text-muted">No hay empleados en esta sucursal.</p>
         )}
