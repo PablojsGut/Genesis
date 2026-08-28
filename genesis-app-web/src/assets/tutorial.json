@@ -34,35 +34,108 @@
     {
         "id": "gestion-horarios",
         "label": "Gestión Horarios",
-        "steps": [
-            { "title": "Crear Horarios", "text": "[Completar explicación de Crear Horarios]", "media": { "type": "youtube", "videoId": "" } },
-            { "title": "Ver Horarios", "text": "[Completar explicación de Ver Horarios]", "media": { "type": "gif", "src": "" } },
-            { "title": "Administrar Reglas Turno", "text": "[Completar explicación de Administrar Reglas Turno]", "media": { "type": "youtube", "videoId": "" } }
+        "subitems": [
+            {
+                "id": "crear-horarios",
+                "label": "Crear Horarios",
+                "steps": [
+                    { 
+                        "title": "Seleccionar día", 
+                        "text": "Para establecer los horarios, puedes navegar libremente entre los meses y seleccionar el día correspondiente en el calendario semanal. Esto te permitirá configurar un horario personalizado para la fecha elegida.", 
+                        "media": { "type": "gif", "src": "" } 
+                    },
+                    { 
+                        "title": "Asignar turno", 
+                        "text": "Para asignar un turno a un empleado, haz clic en el botón <b><i>\"Agregar turno\"</i></b> dentro de la tarjeta Turnos horario. En la ventana emergente, selecciona el empleado, asigna su función e ingresa la hora de entrada y salida. Por último, haz clic en <b><i>\"Guardar\"</i></b> para actualizar el horario de la semana seleccionada.", 
+                        "media": { "type": "gif", "src": "" } 
+                    },
+                    {
+                        "title": "Filtros asignación turno",
+                        "text": "• <b>Por sucursal:</b> Haz clic derecho sobre el menú desplegable de Empleado.\n• <b>Por función:</b> Selecciona la función deseada antes de elegir al empleado.\n\n<i><b>Nota:</b> Si seleccionas una función que no corresponde al empleado previamente elegido, la selección del empleado se borrará automáticamente.</i>",
+                        "media": { "type": "gif", "src": "" }
+                    },
+                    { 
+                        "title": "Horario semanal", 
+                        "text": "En la tabla del horario semanal puedes consultar los turnos de cada empleado, junto con su función y la indicación de si trabaja en otra sucursal. Además, puedes aplicar filtros para mostrar u ocultar funciones específicas o sucursales adicionales según lo requieras.\n\n<i><b>Nota:</b> La tabla se actualiza automáticamente cada <b>30 segundos</b> para reflejar cambios realizados por otros usuarios, como nuevos turnos agregados en la misma sucursal o la asignación de un empleado a otra sucursal.</i>", 
+                        "media": { "type": "gif", "src": "" } 
+                    }
+                ]
+            },
+            {
+                "id": "ver-horarios",
+                "label": "Ver Horarios",
+                "steps": [
+                    { "title": "Ver Horarios", "text": "[Completar explicación de Ver Horarios]", "media": { "type": "gif", "src": "" } }
+                ]
+            },
+            {
+                "id": "administrar-reglas-turno",
+                "label": "Administrar Reglas Turno",
+                "steps": [
+                    { "title": "Administrar Reglas Turno", "text": "[Completar explicación de Administrar Reglas Turno]", "media": { "type": "youtube", "videoId": "" } }
+                ]
+            }
         ]
     },
     {
         "id": "gestion-asistencias",
         "label": "Gestión Asistencias",
-        "steps": [
-            { "title": "Registrar Asistencias Huellero", "text": "[Completar explicación de Registrar Asistencias Huellero]", "media": { "type": "gif", "src": "" } },
-            { "title": "Registrar Horas Libro", "text": "[Completar explicación de Registrar Horas Libro]", "media": { "type": "youtube", "videoId": "" } }
+        "subitems": [
+            {
+                "id": "registrar-asistencias-huellero",
+                "label": "Registrar Asistencias Huellero",
+                "steps": [
+                    { "title": "Registrar Asistencias Huellero", "text": "[Completar explicación de Registrar Asistencias Huellero]", "media": { "type": "gif", "src": "" } }
+                ]
+            },
+            {
+                "id": "registrar-horas-libro",
+                "label": "Registrar Horas Libro",
+                "steps": [
+                    { "title": "Registrar Horas Libro", "text": "[Completar explicación de Registrar Horas Libro]", "media": { "type": "youtube", "videoId": "" } }
+                ]
+            }
         ]
     },
     {
         "id": "empleados",
         "label": "Empleados",
-        "steps": [
-            { "title": "Ver Empleados", "text": "[Completar explicación de Ver Empleados]", "media": { "type": "image", "src": "" } },
-            { "title": "Ingresar Empleado", "text": "[Completar explicación de Ingresar Empleado]", "media": { "type": "youtube", "videoId": "" } }
+        "subitems": [
+            {
+                "id": "ver-empleados",
+                "label": "Ver Empleados",
+                "steps": [
+                    { "title": "Ver Empleados", "text": "[Completar explicación de Ver Empleados]", "media": { "type": "image", "src": "" } }
+                ]
+            },
+            {
+                "id": "ingresar-empleado",
+                "label": "Ingresar Empleado",
+                "steps": [
+                    { "title": "Ingresar Empleado", "text": "[Completar explicación de Ingresar Empleado]", "media": { "type": "youtube", "videoId": "" } }
+                ]
+            }
         ]
     },
     {
         "id": "administracion",
         "label": "Administración",
         "adminOnly": true,
-        "steps": [
-            { "title": "Gestionar Cuentas", "text": "[Completar explicación de Gestionar Cuentas]", "media": { "type": "youtube", "videoId": "" } },
-            { "title": "Gestionar Sucursales", "text": "[Completar explicación de Gestionar Sucursales]", "media": { "type": "gif", "src": "" } }
+        "subitems": [
+            {
+                "id": "gestionar-cuentas",
+                "label": "Gestionar Cuentas",
+                "steps": [
+                    { "title": "Gestionar Cuentas", "text": "[Completar explicación de Gestionar Cuentas]", "media": { "type": "youtube", "videoId": "" } }
+                ]
+            },
+            {
+                "id": "gestionar-sucursales",
+                "label": "Gestionar Sucursales",
+                "steps": [
+                    { "title": "Gestionar Sucursales", "text": "[Completar explicación de Gestionar Sucursales]", "media": { "type": "gif", "src": "" } }
+                ]
+            }
         ]
     }
 ]

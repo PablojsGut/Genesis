@@ -3,6 +3,17 @@ import React, { useState, useEffect, useRef } from "react";
 import { createNombreHuellero } from "../../utils/apis/api-app/post";
 import { deleteNombreHuellero } from "../../utils/apis/api-app/delete";
 import { updateNombreHuellero } from "../../utils/apis/api-app/put";
+import { useBootstrapPopover } from "../../hooks/useBootstrapPopover";
+
+// Botón por fila (dentro de un .map()): necesita su propio ref/instancia de popover.
+function BotonEliminarRegistro({ onClick, disabled }) {
+  const ref = useBootstrapPopover({ content: "Eliminar" });
+  return (
+    <button ref={ref} className="btn btn-outline-danger btn-sm" onClick={onClick} disabled={disabled}>
+      <i className="bi bi-trash"></i>
+    </button>
+  );
+}
 
 const HuelleroCard = ({ empleado, sucursales = [], onActualizar }) => {
   const [editando, setEditando] = useState(false);
@@ -324,14 +335,10 @@ const HuelleroCard = ({ empleado, sucursales = [], onActualizar }) => {
 
                       {editando && (
                         <td className="text-center">
-                          <button
-                            className="btn btn-outline-danger btn-sm"
+                          <BotonEliminarRegistro
                             onClick={() => handleEliminar(index)}
                             disabled={guardando}
-                            title="Eliminar"
-                          >
-                            <i className="bi bi-trash"></i>
-                          </button>
+                          />
                         </td>
                       )}
                     </tr>

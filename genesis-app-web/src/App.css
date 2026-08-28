@@ -126,3 +126,9 @@
     justify-content: center;
   }
 }
+
+/* Permite que los \n del texto de tutorial.json (renderizado como HTML,
+   ver Tutorial.jsx) generen saltos de línea reales. */
+.tutorial-step-text {
+  white-space: pre-line;
+}

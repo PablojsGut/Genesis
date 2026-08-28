@@ -1,9 +1,10 @@
 // src/components/registrar_horas_libro/SemanaTabla.jsx
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect } from "react";
 import { postHorasLibro } from "../../utils/apis/api-app/post";
 import { putHorasLibro }  from "../../utils/apis/api-app/put";
 import { deleteHorasLibro } from "../../utils/apis/api-app/delete";
 import Alerts from "../Alerts";
+import IconoPopover from "../common/IconoPopover";
 
 const normalizarHora = (hora) => hora?.slice(0, 5) ?? "";
 
@@ -14,51 +15,6 @@ const formatDiff = (min) => {
   const m = min % 60;
   return `${h > 0 ? h + "h " : ""}${m > 0 ? m + "m" : ""}`.trim() || "0h";
 };
-
-// ── Icono genérico con popover (hover/focus) ──
-function IconoPopover({ icon, className = "", style = {}, title = "", content, ariaLabel }) {
-  const ref     = useRef(null);
-  const instRef = useRef(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    if (instRef.current) {
-      try { instRef.current.dispose(); } catch (e) {}
-      instRef.current = null;
-    }
-
-    if (window.bootstrap && window.bootstrap.Popover) {
-      instRef.current = new window.bootstrap.Popover(el, {
-        title,
-        content,
-        html:      true,
-        trigger:   "hover focus",
-        placement: "top",
-        container: "body",
-      });
-    }
-
-    return () => {
-      if (instRef.current) {
-        try { instRef.current.dispose(); } catch (e) {}
-        instRef.current = null;
-      }
-    };
-  }, [title, content]);
-
-  return (
-    <i
-      ref={ref}
-      className={`bi ${icon} ms-1 ${className}`}
-      style={{ cursor: "pointer", ...style }}
-      tabIndex={0}
-      role="button"
-      aria-label={ariaLabel ?? title}
-    ></i>
-  );
-}
 
 // ── Reloj: horario establecido ──
 function HorarioIcon({ horario }) {

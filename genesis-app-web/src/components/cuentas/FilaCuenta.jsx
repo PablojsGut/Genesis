@@ -1,16 +1,21 @@
 import BadgeTipo from "./BadgeTipo.jsx";
 import SucursalesDots from "./SucursalesDots.jsx";
+import { useBootstrapPopover } from "../../hooks/useBootstrapPopover";
 
 const FilaCuenta = ({ cuenta, esMia = false, onEditar, onEliminar }) => {
   const esSupervisor = cuenta.tipo_cuenta?.toLowerCase() === "supervisor";
   const mostrarAcciones = !esMia && esSupervisor;
+
+  const refTuCuenta = useBootstrapPopover({ content: "Tu cuenta" });
+  const refCambiarSucursal = useBootstrapPopover({ content: "Cambiar sucursal" });
+  const refEliminar = useBootstrapPopover({ content: "Eliminar cuenta" });
 
   return (
     <tr className={esMia ? "table-active fw-semibold" : ""}>
       <td>
         <div className="d-flex align-items-center gap-2">
           {esMia && (
-            <span className="badge bg-success me-1" title="Tu cuenta">
+            <span ref={refTuCuenta} className="badge bg-success me-1">
               <i className="bi bi-person-fill"></i> Tú
             </span>
           )}
@@ -39,16 +44,16 @@ const FilaCuenta = ({ cuenta, esMia = false, onEditar, onEliminar }) => {
         {mostrarAcciones && (
           <div className="d-flex gap-1 justify-content-end">
             <button
+              ref={refCambiarSucursal}
               className="btn btn-outline-warning btn-sm"
               onClick={() => onEditar?.(cuenta)}
-              title="Cambiar sucursal"
             >
               <i className="bi bi-pencil"></i>
             </button>
             <button
+              ref={refEliminar}
               className="btn btn-outline-danger btn-sm"
               onClick={() => onEliminar?.(cuenta)}
-              title="Eliminar cuenta"
             >
               <i className="bi bi-trash"></i>
             </button>

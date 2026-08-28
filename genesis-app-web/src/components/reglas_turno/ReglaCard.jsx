@@ -1,4 +1,5 @@
 import React from "react";
+import { useBootstrapPopover } from "../../hooks/useBootstrapPopover";
 
 function calcularTotalHoras(entrada, salida) {
   if (!entrada || !salida) return "";
@@ -18,6 +19,9 @@ function ReglaCard({ regla, onEditar, onBorrar, borrando }) {
 
   const detalle = regla.DetalleDia || regla.DetalleDias || [];
   const diasOrdenados = [...detalle].sort((a, b) => a.num - b.num);
+
+  const refEditar = useBootstrapPopover({ content: "Editar" });
+  const refBorrar = useBootstrapPopover({ content: "Borrar" });
 
   return (
     <div className="card">
@@ -47,18 +51,18 @@ function ReglaCard({ regla, onEditar, onBorrar, borrando }) {
 
           <div className="d-flex gap-1 flex-shrink-0">
             <button
+              ref={refEditar}
               className="btn btn-outline-secondary btn-sm"
               onClick={() => onEditar(regla)}
               disabled={borrando}
-              title="Editar"
             >
               <i className="bi bi-pencil" />
             </button>
             <button
+              ref={refBorrar}
               className="btn btn-outline-danger btn-sm"
               onClick={() => onBorrar(regla)}
               disabled={borrando}
-              title="Borrar"
             >
               <i className="bi bi-trash" />
             </button>

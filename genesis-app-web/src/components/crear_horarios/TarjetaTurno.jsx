@@ -6,6 +6,7 @@ import { postHorario } from "../../utils/apis/api-app/post";
 import { deleteHorario } from "../../utils/apis/api-app/delete";
 import { evaluarAvisosLaborales, esDomingo } from "../../utils/validacionesLaborales";
 import Alerts from "../Alerts";
+import { useBootstrapPopover } from "../../hooks/useBootstrapPopover";
 
 // ── Helper: convierte "HH:MM" o "HH:MM:SS" a minutos desde medianoche ──
 const toMin = (hora) => {
@@ -63,6 +64,11 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
   });
 
   const [snapshot, setSnapshot] = useState(formData); // para cancelar
+
+  const refGuardar = useBootstrapPopover({ content: "Guardar" });
+  const refCancelar = useBootstrapPopover({ content: "Cancelar" });
+  const refEditar = useBootstrapPopover({ content: "Editar" });
+  const refEliminar = useBootstrapPopover({ content: "Eliminar" });
 
   const formatearMin = (min) => {
     const h = Math.floor(min / 60);
@@ -548,8 +554,8 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
             {editando ? (
               <>
                 <button
+                  ref={refGuardar}
                   className="btn btn-success btn-sm"
-                  title="Guardar"
                   onClick={() => handleGuardar()}
                   disabled={validando}
                 >
@@ -558,8 +564,8 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
                     : <i className="bi bi-check-lg"></i>}
                 </button>
                 <button
+                  ref={refCancelar}
                   className="btn btn-secondary btn-sm"
-                  title="Cancelar"
                   onClick={handleCancelar}
                 >
                   <i className="bi bi-x-lg"></i>
@@ -568,15 +574,15 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
             ) : (
               <>
                 <button
+                  ref={refEditar}
                   className="btn btn-outline-warning btn-sm"
-                  title="Editar"
                   onClick={handleEditar}
                 >
                   <i className="bi bi-pencil"></i>
                 </button>
                 <button
+                  ref={refEliminar}
                   className="btn btn-outline-danger btn-sm"
-                  title="Eliminar"
                   onClick={async () => {
                     // Solo llama a la API si es un turno existente (no uno nuevo sin guardar)
                     if (turno) {

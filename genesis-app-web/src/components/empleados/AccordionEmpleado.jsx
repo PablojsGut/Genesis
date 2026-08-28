@@ -1,7 +1,8 @@
 // src/components/empleados/AcordionEmpleado.jsx
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState } from "react";
 import DatosEmpleado from "./DatosEmpleado";
 import { putEstadoEmpleado } from "../../utils/apis/api-app/put.js";
+import { useBootstrapPopover } from "../../hooks/useBootstrapPopover";
 
 const ESTADOS = [
   { valor: "ACTIVO", label: "Marcar como Activo", clase: "btn-outline-success", icono: "bi-person-check" },
@@ -11,34 +12,7 @@ const ESTADOS = [
 
 // Botón de estado con popover de Bootstrap (patrón usado en BotonCubo.jsx / IconoPopover)
 function BotonEstado({ icono, clase, label, onClick }) {
-  const btnRef = useRef(null);
-  const popoverRef = useRef(null);
-
-  useEffect(() => {
-    const el = btnRef.current;
-    if (!el) return;
-
-    if (popoverRef.current) {
-      try { popoverRef.current.dispose(); } catch (e) {}
-      popoverRef.current = null;
-    }
-
-    if (window.bootstrap && window.bootstrap.Popover) {
-      popoverRef.current = new window.bootstrap.Popover(el, {
-        content: label,
-        trigger: "hover focus",
-        placement: "top",
-        container: "body",
-      });
-    }
-
-    return () => {
-      if (popoverRef.current) {
-        try { popoverRef.current.dispose(); } catch (e) {}
-        popoverRef.current = null;
-      }
-    };
-  }, [label]);
+  const btnRef = useBootstrapPopover({ content: label, trigger: "hover focus", placement: "top" });
 
   return (
     <button

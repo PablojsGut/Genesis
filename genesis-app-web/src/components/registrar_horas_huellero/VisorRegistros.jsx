@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { getRegistrosHuelleroPorRango } from "../../utils/apis/api-app/get";
 import { getCalendario } from "../../utils/apis/calendario";
 import mesesJson from "../../assets/meses.json";
+import IconoPopover from "../common/IconoPopover";
 
 const DIAS_SEMANA = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
@@ -53,51 +54,6 @@ function badgeTipo(tipo) {
     case "SIN MARCA": return "bg-danger";
     default: return "bg-secondary";
   }
-}
-
-// ── Icono genérico con popover (hover/focus) ── (patrón de SemanaTabla)
-function IconoPopover({ icon, className = "", style = {}, title = "", content, ariaLabel }) {
-  const ref = useRef(null);
-  const instRef = useRef(null);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-
-    if (instRef.current) {
-      try { instRef.current.dispose(); } catch (e) {}
-      instRef.current = null;
-    }
-
-    if (window.bootstrap && window.bootstrap.Popover) {
-      instRef.current = new window.bootstrap.Popover(el, {
-        title,
-        content,
-        html: true,
-        trigger: "hover focus",
-        placement: "top",
-        container: "body",
-      });
-    }
-
-    return () => {
-      if (instRef.current) {
-        try { instRef.current.dispose(); } catch (e) {}
-        instRef.current = null;
-      }
-    };
-  }, [title, content]);
-
-  return (
-    <i
-      ref={ref}
-      className={`bi ${icon} ms-1 ${className}`}
-      style={{ cursor: "pointer", ...style }}
-      tabIndex={0}
-      role="button"
-      aria-label={ariaLabel ?? title}
-    ></i>
-  );
 }
 
 // ── Estrella: feriado irrenunciable ──
