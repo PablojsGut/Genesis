@@ -40,23 +40,33 @@
                 "label": "Crear Horarios",
                 "steps": [
                     { 
-                        "title": "Seleccionar día", 
+                        "title": "¿Qué puedo hacer en este módulo?", 
+                        "text": "En este módulo puedes planificar y personalizar los horarios de tus colaboradores de manera sencilla, asignando turnos por función. Se sincroniza la información en tiempo real cada 30 segundos, permitiéndote filtrar vistas, auditar la distribución de horas en múltiples sucursales y asegurar el cumplimiento de la normativa laboral mediante alertas de exclamación (!).", 
+                        "media": { "type": "youtube", "videoId": "" } 
+                    },
+                    { 
+                        "title": "Seleccionar Día", 
                         "text": "Para establecer los horarios, puedes navegar libremente entre los meses y seleccionar el día correspondiente en el calendario semanal. Esto te permitirá configurar un horario personalizado para la fecha elegida.", 
                         "media": { "type": "gif", "src": "" } 
                     },
                     { 
-                        "title": "Asignar turno", 
+                        "title": "Asignar Turno", 
                         "text": "Para asignar un turno a un empleado, haz clic en el botón <b><i>\"Agregar turno\"</i></b> dentro de la tarjeta Turnos horario. En la ventana emergente, selecciona el empleado, asigna su función e ingresa la hora de entrada y salida. Por último, haz clic en <b><i>\"Guardar\"</i></b> para actualizar el horario de la semana seleccionada.", 
                         "media": { "type": "gif", "src": "" } 
                     },
                     {
-                        "title": "Filtros asignación turno",
+                        "title": "Filtros Asignación Turno",
                         "text": "• <b>Por sucursal:</b> Haz clic derecho sobre el menú desplegable de Empleado.\n• <b>Por función:</b> Selecciona la función deseada antes de elegir al empleado.\n\n<i><b>Nota:</b> Si seleccionas una función que no corresponde al empleado previamente elegido, la selección del empleado se borrará automáticamente.</i>",
                         "media": { "type": "gif", "src": "" }
                     },
                     { 
-                        "title": "Horario semanal", 
+                        "title": "Tabla Horario Semanal", 
                         "text": "En la tabla del horario semanal puedes consultar los turnos de cada empleado, junto con su función y la indicación de si trabaja en otra sucursal. Además, puedes aplicar filtros para mostrar u ocultar funciones específicas o sucursales adicionales según lo requieras.\n\n<i><b>Nota:</b> La tabla se actualiza automáticamente cada <b>30 segundos</b> para reflejar cambios realizados por otros usuarios, como nuevos turnos agregados en la misma sucursal o la asignación de un empleado a otra sucursal.</i>", 
+                        "media": { "type": "gif", "src": "" } 
+                    },
+                    { 
+                        "title": "Resumen Horas Semanales", 
+                        "text": "En esta vista se despliegan únicamente los empleados con turnos asignados para el día y la sucursal seleccionados. Para cada trabajador se detalla:\n\n• <b>Control de jornada:</b> Resumen de horas semanales programadas, indicando las horas faltantes para cumplir su jornada contractual o las horas extraordinarias acumuladas.\n• <b>Alertas de cumplimiento legal:</b> Iconos de advertencia (!) que detectan posibles infracciones al Código del Trabajo (por ejemplo, jornadas superiores a 10 horas diarias o el no otorgamiento de al menos dos domingos libres en el mes).", 
                         "media": { "type": "gif", "src": "" } 
                     }
                 ]
@@ -65,14 +75,52 @@
                 "id": "ver-horarios",
                 "label": "Ver Horarios",
                 "steps": [
-                    { "title": "Ver Horarios", "text": "[Completar explicación de Ver Horarios]", "media": { "type": "gif", "src": "" } }
+                    { 
+                        "title": "¿Qué puedo ver en este módulo?", 
+                        "text": "En este módulo podrás consultar los horarios de trabajo y revisar el resumen de horas asignadas a cada empleado para la sucursal y la semana seleccionadas.", 
+                        "media": { "type": "youtube", "videoId": "" } 
+                    },
+                    { 
+                        "title": "Selecciona la Semana", 
+                        "text": "Selecciona la semana que deseas consultar para visualizar los horarios de las distintas sucursales. El listado especifica el número de semana y el rango exacto de días que comprende. Además, puedes navegar libremente entre los distintos meses para revisar horarios pasados o consultar las semanas ya creadas en el futuro.", 
+                        "media": { "type": "gif", "src": "" } 
+                    },
+                    { 
+                        "title": "Tabla Horario Semanal", 
+                        "text": "Permite seleccionar la sucursal deseada para consultar el horario de la semana elegida. En la tabla se visualizan los turnos de cada empleado, su función e indicadores si laboran en otra sucursal. Además, incluye filtros para mostrar u ocultar funciones específicas o sucursales secundarias.\n\n<i><b>Nota:</b> La tabla se actualiza automáticamente cada <b>30 segundos</b> para reflejar cambios realizados por otros usuarios, como nuevos turnos agregados en la misma sucursal o la asignación de un empleado a otra sucursal.</i>", 
+                        "media": { "type": "gif", "src": "" } 
+                    },
+                    { 
+                        "title": "Descargar y Compartir", 
+                        "text": "Los horarios cuentan con herramientas para compartir y guardar la información de manera rápida:\n\n• <b>Descargar como imagen:</b> Permite exportar la tabla del horario seleccionado en formato JPEG.\n• <b>Compartir:</b> Permite enviar el horario directamente a otras aplicaciones instaladas en tu equipo.", 
+                        "media": { "type": "gif", "src": "" } 
+                    },
+                    { 
+                        "title": "Resumen Horas Semanales", 
+                        "text": "En esta vista se despliegan únicamente los empleados que tienen turnos programados durante la semana y sucursal seleccionadas. Para cada trabajador se detalla:\n\n• <b>Control de jornada y sucursales:</b> Resumen de las horas semanales asignadas, detallando el desglose de horas a realizar en cada sucursal (si presta servicios en más de una), así como las horas faltantes para cumplir su jornada contractual o las horas extraordinarias acumuladas.\n• <b>Alertas de cumplimiento legal:</b> Iconos de advertencia (!) que detectan posibles infracciones al Código del Trabajo (por ejemplo, jornadas superiores a 10 horas diarias o el no otorgamiento de al menos dos domingos libres en el mes).", 
+                        "media": { "type": "gif", "src": "" } 
+                    }
                 ]
             },
             {
                 "id": "administrar-reglas-turno",
                 "label": "Administrar Reglas Turno",
                 "steps": [
-                    { "title": "Administrar Reglas Turno", "text": "[Completar explicación de Administrar Reglas Turno]", "media": { "type": "youtube", "videoId": "" } }
+                    { 
+                        "title": "¿Qué es una regla de turno?", 
+                        "text": "En este módulo puedes establecer las reglas predeterminadas de entrada y salida para cada día de la semana. Por ejemplo, si los días lunes la jornada fija es de 11:00 a 18:00, esta configuración queda registrada como el estándar operativo del sistema.", 
+                        "media": { "type": "youtube", "videoId": "" } 
+                    },
+                    { 
+                        "title": "Crear Regla Turno", 
+                        "text": "Para crear una regla de turno, selecciona primero el tipo de turno deseado y presiona el botón <b><i>\"Agregar regla\"</i></b>. A continuación, asigna un nombre identificativo, configura la hora de entrada y salida, y selecciona los días de la semana en los que se repetirá esta programación.", 
+                        "media": { "type": "gif", "src": "" } 
+                    },
+                    { 
+                        "title": "Ver Regla Turno", 
+                        "text": "Al seleccionar un turno para un empleado, la hora de entrada y salida se completarán automáticamente según la regla definida para ese tipo de turno y día.\n\n<i><b>Nota:</b> Puedes modificar manualmente los horarios de entrada y salida directamente en la tarjeta de creación de turno, lo cual es útil para gestionar excepciones en el horario del trabajador.</i>", 
+                        "media": { "type": "gif", "src": "" } 
+                    }
                 ]
             }
         ]
@@ -105,14 +153,22 @@
                 "id": "ver-empleados",
                 "label": "Ver Empleados",
                 "steps": [
-                    { "title": "Ver Empleados", "text": "[Completar explicación de Ver Empleados]", "media": { "type": "image", "src": "" } }
+                    { 
+                        "title": "¿Qué puedo ver en este módulo?", 
+                        "text": "En este módulo podrás visualizar a todos los empleados pertenecientes a la sucursal seleccionada. Para cada trabajador se muestran sus datos generales (nombre, RUT y contacto), su dirección geolocalizada en un mapa, el detalle de su jornada y funciones, así como está registrado en el huellero de asistencia de cada sucursal.", 
+                        "media": { "type": "youtube", "videoId": "" } 
+                    }
                 ]
             },
             {
                 "id": "ingresar-empleado",
                 "label": "Ingresar Empleado",
                 "steps": [
-                    { "title": "Ingresar Empleado", "text": "[Completar explicación de Ingresar Empleado]", "media": { "type": "youtube", "videoId": "" } }
+                    { 
+                        "title": "¿Cómo se ingresan empleados?", 
+                        "text": "Puedes incorporar nuevos colaboradores al sistema mediante un formulario de registro. Solo debes completar los campos obligatorios, seleccionar la sucursal asignada y definir tanto su tipo de jornada como su función.", 
+                        "media": { "type": "youtube", "videoId": "" } 
+                    }
                 ]
             }
         ]

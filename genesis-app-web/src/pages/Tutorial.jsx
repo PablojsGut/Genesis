@@ -49,7 +49,7 @@ function Tutorial() {
                 </button>
 
                 {section.subitems && section.id === activeSection.id && (
-                  <div className="nav flex-column gap-1 ms-3 mt-1">
+                  <div className="nav flex-column gap-1 ms-3 mt-1 tutorial-tree">
                     {section.subitems.map((sub) => (
                       <button
                         key={sub.id}

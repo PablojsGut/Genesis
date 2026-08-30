@@ -127,8 +127,38 @@
   }
 }
 
-/* Permite que los \n del texto de tutorial.json (renderizado como HTML,
-   ver Tutorial.jsx) generen saltos de línea reales. */
+/* La app hereda text-align:center de #root (plantilla base de Vite). El
+   texto de cada paso del tutorial necesita ir a la izquierda, como un
+   documento normal — los títulos (h3/h4) se mantienen centrados. También
+   permite que los \n del texto (renderizado como HTML, ver Tutorial.jsx)
+   generen saltos de línea reales. */
 .tutorial-step-text {
   white-space: pre-line;
+  text-align: left;
+}
+
+/* Diseño de árbol para los sub-items del nav del tutorial: línea vertical +
+   una ramita horizontal por ítem, conectando cada sub-item a su sección. */
+.tutorial-tree {
+  position: relative;
+  padding-left: 1rem;
+}
+.tutorial-tree::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  border-left: 1px solid var(--bs-border-color, #dee2e6);
+}
+.tutorial-tree .nav-link {
+  position: relative;
+}
+.tutorial-tree .nav-link::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: -1rem;
+  width: 0.75rem;
+  border-top: 1px solid var(--bs-border-color, #dee2e6);
 }
