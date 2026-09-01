@@ -7,6 +7,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
 } from "react";
@@ -104,7 +105,9 @@ export const AuthProvider = ({ children }) => {
     });
   }, []);
 
-  const value = {
+  // Memoizado para que los consumidores de useAuth() no se re-rendericen en
+  // cada render de AuthProvider cuando la sesión no cambió.
+  const value = useMemo(() => ({
     loading,
     authenticated: !!session,
     usuario: session?.usuario ?? null,
@@ -114,7 +117,7 @@ export const AuthProvider = ({ children }) => {
     logout,
     refresh,
     updateUsuario,
-  };
+  }), [loading, session, login, logout, refresh, updateUsuario]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

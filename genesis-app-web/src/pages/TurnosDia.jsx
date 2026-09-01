@@ -11,6 +11,19 @@ import BotonCubo from "../components/BotonCubo";
 
 const INTERVALO_MS = 30000;
 
+// minutos "HH:MM[:SS]" (soporta >24h como "44:00:00") — funciones puras, sin
+// dependencias del componente, para no invalidar los useCallback que las usan.
+const _toMin = (hora) => {
+  if (!hora) return 0;
+  const [h, m] = hora.split(":").map(Number);
+  return h * 60 + m;
+};
+const _minTurno = (entrada, salida) => {
+  let total = _toMin(salida) - _toMin(entrada);
+  if (total < 0) total += 1440;
+  return total;
+};
+
 function TurnosDia() {
   const [turnosPorTipo, setTurnosPorTipo] = useState({});
   const [tiposTurno, setTiposTurno] = useState([]);
@@ -128,7 +141,12 @@ function TurnosDia() {
         format(domingo)
       );
 
-      setHorariosSemana(data || []);
+      // Evita un re-render (y el recálculo de HorarioTabla) si el poll de 30s
+      // trajo exactamente los mismos datos que ya estaban en pantalla.
+      setHorariosSemana(prev => {
+        const next = data || [];
+        return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
+      });
 
     } catch (err) {
 
@@ -210,6 +228,48 @@ function TurnosDia() {
 
     return () => clearInterval(intervalo);
   }, [cargarHorarios]);
+
+  // Acumulado semanal del empleado (todas las sucursales) + tope de su jornada.
+  // excluirEnFecha/ExcluirEnSucursal permiten descontar el turno que se está
+  // editando para no contarlo dos veces.
+  // NOTA: definido antes del `if (!dia)` de abajo porque useCallback es un
+  // hook y no puede llamarse condicionalmente.
+  const obtenerResumenSemanalEmpleado = useCallback((idEmpleado, { excluirFecha = null, excluirSucursal = null } = {}) => {
+    let minutos = 0;
+    let topeMin = null; // null = por hora (sin tope)
+    let jornada = null;
+
+    horariosSemana.forEach((suc) => {
+      suc.horarios?.forEach((d) => {
+        d.empleados?.forEach((e) => {
+          if (e.id_empleado !== Number(idEmpleado)) return;
+          // captura jornada/tope (igual para todos sus registros de la semana)
+          if (e.cant_horas !== undefined) {
+            topeMin = e.cant_horas ? _toMin(e.cant_horas) : null;
+          }
+          if (e.jornada !== undefined) jornada = e.jornada;
+          // descuenta el turno en edición
+          if (excluirFecha && d.dia === excluirFecha && suc.id_sucursal === excluirSucursal) return;
+          minutos += _minTurno(e.hora_entrada, e.hora_salida);
+        });
+      });
+    });
+
+    return { minutos, topeMin, jornada };
+  }, [horariosSemana]);
+
+  // Fechas "YYYY-MM-DD" que el empleado ya tiene trabajadas en la semana visible
+  // (todas las sucursales del local). NO incluye el turno que se está creando.
+  const obtenerFechasSemanaEmpleado = useCallback((idEmpleado) => {
+    const fechas = new Set();
+    horariosSemana.forEach((suc) => {
+      suc.horarios?.forEach((d) => {
+        const trabaja = d.empleados?.some((e) => e.id_empleado === Number(idEmpleado));
+        if (trabaja) fechas.add(d.dia); // "YYYY-MM-DD"
+      });
+    });
+    return fechas;
+  }, [horariosSemana]);
 
   if (!dia) {
     return <h3 className="text-center mt-5">No hay datos del día</h3>;
@@ -327,58 +387,6 @@ function TurnosDia() {
       hora_salida:  regla.hora_salida,
     };
   };
-
-  // minutos "HH:MM[:SS]" (soporta >24h como "44:00:00")
-const _toMin = (hora) => {
-  if (!hora) return 0;
-  const [h, m] = hora.split(":").map(Number);
-  return h * 60 + m;
-};
-const _minTurno = (entrada, salida) => {
-  let total = _toMin(salida) - _toMin(entrada);
-  if (total < 0) total += 1440;
-  return total;
-};
-
-// Acumulado semanal del empleado (todas las sucursales) + tope de su jornada.
-// excluirEnFecha/ExcluirEnSucursal permiten descontar el turno que se está
-// editando para no contarlo dos veces.
-const obtenerResumenSemanalEmpleado = (idEmpleado, { excluirFecha = null, excluirSucursal = null } = {}) => {
-  let minutos = 0;
-  let topeMin = null; // null = por hora (sin tope)
-  let jornada = null;
-
-  horariosSemana.forEach((suc) => {
-    suc.horarios?.forEach((d) => {
-      d.empleados?.forEach((e) => {
-        if (e.id_empleado !== Number(idEmpleado)) return;
-        // captura jornada/tope (igual para todos sus registros de la semana)
-        if (e.cant_horas !== undefined) {
-          topeMin = e.cant_horas ? _toMin(e.cant_horas) : null;
-        }
-        if (e.jornada !== undefined) jornada = e.jornada;
-        // descuenta el turno en edición
-        if (excluirFecha && d.dia === excluirFecha && suc.id_sucursal === excluirSucursal) return;
-        minutos += _minTurno(e.hora_entrada, e.hora_salida);
-      });
-    });
-  });
-
-  return { minutos, topeMin, jornada };
-};
-
-// Fechas "YYYY-MM-DD" que el empleado ya tiene trabajadas en la semana visible
-// (todas las sucursales del local). NO incluye el turno que se está creando.
-const obtenerFechasSemanaEmpleado = (idEmpleado) => {
-  const fechas = new Set();
-  horariosSemana.forEach((suc) => {
-    suc.horarios?.forEach((d) => {
-      const trabaja = d.empleados?.some((e) => e.id_empleado === Number(idEmpleado));
-      if (trabaja) fechas.add(d.dia); // "YYYY-MM-DD"
-    });
-  });
-  return fechas;
-};
 
   const diaActualISO = fechaParaApi(fecha); // "YYYY-MM-DD"
 
@@ -587,6 +595,11 @@ const obtenerFechasSemanaEmpleado = (idEmpleado) => {
                                       idx === i ? data : x
                                     )
                               }));
+                              // Refresca la grilla semanal (HorarioTabla) al toque, sin
+                              // esperar el poll de 30s. No se recarga turnosPorTipo aquí:
+                              // reordenaría por n_personal del servidor y remontaría
+                              // tarjetas hermanas, perdiendo ediciones en curso.
+                              cargarHorarioSemana();
                             }}
                             onEliminar={() => {
                               setTurnosPorTipo(prev => ({
@@ -595,6 +608,7 @@ const obtenerFechasSemanaEmpleado = (idEmpleado) => {
                                   prev[turno.id_tipo_turno]
                                     .filter((_, idx) => idx !== i)
                               }));
+                              cargarHorarioSemana();
                             }}
                           />
 

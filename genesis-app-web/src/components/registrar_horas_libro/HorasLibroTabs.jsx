@@ -20,7 +20,10 @@ function HorasLibroTabs({ semanas, mes, anio, idSucursal, mesInicio, anioInicio,
     if (mostrarLoading) setLoading(true);
     try {
       const data = await getHorasLibro(mesInicio, anioInicio, mesFin, anioFin);
-      setCacheData(data);
+      // Evita un re-render si el poll de 30s trajo exactamente los mismos datos.
+      setCacheData(prev =>
+        JSON.stringify(prev) === JSON.stringify(data) ? prev : data
+      );
       setUltimaActualizacion(new Date());
       cargadoRef.current = true; // 👈 marca como cargado
     } catch (err) {

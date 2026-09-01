@@ -1,4 +1,5 @@
 import { Op } from "sequelize";
+import { sequelize } from "../config/database.js";
 import Horario from "../models/Horario.js";
 import Color from "../models/Color.js";
 import Funcion from "../models/Funcion.js";
@@ -105,7 +106,7 @@ export default class HorarioService {
     });
   }
 
-  async updateHorario({ id_empleado, id_sucursal, fecha }, { hora_entrada, hora_salida, id_funcion, id_empleado: nuevo_id_empleado }) {
+  async updateHorario({ id_empleado, id_sucursal, fecha }, { hora_entrada, hora_salida, id_funcion, id_empleado_nuevo }) {
 
     const horario = await Horario.findOne({
       where: { id_empleado, id_sucursal, fecha }
@@ -117,9 +118,46 @@ export default class HorarioService {
     const nuevaSalida  = hora_salida  ?? horario.hora_salida;
     const total_hora   = calcularTotalHora(nuevaEntrada, nuevaSalida);
 
+    // Reasignar el turno a otro empleado: id_empleado es parte de la PK
+    // compuesta (id_empleado, id_sucursal, fecha), así que un simple
+    // instance.update() no sirve (Sequelize arma el WHERE con el valor ya
+    // mutado y no matchea ninguna fila). Se mueve el registro: crea la fila
+    // del nuevo empleado y borra la vieja, dentro de una transacción.
+    if (id_empleado_nuevo && id_empleado_nuevo !== id_empleado) {
+      const t = await sequelize.transaction();
+      try {
+        const existente = await Horario.findOne({
+          where: { id_empleado: id_empleado_nuevo, id_sucursal, fecha },
+          transaction: t
+        });
+        if (existente) {
+          throw new Error("El empleado seleccionado ya tiene un turno asignado ese día en esta sucursal.");
+        }
+
+        const nuevo = await Horario.create({
+          id_empleado:   id_empleado_nuevo,
+          id_sucursal,
+          fecha,
+          n_personal:    horario.n_personal,
+          hora_entrada:  nuevaEntrada,
+          hora_salida:   nuevaSalida,
+          total_hora,
+          id_tipo_turno: horario.id_tipo_turno,
+          id_funcion:    id_funcion || horario.id_funcion
+        }, { transaction: t });
+
+        await horario.destroy({ transaction: t });
+
+        await t.commit();
+        return nuevo;
+      } catch (err) {
+        await t.rollback();
+        throw err;
+      }
+    }
+
     return await horario.update({
-      ...(nuevo_id_empleado && { id_empleado: nuevo_id_empleado }),
-      ...(id_funcion         && { id_funcion }),
+      ...(id_funcion && { id_funcion }),
       hora_entrada: nuevaEntrada,
       hora_salida:  nuevaSalida,
       total_hora

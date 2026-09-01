@@ -1,5 +1,5 @@
 // src/components/ver_horarios/HorarioTabla.jsx
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useEffect, useMemo } from "react";
 import html2canvas from "html2canvas";
 
 const getContrastColor = (hex) => {
@@ -102,7 +102,10 @@ function HorarioTabla({
   mostrarAcciones = true,
   compacto = false   // 👈 modo denso para columnas estrechas (p.ej. TurnosDia en 1024px)
 }) {
-  const { empleados, funciones, sucursalesUsadas } = buildPivot(horariosSucursal, idSucursal, dataSucursales);
+  const { empleados, funciones, sucursalesUsadas } = useMemo(
+    () => buildPivot(horariosSucursal, idSucursal, dataSucursales),
+    [horariosSucursal, idSucursal, dataSucursales]
+  );
 
   // ── Tamaños de la tabla según densidad ──
   // En modo compacto se reducen fuentes, paddings y el ancho de la columna

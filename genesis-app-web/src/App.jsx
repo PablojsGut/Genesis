@@ -1,28 +1,30 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from "./context/AuthContext";
 import './App.css'; // Vite lo empaqueta en el CSS con hash (antes solo lo cargaba main.css vía /src/, roto en prod)
 
-import Login from './pages/Login';
 import Navbar from './components/Navbar';
-import Home from './pages/Home';
-import SeleccionarSucursal from './pages/SeleccionarSucursal';
-import Empleados from './pages/Empleados';
-import FormularioEmpleado from './pages/FormularioEmpleado';
-import CalendarioMes from './pages/CalendarioMes';
-import TurnosDia from './pages/TurnosDia';
-import SeleccionarSemana from './pages/SeleccionarSemana';
-import VerHorarios from './pages/VerHorarios';
 import ProtectedRoute from "./components/ProtectedRoute";
-import GestionSucursales from "./pages/GestionSucursales";
-import GestionCuentas from "./pages/GestionCuentas";
-import MiCuenta from "./pages/MiCuenta";
-import ImportarRegistros from "./pages/ImportarRegistros";
-import Cobros from "./pages/Cobros";
-import AdministrarReglasTurnos from "./pages/AdministrarReglasTurnos";
-import Tutorial from "./pages/Tutorial";
+import PageLoader from "./components/PageLoader";
 
-import "leaflet/dist/leaflet.css";
+// Carga perezosa por ruta: cada página se compila en su propio chunk y solo
+// se descarga cuando se visita, en vez de ir todas en el bundle inicial.
+const Login = lazy(() => import('./pages/Login'));
+const Home = lazy(() => import('./pages/Home'));
+const SeleccionarSucursal = lazy(() => import('./pages/SeleccionarSucursal'));
+const Empleados = lazy(() => import('./pages/Empleados'));
+const FormularioEmpleado = lazy(() => import('./pages/FormularioEmpleado'));
+const CalendarioMes = lazy(() => import('./pages/CalendarioMes'));
+const TurnosDia = lazy(() => import('./pages/TurnosDia'));
+const SeleccionarSemana = lazy(() => import('./pages/SeleccionarSemana'));
+const VerHorarios = lazy(() => import('./pages/VerHorarios'));
+const GestionSucursales = lazy(() => import('./pages/GestionSucursales'));
+const GestionCuentas = lazy(() => import('./pages/GestionCuentas'));
+const MiCuenta = lazy(() => import('./pages/MiCuenta'));
+const ImportarRegistros = lazy(() => import('./pages/ImportarRegistros'));
+const Cobros = lazy(() => import('./pages/Cobros'));
+const AdministrarReglasTurnos = lazy(() => import('./pages/AdministrarReglasTurnos'));
+const Tutorial = lazy(() => import('./pages/Tutorial'));
 
 function AppContent() {
   // El cierre de sesión por expiración/invalidez ya no se sondea decodificando
@@ -39,6 +41,7 @@ function AppContent() {
       )}
 
       <div className="container mt-5">
+        <Suspense fallback={<PageLoader />}>
         <Routes>
 
           {/* Pública */}
@@ -219,6 +222,7 @@ function AppContent() {
           />
 
         </Routes>
+        </Suspense>
       </div>
     </>
   );

@@ -330,8 +330,11 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
             id_empleado_nuevo: Number(formData.id_empleado)
           })
         });
-      } catch {
-        setAlerta({ tipo: "danger", mensaje: "Error al actualizar el horario. Intenta nuevamente." }); // 👈
+      } catch (err) {
+        setAlerta({
+          tipo: "danger",
+          mensaje: err.message || "Error al actualizar el horario. Intenta nuevamente." // 👈
+        });
         return;
       }
     } else {

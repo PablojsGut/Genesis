@@ -51,7 +51,12 @@ function VerHorarios() {
         toApiDate(fecha_inicio_raw),
         toApiDate(fecha_fin_raw)
       );
-      setDataSucursales(data || []);
+      // Evita un re-render (y el recálculo de HorarioTabla) si el poll de 30s
+      // trajo exactamente los mismos datos que ya estaban en pantalla.
+      setDataSucursales(prev => {
+        const next = data || [];
+        return JSON.stringify(prev) === JSON.stringify(next) ? prev : next;
+      });
       setUltimaActualizacion(new Date()); // 👈
     } catch (err) {
       console.error("Error cargando horarios:", err);
