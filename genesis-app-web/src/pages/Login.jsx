@@ -9,7 +9,7 @@ import { useAuth } from "../context/AuthContext";
 import LoginShowcase from "../components/login/LoginShowcase";
 import OtpInput from "../components/login/OtpInput";
 
-const DURACION_CODIGO_SEG = 5 * 60; // 5 minutos
+const DURACION_CODIGO_SEG = 1 * 60; // 1 minuto
 const COOLDOWN_REENVIO_SEG = 30;
 
 function Login() {
@@ -151,6 +151,13 @@ function Login() {
 
             {/* Logo */}
             <div className="text-center mb-5">
+              <img
+                src={`${import.meta.env.BASE_URL}icons/Genesis-logo.ico`}
+                alt="Genesis"
+                width={64}
+                height={64}
+                className="mb-2"
+              />
               <h1 className="fw-bold text-primary mb-2">Genesis</h1>
               <p className="text-muted">
                 {vista === "solicitar"

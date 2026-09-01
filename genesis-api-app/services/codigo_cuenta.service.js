@@ -7,7 +7,7 @@ import {
 } from "../middleware/security.js";
 import { getMailer } from "../config/mailer.js";
 
-const DURACION_MINUTOS = 5;
+const DURACION_MINUTOS = 1;
 const MAX_INTENTOS = 3;
 
 export default class CodigoCuentaService {

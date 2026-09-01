@@ -12,7 +12,9 @@ const LoginShowcase = () => {
     }, 5000);
 
     return () => clearInterval(interval);
-  }, []);
+    // Reinicia el temporizador cada vez que cambia el slide (auto o manual),
+    // para que un clic en un indicador no se vea "adelantado" por el próximo tick.
+  }, [index]);
 
   if (contenido.length === 0) return null;
 
@@ -68,14 +70,20 @@ const LoginShowcase = () => {
           {/* Indicadores */}
           <div className="d-flex gap-2 mt-4">
             {contenido.map((_, i) => (
-              <div
+              <button
                 key={i}
+                type="button"
+                aria-label={`Ir a la diapositiva ${i + 1}`}
+                onClick={() => setIndex(i)}
                 style={{
                   width: i === index ? "32px" : "10px",
                   height: "10px",
+                  padding: 0,
+                  border: "none",
                   borderRadius: "999px",
                   background: i === index ? "white" : "rgba(255,255,255,0.4)",
                   transition: "all .3s ease",
+                  cursor: "pointer",
                 }}
               />
             ))}

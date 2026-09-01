@@ -27,7 +27,14 @@ const Navbar = ({ menu = navbarData }) => {
       <div className="container-fluid">
 
         {/* BRAND */}
-        <Link className="navbar-brand fw-bold" to="/">
+        <Link className="navbar-brand fw-bold d-flex align-items-center" to="/">
+          <img
+            src={`${import.meta.env.BASE_URL}icons/Genesis-logo.ico`}
+            alt="Genesis"
+            width={28}
+            height={28}
+            className="me-2"
+          />
           {usuario && usuario.local_nombre
             ? `Genesis: ${usuario.local_nombre}`
             : "Genesis"}
