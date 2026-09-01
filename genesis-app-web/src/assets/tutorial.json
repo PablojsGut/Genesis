@@ -133,7 +133,31 @@
                 "id": "registrar-asistencias-huellero",
                 "label": "Registrar Asistencias Huellero",
                 "steps": [
-                    { "title": "Registrar Asistencias Huellero", "text": "[Completar explicación de Registrar Asistencias Huellero]", "media": { "type": "gif", "src": "" } }
+                    { 
+                        "title": "¿Cómo reconoce Genesis las entradas, salidas y atrasos desde el huellero?", 
+                        "text": "Al importar el <i><b>\"Informe de Asistencias\"</b></i> generado por el huellero de la sucursal correspondiente. Para un procesamiento correcto, los trabajadores deben estar vinculados con su <i><b>nombre</b></i> y <i><b>ID de huellero</b></i> dentro del módulo <i><b>\"Ver Empleados\"</i></b>.\nUna vez cargado el informe, Genesis identifica automáticamente si cada marca corresponde a una entrada o salida según los turnos configurados previamente en <i><b>\"Crear Horarios\"</b></i>, calculando de forma precisa si existen retrasos o tiempo extraordinario.", 
+                        "media": { "type": "youtube", "videoId": "" } 
+                    },
+                    { 
+                        "title": "Importar Informe de Asistencias", 
+                        "text": "Para importar la información, simplemente haz clic en <i><b>\"Seleccionar archivo\"</i></b> y sube el informe de asistencia. A continuación, Genesis cargará y vinculará automáticamente los datos de marcaje con la fecha y el empleado que corresponda.\n\n<i><b>Nota:</b> Si el informe contiene errores de formato o datos faltantes, Genesis mostrará un mensaje de advertencia indicando los problemas encontrados.</i>", 
+                        "media": { "type": "gif", "src": "" } 
+                    },
+                    { 
+                        "title": "Importar Informe de Asistencias", 
+                        "text": "Permite revisar la información cargada aplicando los siguientes criterios:\n\n• <b>Filtro por mes:</b> Navega libremente entre distintos meses para consultar los registros de asistencia previamente importados.\n• <b>Filtro por empleado:</b> Selecciona a un colaborador específico dentro del mes elegido para inspeccionar en detalle el historial de sus marcas.", 
+                        "media": { "type": "gif", "src": "" } 
+                    },
+                    { 
+                        "title": "Importar Informe de Asistencias", 
+                        "text": "La tabla de registros despliega el desglose detallado de cada marca cargada, estructurado en las siguientes columnas:\n\n• <b>Fecha:</b> Indica la fecha específica en que se realizó el registro.\n• <b>Hora esperada:</b> Muestra el horario teorico o programado según el turno asignado para esa marca.\n• <b>Hora marca:</b> Registra la hora exacta en la que el colaborador marcó en el dispositivo biométrico.\n• <b>Tipo:</b> Identifica si la marca corresponde a una Entrada, Salida o si se encuentra Sin horario asignado.\n• <b>Retraso:</b> Calcula la diferencia de tiempo en caso de que la marca sea posterior a la Hora esperada de entrada o previa a la de salida.\n• <b>Extra:</b> Muestra el tiempo adicional trabajado respecto a la Hora esperada de entrada o salida.", 
+                        "media": { "type": "gif", "src": "" } 
+                    },
+                    { 
+                        "title": "Resumen Mensual de Asistencia del Empleado", 
+                        "text": "En la sección inferior de la tabla se despliega una tarjeta de consolidado mensual del trabajador seleccionado, la cual incluye los siguientes indicadores:\n\n• <b>Conteo de marcas:</b> Registra el total de marcajes realizados y la cantidad de sin marcas (ausencias o marcajes faltantes en días donde existía un turno programado).\n• <b>Balances de tiempo:</b> Sumatoria total del tiempo acumulado por concepto de atrasos y horas extraordinarias, calculados en relación con las horas de entrada y salida de su horario asignado.\n• <b>Alertas especiales:</b> Identifica y notifica si se registraron marcajes en fechas excepcionales, como el cumpleaños del trabajador o un feriado irrenunciable.", 
+                        "media": { "type": "gif", "src": "" } 
+                    }
                 ]
             },
             {

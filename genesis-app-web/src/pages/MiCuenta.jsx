@@ -130,54 +130,6 @@ function MiCuenta() {
           </form>
         </div>
       </div>
-
-      {/* ── Cambiar contraseña ───────────────────────────────────── */}
-      <div className="card shadow-sm">
-        <div className="card-header fw-bold">
-          <i className="bi bi-lock me-2"></i>Cambiar contraseña
-        </div>
-        <div className="card-body">
-          {errorPsw && (
-            <div className="alert alert-danger py-2">{errorPsw}</div>
-          )}
-          <form onSubmit={handleGuardarPsw}>
-            <div className="mb-3">
-              <label className="form-label">Contraseña actual</label>
-              <input
-                type="password"
-                className="form-control"
-                value={formPsw.psw_actual}
-                onChange={(e) => setFormPsw((p) => ({ ...p, psw_actual: e.target.value }))}
-              />
-            </div>
-            <div className="mb-3">
-              <label className="form-label">Nueva contraseña</label>
-              <input
-                type="password"
-                className="form-control"
-                value={formPsw.psw_nueva}
-                onChange={(e) => setFormPsw((p) => ({ ...p, psw_nueva: e.target.value }))}
-              />
-              <small className="text-muted">Entre 8 y 15 caracteres</small>
-            </div>
-            <div className="mb-3">
-              <label className="form-label">Confirmar nueva contraseña</label>
-              <input
-                type="password"
-                className="form-control"
-                value={formPsw.psw_confirm}
-                onChange={(e) => setFormPsw((p) => ({ ...p, psw_confirm: e.target.value }))}
-              />
-            </div>
-            <div className="d-flex justify-content-end">
-              <button className="btn btn-primary btn-sm" disabled={guardando}>
-                <i className="bi bi-shield-lock me-1"></i>
-                {guardando ? "Guardando..." : "Cambiar contraseña"}
-              </button>
-            </div>
-          </form>
-        </div>
-      </div>
     </div>
   );
 }
