@@ -1,26 +1,18 @@
+// src/pages/MiCuenta.jsx
 import { useEffect, useState } from "react";
 import { getMiCuenta } from "../utils/apis/api-app/get";
-import { putMiCuenta } from "../utils/apis/api-app/put";
-import Alerts from "../components/Alerts";
-import { useAuth } from "../context/AuthContext";
+import BadgeTipo from "../components/cuentas/BadgeTipo.jsx";
+import SucursalesDots from "../components/cuentas/SucursalesDots.jsx";
 
 function MiCuenta() {
-  const { updateUsuario } = useAuth();
   const [data, setData]       = useState(null);
   const [loading, setLoading] = useState(true);
-  const [alerta, setAlerta]   = useState(null);
-  const [guardando, setGuardando] = useState(false);
-
-  const [formDatos, setFormDatos] = useState({ nombre: "", apellido: "" });
-  const [formPsw, setFormPsw]     = useState({ psw_actual: "", psw_nueva: "", psw_confirm: "" });
-  const [errorPsw, setErrorPsw]   = useState("");
 
   useEffect(() => {
     const cargar = async () => {
       try {
         const res = await getMiCuenta();
         setData(res);
-        setFormDatos({ nombre: res.nombre, apellido: res.apellido });
       } catch (err) {
         console.error(err);
       } finally {
@@ -29,52 +21,6 @@ function MiCuenta() {
     };
     cargar();
   }, []);
-
-  const handleGuardarDatos = async (e) => {
-    e.preventDefault();
-    if (!formDatos.nombre.trim() || !formDatos.apellido.trim()) {
-      setAlerta({ tipo: "danger", mensaje: "Nombre y apellido son obligatorios" });
-      return;
-    }
-    setGuardando(true);
-    setAlerta(null);
-    try {
-      await putMiCuenta({ nombre: formDatos.nombre, apellido: formDatos.apellido });
-      setAlerta({ tipo: "success", mensaje: "Datos actualizados correctamente" });
-
-      // Refleja el cambio en el Navbar (sesión en memoria, ya no en localStorage).
-      updateUsuario({ nombre: formDatos.nombre, apellido: formDatos.apellido });
-    } catch (err) {
-      setAlerta({ tipo: "danger", mensaje: err.message });
-    } finally {
-      setGuardando(false);
-    }
-  };
-
-  const handleGuardarPsw = async (e) => {
-    e.preventDefault();
-    setErrorPsw("");
-
-    if (!formPsw.psw_actual) { setErrorPsw("Ingresa tu contraseña actual"); return; }
-    if (!formPsw.psw_nueva)  { setErrorPsw("Ingresa la nueva contraseña");   return; }
-    if (formPsw.psw_nueva.length < 8 || formPsw.psw_nueva.length > 15) {
-      setErrorPsw("La nueva contraseña debe tener entre 8 y 15 caracteres"); return;
-    }
-    if (formPsw.psw_nueva !== formPsw.psw_confirm) {
-      setErrorPsw("Las contraseñas no coinciden"); return;
-    }
-
-    setGuardando(true);
-    try {
-      await putMiCuenta({ psw_actual: formPsw.psw_actual, psw_nueva: formPsw.psw_nueva });
-      setAlerta({ tipo: "success", mensaje: "Contraseña actualizada correctamente" });
-      setFormPsw({ psw_actual: "", psw_nueva: "", psw_confirm: "" });
-    } catch (err) {
-      setErrorPsw(err.message);
-    } finally {
-      setGuardando(false);
-    }
-  };
 
   if (loading) {
     return (
@@ -85,49 +31,51 @@ function MiCuenta() {
     );
   }
 
+  const iniciales = `${data?.nombre?.[0] ?? ""}${data?.apellido?.[0] ?? ""}`.toUpperCase();
+
   return (
-    <div className="container mt-4" style={{ maxWidth: 600 }}>
-      <h3 className="mb-1">
-        <i className="bi bi-gear me-2"></i>Mi Cuenta
+    <div className="container mt-4" style={{ maxWidth: 640 }}>
+      <h3 className="mb-4">
+        <i className="bi bi-person-vcard me-2"></i>Mi Cuenta
       </h3>
-      <p className="text-muted small mb-4">{data?.mail} — <span className="text-capitalize">{data?.tipo_cuenta}</span></p>
 
-      {alerta && (
-        <Alerts tipo={alerta.tipo} mensaje={alerta.mensaje} onClose={() => setAlerta(null)} />
-      )}
+      <div className="card shadow-sm">
+        <div className="card-body p-4">
+          {/* ── Encabezado de perfil ──────────────────────────────── */}
+          <div className="d-flex align-items-center gap-3 mb-4">
+            <div
+              className="rounded-circle bg-primary bg-opacity-10 text-primary fw-bold d-flex align-items-center justify-content-center flex-shrink-0"
+              style={{ width: 64, height: 64, fontSize: "1.5rem" }}
+            >
+              {iniciales}
+            </div>
+            <div>
+              <div className="fs-5 fw-semibold lh-sm">{data?.nombre} {data?.apellido}</div>
+              <BadgeTipo tipo={data?.tipo_cuenta} />
+            </div>
+          </div>
 
-      {/* ── Datos personales ─────────────────────────────────────── */}
-      <div className="card shadow-sm mb-4">
-        <div className="card-header fw-bold">
-          <i className="bi bi-person me-2"></i>Datos personales
-        </div>
-        <div className="card-body">
-          <form onSubmit={handleGuardarDatos}>
-            <div className="row mb-3">
-              <div className="col-md-6">
-                <label className="form-label">Nombre</label>
-                <input
-                  className="form-control"
-                  value={formDatos.nombre}
-                  onChange={(e) => setFormDatos((p) => ({ ...p, nombre: e.target.value }))}
-                />
-              </div>
-              <div className="col-md-6">
-                <label className="form-label">Apellido</label>
-                <input
-                  className="form-control"
-                  value={formDatos.apellido}
-                  onChange={(e) => setFormDatos((p) => ({ ...p, apellido: e.target.value }))}
-                />
-              </div>
-            </div>
-            <div className="d-flex justify-content-end">
-              <button className="btn btn-primary btn-sm" disabled={guardando}>
-                <i className="bi bi-save me-1"></i>
-                {guardando ? "Guardando..." : "Guardar cambios"}
-              </button>
-            </div>
-          </form>
+          <hr className="mb-4" />
+
+          {/* ── Detalles de la cuenta ─────────────────────────────── */}
+          <dl className="row mb-0 gy-3">
+            <dt className="col-4 col-sm-3 text-muted fw-normal">
+              <i className="bi bi-envelope me-2"></i>Correo
+            </dt>
+            <dd className="col-8 col-sm-9 mb-0">{data?.mail}</dd>
+
+            <dt className="col-4 col-sm-3 text-muted fw-normal">
+              <i className="bi bi-shop me-2"></i>Local
+            </dt>
+            <dd className="col-8 col-sm-9 mb-0">{data?.local_nombre ?? "—"}</dd>
+
+            <dt className="col-4 col-sm-3 text-muted fw-normal">
+              <i className="bi bi-geo-alt me-2"></i>Sucursales
+            </dt>
+            <dd className="col-8 col-sm-9 mb-0">
+              <SucursalesDots sucursales={data?.sucursales} />
+            </dd>
+          </dl>
         </div>
       </div>
     </div>

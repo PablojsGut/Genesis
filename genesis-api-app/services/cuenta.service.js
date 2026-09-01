@@ -487,6 +487,18 @@ export default class CuentaService {
       include: [
         { model: TipoCuenta, as: "rol", attributes: ["tipo_cuenta"] },
         { model: Local, attributes: ["nombre_local"] },
+        {
+          model: DetalleCuentaSucursal,
+          attributes: ["id_sucursal", "registro"],
+          separate: true,
+          include: [
+            {
+              model: Sucursal,
+              attributes: ["nombre"],
+              include: [{ model: Color, attributes: ["codigo_css"] }],
+            },
+          ],
+        },
       ],
     });
 
@@ -505,6 +517,11 @@ export default class CuentaService {
       local: plain.id_local,                   // local numérico
       rol_nombre: plain.rol?.tipo_cuenta ?? null,
       local_nombre: plain.Local?.nombre_local ?? null,
+      sucursales: (plain.DetalleCuentaSucursals ?? []).map((d) => ({
+        id_sucursal: d.id_sucursal,
+        nombre: d.Sucursal?.nombre ?? null,
+        codigo_css: d.Sucursal?.Color?.codigo_css ?? null,
+      })),
     };
   }
 

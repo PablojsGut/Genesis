@@ -209,17 +209,24 @@ function VisorRegistros({ idSucursal, recargarToken }) {
     const tsEntrada = new Date(`${h.fecha}T${h.hora_entrada}`);
     const tsSalida = new Date(`${h.fecha}T${h.hora_salida}`);
     if (tsSalida <= tsEntrada) tsSalida.setDate(tsSalida.getDate() + 1);
-    ranurasEsperadas.push({ ts: tsEntrada, tipo: "ENTRADA", hora: h.hora_entrada });
-    ranurasEsperadas.push({ ts: tsSalida, tipo: "SALIDA", hora: h.hora_salida });
+    ranurasEsperadas.push({ ts: tsEntrada, tipo: "ENTRADA", hora: h.hora_entrada, fecha: h.fecha, consumida: false });
+    ranurasEsperadas.push({ ts: tsSalida, tipo: "SALIDA", hora: h.hora_salida, fecha: h.fecha, consumida: false });
   });
 
-  // Empareja una marca con la ranura del mismo tipo más cercana y calcula, a
-  // partir de la diferencia con la hora esperada:
+  // Distancia máxima para emparejar una marca real con una ranura esperada.
+  // Sin este límite, una marca de un día sin horario propio (p. ej. porque el
+  // empleado olvidó marcar la salida un día anterior) podía terminar
+  // emparejada con la ranura de otro turno, a días de distancia, generando
+  // "horas extra" absurdas.
+  const MAX_DIST_MS = 6 * 60 * 60 * 1000; // 6 horas
+
+  // Empareja una marca con la ranura del mismo tipo más cercana (dentro de
+  // MAX_DIST_MS) y calcula, a partir de la diferencia con la hora esperada:
   //  - ENTRADA: marca después de lo esperado = retraso; antes = extra.
   //  - SALIDA:  marca después de lo esperado = extra;  antes = retraso.
   const evaluarMarca = (fecha, hora, tipo) => {
     if (tipo !== "ENTRADA" && tipo !== "SALIDA") {
-      return { horaEsperada: "—", retrasoMin: 0, extraMin: 0 };
+      return { horaEsperada: "—", retrasoMin: 0, extraMin: 0, ranura: null };
     }
     const tsMarca = new Date(`${fecha}T${hora}`);
     let mejor = null;
@@ -227,9 +234,9 @@ function VisorRegistros({ idSucursal, recargarToken }) {
     for (const r of ranurasEsperadas) {
       if (r.tipo !== tipo) continue;
       const dist = Math.abs(r.ts - tsMarca);
-      if (dist < mejorDist) { mejorDist = dist; mejor = r; }
+      if (dist < mejorDist && dist <= MAX_DIST_MS) { mejorDist = dist; mejor = r; }
     }
-    if (!mejor) return { horaEsperada: "—", retrasoMin: 0, extraMin: 0 };
+    if (!mejor) return { horaEsperada: "—", retrasoMin: 0, extraMin: 0, ranura: null };
 
     const diffMin = Math.round((tsMarca - mejor.ts) / 60000); // marca - esperada
     let retrasoMin = 0;
@@ -239,8 +246,18 @@ function VisorRegistros({ idSucursal, recargarToken }) {
     } else {
       if (diffMin > 0) extraMin = diffMin; else retrasoMin = -diffMin;
     }
-    return { horaEsperada: mejor.hora, retrasoMin, extraMin };
+    return { horaEsperada: mejor.hora, retrasoMin, extraMin, ranura: mejor };
   };
+
+  // Evalúa todas las marcas reales primero y marca qué ranuras esperadas
+  // quedaron cubiertas, para poder detectar más abajo las que no (p. ej. una
+  // salida nunca marcada) sin importar el orden de las fechas.
+  const evalPorRegistro = new Map();
+  datosMes.registros.forEach((r) => {
+    const ev = evaluarMarca(r.fecha, r.hora, r.tipo);
+    if (ev.ranura) ev.ranura.consumida = true;
+    evalPorRegistro.set(r, ev);
+  });
 
   const filas = [];
   for (const fecha of fechas) {
@@ -258,28 +275,34 @@ function VisorRegistros({ idSucursal, recargarToken }) {
     };
 
     const rowsFecha = [];
-    if (regs.length === 0) {
-      // Hay horario pero ninguna marca: una fila "Sin marca" por cada ranura esperada.
-      if (h) {
-        rowsFecha.push({ ...meta, fecha, horaEsperada: h.hora_entrada, hora: "—", tipo: "SIN MARCA", retrasoMin: 0, extraMin: 0 });
-        rowsFecha.push({ ...meta, fecha, horaEsperada: h.hora_salida, hora: "—", tipo: "SIN MARCA", retrasoMin: 0, extraMin: 0 });
-      } else {
-        rowsFecha.push({ ...meta, fecha, horaEsperada: "—", hora: "—", tipo: "SIN MARCA", retrasoMin: 0, extraMin: 0 });
-      }
-    } else {
-      regs.forEach((r) => {
-        const ev = evaluarMarca(r.fecha, r.hora, r.tipo);
-        rowsFecha.push({
-          ...meta,
-          fecha,
-          horaEsperada: ev.horaEsperada,
-          hora: r.hora,
-          tipo: r.tipo,
-          retrasoMin: ev.retrasoMin,
-          extraMin: ev.extraMin,
-        });
+    regs.forEach((r) => {
+      const ev = evalPorRegistro.get(r);
+      rowsFecha.push({
+        ...meta,
+        fecha,
+        horaEsperada: ev.horaEsperada,
+        hora: r.hora,
+        tipo: r.tipo,
+        retrasoMin: ev.retrasoMin,
+        extraMin: ev.extraMin,
       });
+    });
+
+    if (h) {
+      // Una fila "Sin marca" por cada ranura esperada de este horario que
+      // ninguna marca real haya cubierto (p. ej. una salida nunca marcada).
+      const ranuraEntrada = ranurasEsperadas.find((r) => r.tipo === "ENTRADA" && r.fecha === h.fecha);
+      const ranuraSalida = ranurasEsperadas.find((r) => r.tipo === "SALIDA" && r.fecha === h.fecha);
+      if (ranuraEntrada && !ranuraEntrada.consumida) {
+        rowsFecha.push({ ...meta, fecha, horaEsperada: h.hora_entrada, hora: "—", tipo: "SIN MARCA", retrasoMin: 0, extraMin: 0 });
+      }
+      if (ranuraSalida && !ranuraSalida.consumida) {
+        rowsFecha.push({ ...meta, fecha, horaEsperada: h.hora_salida, hora: "—", tipo: "SIN MARCA", retrasoMin: 0, extraMin: 0 });
+      }
+    } else if (regs.length === 0) {
+      rowsFecha.push({ ...meta, fecha, horaEsperada: "—", hora: "—", tipo: "SIN MARCA", retrasoMin: 0, extraMin: 0 });
     }
+
     rowsFecha.forEach((row, idx) => { row.primeraDeFecha = idx === 0; });
     filas.push(...rowsFecha);
   }

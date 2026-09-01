@@ -115,7 +115,7 @@ const Navbar = ({ menu = navbarData }) => {
 
                   <li>
                     <Link className="dropdown-item" to="/mi-cuenta">
-                      <i className="bi bi-gear me-2"></i>Mi cuenta
+                      <i className="bi bi-person-vcard me-2"></i>Mi cuenta
                     </Link>
                   </li>
                   <li>
