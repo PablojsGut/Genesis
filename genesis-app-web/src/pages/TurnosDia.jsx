@@ -420,12 +420,20 @@ function TurnosDia() {
         return (
           <div className="text-center mb-3">
             {feriado && (
-              <span className={`badge ${diaInfo.isIrrenunciable ? 'bg-danger' : 'bg-warning text-dark'} ms-2`}>
+              <span
+                className={`badge ${diaInfo.isIrrenunciable ? 'bg-danger' : 'bg-warning text-dark'} ms-2`}
+                style={{ fontSize: "1rem", padding: "0.5em 0.9em" }}
+              >
                 {diaInfo.isIrrenunciable && '⚠️ '}Feriado: {feriado}
               </span>
             )}
             {cumpleanios.length > 0 && (
-              <span className="badge bg-success ms-2">Cumpleaños: {cumpleanios.join(", ")}</span>
+              <span
+                className="badge bg-success ms-2"
+                style={{ fontSize: "1rem", padding: "0.5em 0.9em" }}
+              >
+                Cumpleaños: {cumpleanios.join(", ")}
+              </span>
             )}
           </div>
         );
@@ -511,6 +519,11 @@ function TurnosDia() {
               (turnosPorTipo[turno.id_tipo_turno] || [])
                 .filter(Boolean)
                 .length;
+
+            // Tarjeta nueva sin guardar (placeholder null): mientras exista,
+            // no se deja agregar otra hasta completar/guardar esa.
+            const hayTurnoIncompleto =
+              (turnosPorTipo[turno.id_tipo_turno] || []).includes(null);
 
             return (
 
@@ -620,7 +633,10 @@ function TurnosDia() {
 
                     <button
                       className="btn btn-primary btn-sm mt-4 rounded-pill px-3"
+                      disabled={hayTurnoIncompleto}
+                      title={hayTurnoIncompleto ? "Completa o cancela el turno pendiente antes de agregar otro" : undefined}
                       onClick={() => {
+                        if (hayTurnoIncompleto) return;
                         setTurnosPorTipo(prev => ({
                           ...prev,
                           [turno.id_tipo_turno]: [

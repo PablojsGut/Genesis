@@ -107,11 +107,24 @@ function HorarioTabla({
     [horariosSucursal, idSucursal, dataSucursales]
   );
 
+  // Nadie pasa `compacto` hoy (era solo para TurnosDia en 1024×768) — se
+  // activa además solo por ancho de viewport, para que el modo denso ya
+  // construido sirva también en celular sin tocar los call sites.
+  const [esMobile, setEsMobile] = useState(
+    () => typeof window !== "undefined" && window.matchMedia("(max-width: 767.98px)").matches
+  );
+  useEffect(() => {
+    const mql = window.matchMedia("(max-width: 767.98px)");
+    const onChange = (e) => setEsMobile(e.matches);
+    mql.addEventListener("change", onChange);
+    return () => mql.removeEventListener("change", onChange);
+  }, []);
+
   // ── Tamaños de la tabla según densidad ──
   // En modo compacto se reducen fuentes, paddings y el ancho de la columna
   // "Empleado", y las horas se apilan en 2 líneas, para caber sin scroll
-  // horizontal en pantallas pequeñas (1024×768).
-  const D = compacto
+  // horizontal en pantallas pequeñas (1024×768) o en celular.
+  const D = (compacto || esMobile)
     ? { tabla: 11, titulo: 12, celda: 11, empCol: 92, padTitulo: "6px 4px",
         padHeadEmp: "4px 4px", padHeadDia: "4px 2px", padCelda: "3px 2px", padEmp: "4px 6px" }
     : { tabla: 13, titulo: 14, celda: 12, empCol: 150, padTitulo: "8px 6px",

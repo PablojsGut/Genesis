@@ -47,12 +47,12 @@
                     { 
                         "title": "Seleccionar Día", 
                         "text": "Para establecer los horarios, puedes navegar libremente entre los meses y seleccionar el día correspondiente en el calendario semanal. Esto te permitirá configurar un horario personalizado para la fecha elegida.", 
-                        "media": { "type": "gif", "src": "" } 
+                        "media": { "type": "webm", "src": "public/video/t3.1.webm" } 
                     },
                     { 
                         "title": "Asignar Turno", 
                         "text": "Para asignar un turno a un empleado, haz clic en el botón <b><i>\"Agregar turno\"</i></b> dentro de la tarjeta Turnos horario. En la ventana emergente, selecciona el empleado, asigna su función e ingresa la hora de entrada y salida. Por último, haz clic en <b><i>\"Guardar\"</i></b> para actualizar el horario de la semana seleccionada.", 
-                        "media": { "type": "gif", "src": "" } 
+                        "media": { "type": "webm", "src": "public/video/t3.2.webm" }
                     },
                     {
                         "title": "Filtros Asignación Turno",

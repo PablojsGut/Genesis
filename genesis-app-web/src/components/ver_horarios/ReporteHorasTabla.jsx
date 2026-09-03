@@ -259,7 +259,7 @@ function ReporteHorasTabla({ dataSucursales = [] }) {
               <tr className="table-dark" style={{ borderBottom: "2px solid #343a40" }}>
                 <th className="text-start py-3 ps-4" style={{ minWidth: 200 }}>Empleado</th>
                 {sucursales.map(suc => (
-                  <th key={suc.nombre} className="py-3">
+                  <th key={suc.nombre} className="py-3" style={{ minWidth: 100 }}>
                     <span
                       className="me-2"
                       style={{

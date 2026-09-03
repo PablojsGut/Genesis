@@ -219,14 +219,27 @@ export const getMiCuenta = async () => {
 // Bootstrap de sesión para el AuthContext: usa /cuenta/me pero trata el 401 como
 // "no hay sesión" (caso NORMAL al cargar sin login) devolviendo null en silencio,
 // sin ensuciar la consola. Otros errores (500, red) sí se propagan.
+//
+// Timeout largo + 1 reintento: en prod el backend (Passenger/cPanel) puede tardar
+// varios segundos en "despertar" si estuvo inactivo, y esta es la única llamada
+// que decide si el usuario sigue logueado al recargar la página. Un 401 real NO
+// se reintenta (es una respuesta definitiva); solo se reintenta cuando no se pudo
+// determinar el estado de la sesión (timeout, red caída, 5xx).
 export const getSession = async () => {
-  // skipAuthRedirect: el 401 del bootstrap no debe disparar el auto-logout global.
-  const response = await apiFetch(`${URL}/cuenta/me`, {
-    headers: getAuthHeaders(),
-    skipAuthRedirect: true,
-  });
-  if (response.status === 401) return null; // no logueado → silencioso
-  return await handleResponse(response, "Error al obtener sesión");
+  for (let intento = 0; intento < 2; intento++) {
+    try {
+      // skipAuthRedirect: el 401 del bootstrap no debe disparar el auto-logout global.
+      const response = await apiFetch(`${URL}/cuenta/me`, {
+        headers: getAuthHeaders(),
+        skipAuthRedirect: true,
+        timeout: 30000,
+      });
+      if (response.status === 401) return null; // no logueado → silencioso, no reintentar
+      return await handleResponse(response, "Error al obtener sesión");
+    } catch (err) {
+      if (intento === 1) throw err; // segundo intento también falló → se propaga
+    }
+  }
 };
 
 export const getCobrosPendientes = async () => {

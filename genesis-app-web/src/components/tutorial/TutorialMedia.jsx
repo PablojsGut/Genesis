@@ -13,6 +13,21 @@ const TutorialMedia = ({ media }) => {
     );
   }
 
+  if (media?.type === "webm" && media.src) {
+    return (
+      <div className="rounded overflow-hidden shadow-sm">
+        <video
+          src={import.meta.env.BASE_URL + media.src.replace(/^\//, "")}
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="w-100"
+        />
+      </div>
+    );
+  }
+
   if ((media?.type === "gif" || media?.type === "image") && media.src) {
     return (
       <img

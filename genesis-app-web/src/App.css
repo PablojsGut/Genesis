@@ -1,8 +1,19 @@
 #root {
   max-width: 1280px;
   margin: 0 auto;
-  padding: 2rem;
+  padding: 1rem;
   text-align: center;
+}
+
+/* Breakpoint "tablet en adelante" (coincide con el sm de Bootstrap): recién
+   desde acá se justifica el padding grande. Por debajo (celulares) el padding
+   de 2rem por lado se comía espacio real de un viewport de 375-390px sin
+   ninguna ganancia visual — este es el criterio a reusar para el resto de la
+   app cuando se necesite un ajuste mobile-first. */
+@media (min-width: 576px) {
+  #root {
+    padding: 2rem;
+  }
 }
 
 .logo {
@@ -41,18 +52,105 @@
   color: #888;
 }
 
-.dropdown-menu {
-  transition: opacity 0.2s ease, transform 0.2s ease;
-  opacity: 0;
-  transform: translateY(-10px);
-  display: block;
-  visibility: hidden;
+/* La animación fade-in de abajo se apoya en display:block + visibility:hidden
+   para poder animar opacity/transform (display:none no es animable). Eso solo
+   es seguro cuando el dropdown-menu es position:absolute (Bootstrap desde el
+   breakpoint lg, .navbar-expand-lg): position:static es de propósito
+   apilado dentro del navbar colapsado, donde display:block " aunque invisible"
+   ocupa su alto real y descoloca todo lo de abajo. Por eso va detrás de min-width:992px
+   y en mobile el navbar-collapse usa el show/hide nativo de Bootstrap (sin animación). */
+@media (min-width: 992px) {
+  .dropdown-menu {
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    opacity: 0;
+    transform: translateY(-10px);
+    display: block;
+    visibility: hidden;
+  }
+
+  .dropdown-menu.show {
+    opacity: 1;
+    transform: translateY(0);
+    visibility: visible;
+  }
 }
 
-.dropdown-menu.show {
-  opacity: 1;
-  transform: translateY(0);
-  visibility: visible;
+/* Menú mobile del navbar (Navbar.jsx): sin esto hereda el text-align:center
+   de #root y cada nav-link/dropdown-toggle mide solo el ancho de su texto
+   (nada de área de toque, todo centrado) — se ve como una lista de texto
+   suelta, no como un menú. Todo lo de acá es exclusivo de <lg: desde ahí
+   Bootstrap ya despliega el navbar en fila y no se toca nada. */
+@media (max-width: 991.98px) {
+  #navbarNavDropdown {
+    text-align: left;
+    padding-top: 0.25rem;
+    padding-bottom: 0.5rem;
+  }
+
+  #navbarNavDropdown .navbar-nav .nav-link,
+  #navbarNavDropdown .navbar-nav .dropdown-toggle {
+    padding: 0.65rem 0.75rem;
+    border-radius: 0.5rem;
+  }
+
+  #navbarNavDropdown .navbar-nav .nav-link:hover,
+  #navbarNavDropdown .navbar-nav .nav-link:active,
+  #navbarNavDropdown .navbar-nav .dropdown-toggle:hover {
+    background-color: rgba(0, 0, 0, 0.04);
+  }
+
+  /* Submenús (Crear Horarios, Ver Horarios, ...): en vez de la caja flotante
+     con borde/sombra pensada para desktop, una lista indentada con guía
+     vertical, coherente con el resto del menú apilado. */
+  #navbarNavDropdown .dropdown-menu {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    padding: 0.15rem 0 0.25rem 0.9rem;
+    margin-left: 0.65rem;
+    border-left: 2px solid var(--bs-border-color, #dee2e6);
+  }
+  #navbarNavDropdown .dropdown-menu .dropdown-item {
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+  }
+  #navbarNavDropdown .dropdown-menu .dropdown-item:hover,
+  #navbarNavDropdown .dropdown-menu .dropdown-item:active {
+    background-color: rgba(0, 0, 0, 0.04);
+  }
+
+  /* Cuenta: antes era un ícono suelto sin contexto a la izquierda; ahora es
+     una fila de ancho completo (nombre + rol vienen del span d-lg-none en
+     Navbar.jsx), separada del menú principal con un borde superior y con el
+     caret empujado al extremo derecho. */
+  #navbarNavDropdown .navbar-nav.ms-auto {
+    border-top: 1px solid var(--bs-border-color, #dee2e6);
+    padding-top: 0.5rem;
+  }
+  #navbarNavDropdown .navbar-nav.ms-auto .dropdown-toggle {
+    justify-content: space-between;
+  }
+}
+
+/* Tablas en mobile: la mayoría ya tenía scroll horizontal (table-responsive)
+   pero sin ninguna pista de que hay más contenido al costado — en un celular,
+   que además suele ocultar la scrollbar, se ve como una tabla cortada a la
+   fuerza. La viñeta del borde derecho es la señal de "esto se desliza"; queda
+   fija (no se despega scrolleando) porque es más simple que trackear el
+   scroll con JS y alcanza para el propósito. Fuente/padding también bajan un
+   poco para que entren más columnas antes de necesitar scroll. */
+@media (max-width: 991.98px) {
+  .table-responsive {
+    box-shadow: inset -8px 0 6px -6px rgba(0, 0, 0, 0.15);
+    -webkit-overflow-scrolling: touch;
+  }
+  .table-responsive > table {
+    font-size: 0.85rem;
+  }
+  .table-responsive > table th,
+  .table-responsive > table td {
+    padding: 0.5rem 0.6rem;
+  }
 }
 
 /* Full-bleed: rompe el ancho del wrapper .container (App.jsx) y el max-width de #root
@@ -76,16 +174,22 @@
    El factor es RESPONSIVE: en pantallas grandes (1080p+) no se reduce nada
    (zoom 1 → texto/botones a tamaño normal); solo se "estira" (reduce) en pantallas
    chicas como el monitor 1024×768. Ajustable puntualmente con --turnos-zoom, que
-   si se define fuerza el mismo valor en todos los tamaños. */
+   si se define fuerza el mismo valor en todos los tamaños.
+
+   Piso en min-width:992px: estas reglas apuntan a laptops/1024×768 (por eso el
+   max-width), pero sin piso también entraban en celular y achicaban todo el
+   contenido de TurnosDia (incluida la tabla de horarios) antes de que el CSS
+   mobile normal entrara a jugar. Por debajo de 992px el tamaño real sale del
+   CSS mobile (ver el modo compacto de HorarioTabla), no de un zoom global. */
 .turnos-autoscale {
   zoom: var(--turnos-zoom, 1);
 }
 /* Laptops / pantallas medianas */
-@media (max-width: 1280px) {
+@media (min-width: 992px) and (max-width: 1280px) {
   .turnos-autoscale { zoom: var(--turnos-zoom, 0.92); }
 }
 /* Pantallas chicas (objetivo: 1024×768) */
-@media (max-width: 1100px) {
+@media (min-width: 992px) and (max-width: 1100px) {
   .turnos-autoscale { zoom: var(--turnos-zoom, 0.85); }
 }
 

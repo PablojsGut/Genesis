@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "genesis-app-web",
+      "runtimeExecutable": "wsl",
+      "runtimeArgs": ["bash", "-lc", "cd /home/mol/Proyectos/Genesis/genesis-app-web && npm run dev"],
+      "port": 3001
+    }
+  ]
+}

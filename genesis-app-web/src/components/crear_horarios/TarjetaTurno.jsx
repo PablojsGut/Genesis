@@ -1,5 +1,6 @@
 // src/components/TarjetaTurno.jsx
 import React, { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { getEmpleadoFiltroTurno, getFunciones, getListaSucursales, getHorariosEmpleadoFecha, getDomingosMesEmpleado } from "../../utils/apis/api-app/get";
 import { putHorario } from "../../utils/apis/api-app/put";
 import { postHorario } from "../../utils/apis/api-app/post";
@@ -197,6 +198,12 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
   };
 
   const handleCancelar = () => {
+    // Tarjeta nueva sin guardar (turno == null): cancelar debe quitarla,
+    // no dejarla en modo vista vacía obligando a eliminarla a mano.
+    if (!turno) {
+      onEliminar?.();
+      return;
+    }
     setFormData(snapshot);
     setEditando(false);
   };
@@ -611,7 +618,12 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
 
         </div>
       </div>
-      {avisos.length > 0 && (
+      {avisos.length > 0 && createPortal(
+        // Portal a document.body: la tarjeta vive dentro de la columna
+        // "Turnos horario" (.groupbox-sticky, position: sticky), que crea su
+        // propio stacking context y queda pintada antes que "Detalle horario"
+        // en el DOM. Sin el portal, este modal quedaba atrapado detrás de esa
+        // columna sin importar el z-index.
         <div
           className="modal d-block"
           tabIndex="-1"
@@ -661,7 +673,8 @@ const TarjetaTurno = ({ idSucursal, onGuardar, onEliminar, turno = null, prefill
               </div>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </div>
   );

@@ -253,10 +253,10 @@ const HuelleroCard = ({ empleado, sucursales = [], onActualizar }) => {
             <table className="table table-sm table-hover align-middle mb-0">
               <thead className="table-light">
                 <tr>
-                  <th style={{ width: "35%" }}>SUCURSAL</th>
-                  <th style={{ width: "35%" }}>NOMBRE</th>
-                  <th style={{ width: "15%" }}>N°</th>
-                  {editando && <th style={{ width: "15%" }}></th>}
+                  <th style={{ width: "35%", minWidth: 140 }}>SUCURSAL</th>
+                  <th style={{ width: "35%", minWidth: 140 }}>NOMBRE</th>
+                  <th style={{ width: "15%", minWidth: 70 }}>N°</th>
+                  {editando && <th style={{ width: "15%", minWidth: 48 }}></th>}
                 </tr>
               </thead>
               <tbody>

@@ -3,7 +3,7 @@
 // cargado global vía CDN en index.html) sobre el elemento referenciado.
 // Centraliza el patrón useRef+useEffect+dispose repetido antes en
 // BotonCubo.jsx, IconoPopover y BotonEstado.
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useState } from "react";
 
 export function useBootstrapPopover({
   content,
@@ -13,18 +13,20 @@ export function useBootstrapPopover({
   html = false,
   container = "body",
 } = {}) {
-  const ref = useRef(null);
-  const instanceRef = useRef(null);
+  // Callback ref (en vez de useRef simple): en TarjetaTurno estos botones se
+  // intercambian condicionalmente (editando ? Guardar/Cancelar : Editar/Eliminar),
+  // y React desmonta el botón anterior sin disparar "blur". Con un ref de objeto
+  // el useEffect de abajo nunca se reejecuta en ese desmonte (sus deps no cambian),
+  // así que el popover con trigger "focus" quedaba visible y huérfano en <body>
+  // hasta que se eliminaba toda la tarjeta. El callback ref sí se invoca con
+  // null al desmontar el nodo, lo que dispara el cleanup a tiempo.
+  const [el, setEl] = useState(null);
+  const ref = useCallback((node) => setEl(node), []);
 
   useEffect(() => {
-    const el = ref.current;
     if (!el) return;
 
-    if (instanceRef.current) {
-      try { instanceRef.current.dispose(); } catch { /* noop */ }
-      instanceRef.current = null;
-    }
-
+    let instance = null;
     if (content && window.bootstrap?.Popover) {
       // Bootstrap valida el tipo de cada opción explícita: si "title" está
       // presente pero es undefined, pisa su default interno y tira
@@ -33,16 +35,15 @@ export function useBootstrapPopover({
       const options = { content, trigger, placement, html, container };
       if (title !== undefined) options.title = title;
 
-      instanceRef.current = new window.bootstrap.Popover(el, options);
+      instance = new window.bootstrap.Popover(el, options);
     }
 
     return () => {
-      if (instanceRef.current) {
-        try { instanceRef.current.dispose(); } catch { /* noop */ }
-        instanceRef.current = null;
+      if (instance) {
+        try { instance.dispose(); } catch { /* noop */ }
       }
     };
-  }, [content, title, trigger, placement, html, container]);
+  }, [el, content, title, trigger, placement, html, container]);
 
   return ref;
 }
