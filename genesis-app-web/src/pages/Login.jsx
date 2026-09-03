@@ -22,6 +22,14 @@ function Login() {
     if (!authLoading && authenticated) navigate("/", { replace: true });
   }, [authLoading, authenticated, navigate]);
 
+  // El login ocupa toda la pantalla (login-viewport, 100svh); el padding/
+  // max-width del #root global (App.css) le suma alto de más y rompe el
+  // "cabe justo sin scroll". Se anula solo mientras esta página está montada.
+  useEffect(() => {
+    document.body.classList.add("login-page");
+    return () => document.body.classList.remove("login-page");
+  }, []);
+
   // "solicitar" → pide correo; "verificar" → pide código
   const [vista, setVista] = useState("solicitar");
 
@@ -69,9 +77,20 @@ function Login() {
     setVerificando(true);
 
     try {
-      const data = await postLoginVerificar(mail.trim(), codigoFinal);
-      // El backend ya dejó la cookie httpOnly; guardamos la sesión en memoria.
-      login(data);
+      await postLoginVerificar(mail.trim(), codigoFinal);
+      // El backend dice que el login fue exitoso y debería haber dejado la
+      // cookie httpOnly; confirmamos contra /cuenta/me en vez de asumirlo, así
+      // detectamos de inmediato si la cookie no llegó a guardarse (en vez de
+      // que el usuario se vea "logueado" y la sesión se caiga en la primera
+      // navegación real).
+      const session = await login();
+      if (!session) {
+        setErrorCodigo(
+          "No se pudo iniciar sesión: el navegador no guardó la sesión. Intenta de nuevo."
+        );
+        otpRef.current?.reset();
+        return;
+      }
       navigate("/");
     } catch (err) {
       setErrorCodigo(err.message || "Código inválido");
@@ -136,12 +155,12 @@ function Login() {
     vista === "verificar" && segundosRestantes === 0;
 
   return (
-    <div className="container-fluid min-vh-100">
-      <div className="row min-vh-100">
+    <div className="container-fluid login-viewport">
+      <div className="row login-viewport">
 
         {/* ───────── COLUMNA LOGIN ───────── */}
         <div
-          className="col-lg-4 d-flex align-items-center justify-content-center bg-white p-4"
+          className="col-lg-4 d-flex align-items-center justify-content-center bg-white p-3 p-sm-4"
           style={{
             boxShadow: "0 0 30px rgba(0,0,0,0.08)",
             zIndex: 2,
@@ -150,7 +169,7 @@ function Login() {
           <div style={{ width: "100%", maxWidth: "420px" }}>
 
             {/* Logo */}
-            <div className="text-center mb-5">
+            <div className="text-center mb-3 mb-sm-4">
               <img
                 src={`${import.meta.env.BASE_URL}icons/Genesis-logo.ico`}
                 alt="Genesis"
@@ -159,7 +178,7 @@ function Login() {
                 className="mb-2"
               />
               <h1 className="fw-bold text-primary mb-2">Genesis</h1>
-              <p className="text-muted">
+              <p className="text-muted mb-0">
                 {vista === "solicitar"
                   ? "Bienvenido nuevamente"
                   : "Verifica tu identidad"}
@@ -170,7 +189,7 @@ function Login() {
             {vista === "solicitar" && (
               <>
                 <h3 className="fw-semibold mb-2">Iniciar sesión</h3>
-                <p className="text-muted small mb-4">
+                <p className="text-muted small mb-3">
                   Ingresa tu correo y te enviaremos un código de acceso
                   de un solo uso.
                 </p>
@@ -182,7 +201,7 @@ function Login() {
                     </div>
                   )}
 
-                  <div className="mb-4">
+                  <div className="mb-3">
                     <label className="form-label">Correo</label>
                     <input
                       type="email"
@@ -222,7 +241,7 @@ function Login() {
             {vista === "verificar" && (
               <>
                 <h3 className="fw-semibold mb-2">Ingresa el código</h3>
-                <p className="text-muted small mb-4">
+                <p className="text-muted small mb-3">
                   Enviamos un código de 6 caracteres a{" "}
                   <strong>{mail}</strong>. Tienes 3 intentos.
                 </p>
@@ -233,7 +252,7 @@ function Login() {
                   </div>
                 )}
 
-                <div className="mb-3">
+                <div className="mb-2">
                   <OtpInput
                     ref={otpRef}
                     length={6}
@@ -250,7 +269,7 @@ function Login() {
                 </div>
 
                 {/* Countdown */}
-                <div className="text-center mb-4">
+                <div className="text-center mb-3">
                   {codigoExpirado ? (
                     <span className="text-danger small">
                       <i className="bi bi-exclamation-circle me-1"></i>
@@ -267,7 +286,7 @@ function Login() {
                 {/* Botón verificar manual (fallback si onComplete falla) */}
                 <button
                   type="button"
-                  className="btn btn-primary btn-lg w-100 mb-3"
+                  className="btn btn-primary btn-lg w-100 mb-2"
                   onClick={() => handleVerificar(codigo)}
                   disabled={
                     verificando ||

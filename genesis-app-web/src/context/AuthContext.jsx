@@ -86,9 +86,14 @@ export const AuthProvider = ({ children }) => {
     return () => window.removeEventListener("auth:unauthorized", onUnauthorized);
   }, [clearSession]);
 
-  // login: tras verificar el código el backend ya dejó la cookie httpOnly; aquí
-  // solo guardamos en memoria los datos de sesión que devolvió (usuario, rol, local).
-  const login = useCallback((data) => applySession(data), [applySession]);
+  // login: tras verificar el código el backend DEBERÍA haber dejado la cookie
+  // httpOnly. En vez de confiar ciegamente en el body de la respuesta (podía
+  // quedar "logueado a medias" si el navegador no llegaba a guardar la cookie
+  // en prod, y recién se notaba al navegar o recargar), confirmamos contra el
+  // propio backend con `refresh()` — reusa `getSession()`, que ya tolera el
+  // cold-start de Passenger/cPanel. Devuelve la sesión o null si la cookie no
+  // se guardó de verdad.
+  const login = useCallback(() => refresh(), [refresh]);
 
   const logout = useCallback(async () => {
     await postLogout(); // limpia la cookie en el backend

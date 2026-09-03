@@ -40,7 +40,7 @@ function AppContent() {
         <Navbar />
       )}
 
-      <div className="container mt-5">
+      <div className={hideNavbar ? "" : "container mt-5"}>
         <Suspense fallback={<PageLoader />}>
         <Routes>
 

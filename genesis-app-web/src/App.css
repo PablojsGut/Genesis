@@ -153,6 +153,29 @@
   }
 }
 
+/* Login.jsx: min-vh-100 de Bootstrap usa 100vh, que en navegadores mobile mide
+   el viewport "grande" (como si la barra de direcciones estuviera oculta) —
+   más alto que el espacio realmente visible al cargar, lo que fuerza scroll
+   aunque el contenido entre perfecto. 100svh (small viewport height) mide el
+   viewport en su estado más chico (barra visible) y nunca se pasa; el
+   min-height:100vh de arriba queda como fallback para navegadores sin svh. */
+.login-viewport {
+  min-height: 100vh;
+  min-height: 100svh;
+}
+
+/* El #root global (arriba) trae max-width/padding pensados para el resto de
+   la app; en Login eso le suma hasta 4rem de alto de más al login-viewport
+   (100svh) y rompe el "cabe justo sin scroll". Login.jsx marca <body> con
+   esta clase mientras está montado para anularlo solo ahí (mantiene
+   text-align:center, que sí se usa acá). */
+body.login-page #root {
+  padding: 0;
+  max-width: none;
+  margin: 0;
+  text-align: center;
+}
+
 /* Full-bleed: rompe el ancho del wrapper .container (App.jsx) y el max-width de #root
    solo para la página que use esta clase. Usa width:100vw + position:relative + left:50%
    + margin-left negativo (NO transform) para no crear containing block y así no descolocar
